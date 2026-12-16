@@ -1,0 +1,9 @@
+# The one published door: Traefik on the container's port 80 routes to kobo.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: kobo, namespace: kobo}
+spec:
+  rules:
+    - http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: kobo, port: {number: 80}}}}

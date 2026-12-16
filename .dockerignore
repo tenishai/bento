@@ -1,0 +1,5 @@
+# Keeps a running box's key, password and data out of the build.
+.env
+config
+.git
+*.tgz

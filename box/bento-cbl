@@ -1,0 +1,15 @@
+#!/bin/sh
+# cabal's CLI against this box, from the host:
+#   docker exec -it bento bento-cbl chat archivist
+#   docker exec bento bento-cbl dispatch onigiri 'Who are you?'
+# It runs cbl inside cabal-core with the operator token kobo holds (renewed every 12 h by the
+# kobo-token-renew CronJob), so there is no login step.
+set -eu
+T=$(kubectl -n kobo get secret kobo-cabal -o jsonpath='{.data.CABAL_OPERATOR_TOKEN}' 2>/dev/null | base64 -d)
+[ -n "$T" ] || { echo "bento-cbl: no operator token yet; wait until the box is healthy" >&2; exit 1; }
+printf %s "$T" | kubectl -n cabal exec -i deploy/cabal-core -c cabal-core -- \
+  sh -c 'umask 077; mkdir -p /tmp/bento-cbl && cat > /tmp/bento-cbl/token'
+unset T
+TTY=; [ -t 0 ] && TTY=-t
+exec kubectl -n cabal exec -i $TTY deploy/cabal-core -c cabal-core -- \
+  env CABAL_HOME=/tmp/bento-cbl CABAL_URL=http://127.0.0.1:7400 cbl "$@"

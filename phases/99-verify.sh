@@ -1,0 +1,35 @@
+. /root/kit/env.sh; set -u
+export CABAL_URL=http://127.0.0.1:7400
+ok() { printf "%-34s %s\n" "$1" "$2"; }
+pf cabal cabal-core 7400:7400; pf sero sero 8000:8000; pf bab bab 8081:8080; pf kobo kobo 8082:80; kobo_api
+r=$(timeout 300 cbl chat archivist <<<'In one sentence, what are you?' 2>&1 | grep '^> archivist:' | head -1)
+ok "cabal: archivist chat" "$(echo "$r" | grep -q '^> archivist: *[^ ]' && echo PASS || echo FAIL) ${r:0:90}"   # an empty reply is a failed model call
+r=$(timeout 400 cbl dispatch librarian 'Fetch https://example.com with your web tool and tell me the page title.' 2>&1 | tr '\n' ' ')
+ok "liminal: web.fetch via librarian" "$(echo "$r" | grep -qi 'example domain' && echo PASS || echo FAIL) ${r:0:90}"
+H="x-forwarded-email: $HOME_EMAIL"
+r=$(curl -s -H "$H" http://127.0.0.1:8000/api/namespaces)
+ok "sero: namespaces API" "$(echo "$r" | grep -q home && echo PASS || echo FAIL) ${r:0:90}"
+V="hello at $(date -u +%H:%M:%S)"
+# POST only creates; an existing path is a PATCH.
+r=$(curl -s -X PATCH -H "$H" -H 'Content-Type: application/json' http://127.0.0.1:8000/api/namespaces/home/secrets/apps/demo/creds -d "{\"env\":\"dev\",\"values\":{\"greeting\":\"$V\"},\"apply\":true}" | jq -r .applied)
+ok "sero: secret write" "$([ "$r" = true ] && echo PASS || echo FAIL) applied=$r"
+kubectl -n demo annotate externalsecret demo-creds force-sync=$(date +%s) --overwrite >/dev/null
+for i in $(seq 1 20); do r=$(kubectl -n demo get secret demo-creds -o jsonpath='{.data.greeting}' 2>/dev/null | base64 -d); [ "$r" = "$V" ] && break; sleep 3; done
+ok "sero: update reaches the Secret" "$([ "$r" = "$V" ] && echo PASS || echo FAIL) $r"
+CT=$(kubectl -n bab get secret bab-secrets -o jsonpath='{.data.BAB_CONSOLE_TOKEN}' | base64 -d)
+r=$(curl -s -H "X-Bab-Console-Token: $CT" -H "X-Bab-Actor: $HOME_EMAIL" -H 'Content-Type: application/json' http://127.0.0.1:8081/check -d '{"agent":"librarian","action":"github_repos_read","object":"integration:github"}'); unset CT
+ok "bab: ungranted read denied" "$(echo "$r" | jq -e '.verdict=="deny" and .degraded==false' >/dev/null && echo PASS || echo FAIL) $(echo "$r" | jq -r .reason | head -c 80)"
+A=$SAMPLE_AGENT
+# The Create dialog needs a wired room; failing checks name what the UI will block on.
+r=$(kc $KOBO/api/org/status | jq -r '[.wired, ([.checks[] | select(.ok|not) | .id] - ["skills-index"] | join(","))] | join(" ")')
+ok "kobo: room wired (Create dialog)" "$([ "$r" = "true " ] && echo PASS || echo FAIL) wired/failing=$r"
+if [ -e /state/sample-agent ] && [ "$(kc -o /dev/null -w '%{http_code}' $KOBO/api/agents/$A)" = 404 ]; then ok "kobo: sample agent $A" "SKIP it was deleted"; else
+r=$(kc $KOBO/api/agents/$A | jq -r .status)
+ok "kobo: $A composed" "$([ "$r" = ready ] && echo PASS || echo FAIL) status=$r"
+d=$(kubectl -n kobo get deploy agent-$A -o jsonpath='{.metadata.labels.gojira\.dev/class}' 2>/dev/null)
+ok "gojira-k8s: deployed by kobo's hook" "$([ "$d" = agent ] && echo PASS || echo FAIL) class=$d"
+r=$(timeout 700 cbl dispatch $A 'In one sentence, who are you?' 2>&1 | tr '\n' ' ')
+ok "cabal -> $A (JWT, federated)" "$(echo "$r" | grep -q '^\[completed\]' && echo PASS || echo FAIL) ${r:0:80}"
+fi
+kubectl top nodes --no-headers | awk '{print "node memory: " $4 " (" $5 ")"}'
+kubectl get pods -A --no-headers | awk '$4!="Running" && $4!="Completed" {print "not running:", $1"/"$2, $4}'

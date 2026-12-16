@@ -1,0 +1,9 @@
+*.tar
+.env
+config/
+CLAUDE.local.md
+scratch*
+*.tgz
+*.log
+.DS_Store
+__pycache__/

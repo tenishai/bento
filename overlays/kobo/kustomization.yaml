@@ -1,0 +1,41 @@
+# kobo's k8s/base is gojira output and mounts a GitHub key unconditionally.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kobo
+resources:
+  - namespace.yaml
+  - ../../base
+  - rbac-binding.yaml
+images:
+  - {name: gojira-app, newName: docker.io/library/kobo, newTag: bento}  # built in phase 10 (no gcloud)
+secretGenerator:
+  - name: kobo-config
+    files: [config.yaml]
+configMapGenerator:
+  - name: kobo-org          # org.yaml and the gh stand-in that serves it (see gh)
+    files: [org.yaml, gh]
+generatorOptions: {disableNameSuffixHash: true}
+patches:
+  - target: {kind: PodMonitoring}
+    patch: |
+      $patch: delete
+      apiVersion: monitoring.googleapis.com/v1
+      kind: PodMonitoring
+      metadata: {name: x}
+  - target: {kind: Rules}
+    patch: |
+      $patch: delete
+      apiVersion: monitoring.googleapis.com/v1
+      kind: Rules
+      metadata: {name: x}
+  - target: {kind: Deployment, name: kobo}
+    patch: |
+      - {op: remove, path: /spec/template/spec/nodeSelector}
+      - {op: remove, path: /spec/template/spec/tolerations}
+      - {op: test, path: /spec/template/spec/containers/0/volumeMounts/2/name, value: secret-kobo-github}
+      - {op: remove, path: /spec/template/spec/containers/0/volumeMounts/2}
+      - {op: test, path: /spec/template/spec/volumes/2/name, value: secret-kobo-github}
+      - {op: remove, path: /spec/template/spec/volumes/2}
+      - {op: add, path: /spec/template/spec/volumes/-, value: {name: kobo-org, configMap: {name: kobo-org, defaultMode: 0755}}}
+      - {op: add, path: /spec/template/spec/containers/0/volumeMounts/-, value: {name: kobo-org, mountPath: /opt/kobo-org, readOnly: true}}
+      - {op: add, path: /spec/template/spec/containers/0/env/-, value: {name: PATH, value: "/opt/kobo-org:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}}

@@ -1,0 +1,221 @@
+"""gojira's `kubernetes` target, prototype.
+
+Renders an app's manifests with gojira's own generator (the same `render()` the GKE
+target uses), keeps only the Kubernetes files, adds what gojira leaves to the app or
+to CI on GKE, and applies them to the cluster it runs in. No setup PR, no Actions, no
+registry, no cloud identity.
+
+Front door: kobo's folder-delivery hook. kobo POSTs {"name", "path"} to
+`directory_reload_url` once it has composed an agent into its folder.
+"""
+import json
+import logging
+import os
+import subprocess
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import yaml
+from gojira.config import ObserveClusterConfig, ObserveConfig
+from gojira.generator import EnvSpec, GeneratorSpec, contract_fingerprint, render
+from gojira.steps import OBSERVE_SUMMARY_PREFIX, observe_job, observe_job_name
+
+log = logging.getLogger("gojira-k8s")
+
+CFG = {
+    "namespace": os.environ.get("GK8S_NAMESPACE", "kobo"),            # where kobo's folder PVC lives
+    "rooms_pvc": os.environ.get("GK8S_ROOMS_PVC", "kobo-data"),
+    "rooms_root": os.environ.get("GK8S_ROOMS_ROOT", "/data"),         # kobo's mount of that PVC
+    "runtime_image": os.environ.get("GK8S_RUNTIME_IMAGE", "docker.io/library/daedalus-runtime:bento"),
+    "memory_size": os.environ.get("GK8S_MEMORY_SIZE", "1Gi"),
+    "env": json.loads(os.environ.get("GK8S_AGENT_ENV", "{}")),        # e.g. the model endpoint
+    "secrets": json.loads(os.environ.get("GK8S_AGENT_SECRETS", "[]")),  # Secrets read as env, e.g. the model key
+    "ingress_namespaces": json.loads(os.environ.get("GK8S_INGRESS_NAMESPACES", '["cabal", "kobo"]')),
+    "dry_run": os.environ.get("GK8S_DRY_RUN") == "1",
+    # gojira's GKE target runs `noto observe` as a Job after each deploy; so does this one.
+    "observe_image": os.environ.get("GK8S_OBSERVE_IMAGE", ""),
+    "observe_namespace": os.environ.get("GK8S_OBSERVE_NAMESPACE", "noto"),
+}
+
+# gojira's EnvSpec carries GKE fields that only the generated CI workflow reads.
+AGENT_LABEL = "gojira.dev/agent"
+KINDS = "deployment,service,serviceaccount,networkpolicy,persistentvolumeclaim"
+# noto accepts only dev, qa or prod as an environment name.
+ENV_NAME = os.environ.get("GK8S_ENV", "dev")
+_NO_CLOUD = dict(project="-", location="-", gke_cluster="-", ar_repo="-", wif_provider="-", gsa_email="-")
+
+
+def agent_spec(name: str) -> GeneratorSpec:
+    env = EnvSpec(name=ENV_NAME, namespace=CFG["namespace"], cluster_name="kubernetes", **_NO_CLOUD)
+    return GeneratorSpec(
+        app=f"agent-{name}", repo_full_name=f"local/{name}", workload_class="agent",
+        environments=[env], service_account=f"agent-{name}",
+        published_image=CFG["runtime_image"], env_vars=CFG["env"], secrets_from_optional=CFG["secrets"],
+        bundle_image="kobo-folder",                     # replaced by the folder mount below
+        data_mount={"pvc": f"agent-{name}-techne", "path": "/techne"},
+    )
+
+
+def build(name: str, bundle_subpath: str, out: Path) -> Path:
+    files = render(agent_spec(name))
+    for path, text in files.items():
+        # The GKE target's CI workflow and Google Managed Prometheus objects have no
+        # meaning off GKE.
+        if path.startswith(".github/"):
+            continue
+        p = out / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    base = out / "k8s/base"
+    kust = yaml.safe_load((base / "kustomization.yaml").read_text())
+    kust["resources"] = [r for r in kust["resources"] if r not in ("podmonitoring.yaml", "rules.yaml")]
+    (base / "podmonitoring.yaml").unlink(missing_ok=True)
+    (base / "rules.yaml").unlink(missing_ok=True)
+    app = f"agent-{name}"
+    extra = {
+        # On GKE the app ships these (app-authored resources); here the target makes them.
+        "serviceaccount.yaml": {"apiVersion": "v1", "kind": "ServiceAccount", "metadata": {"name": app}},
+        "pvc.yaml": {"apiVersion": "v1", "kind": "PersistentVolumeClaim", "metadata": {"name": f"{app}-techne"},
+                     "spec": {"accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": CFG["memory_size"]}}}},
+        # only the switchboard and the room may reach an agent's A2A port.
+        "networkpolicy.yaml": {"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy", "metadata": {"name": app},
+                               "spec": {"podSelector": {"matchLabels": {"app.kubernetes.io/name": app}},
+                                        "policyTypes": ["Ingress"],
+                                        "ingress": [{"from": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": ns}}}
+                                                              for ns in CFG["ingress_namespaces"]],
+                                                     "ports": [{"protocol": "TCP", "port": 8080}]}]}},
+    }
+    for fname, doc in extra.items():
+        (base / fname).write_text(yaml.safe_dump(doc))
+        kust["resources"].append(fname)
+    (base / "kustomization.yaml").write_text(yaml.safe_dump(kust))
+    ov = out / f"k8s/overlays/{ENV_NAME}"
+    okust = yaml.safe_load((ov / "kustomization.yaml").read_text())
+    img, _, tag = CFG["runtime_image"].rpartition(":")
+    okust["images"] = [{"name": "gojira-app", "newName": img, "newTag": tag}]
+    # Every object carries the agent's name, so the reconcile loop can find what to remove.
+    okust.setdefault("labels", []).append({"pairs": {AGENT_LABEL: name}})
+    # The bundle comes from kobo's folder, not an image volume.
+    okust["patches"] = [{"target": {"kind": "Deployment", "name": app}, "patch": yaml.safe_dump([
+        {"op": "replace", "path": "/spec/template/spec/volumes/0",
+         "value": {"name": "bundle", "persistentVolumeClaim": {"claimName": CFG["rooms_pvc"], "readOnly": True}}},
+        {"op": "add", "path": "/spec/template/spec/containers/0/volumeMounts/0/subPath", "value": bundle_subpath},
+        {"op": "add", "path": "/spec/template/spec/containers/0/imagePullPolicy", "value": "IfNotPresent"},
+    ])}]
+    (ov / "kustomization.yaml").write_text(yaml.safe_dump(okust))
+    return ov
+
+
+def observe(name: str, contract: str) -> None:
+    """The same Job gojira's ObserveApp step applies on GKE, built by gojira's own code."""
+    cfg = ObserveConfig(job_image=CFG["observe_image"], clusters={"kubernetes": ObserveClusterConfig(namespace=CFG["observe_namespace"])})
+    job_name = observe_job_name(f"agent-{name}", ENV_NAME, int(time.time()))
+    job = observe_job(job_name, cfg.clusters["kubernetes"], cfg, contract, contract_fingerprint(contract), ENV_NAME)
+    ns = CFG["observe_namespace"]
+    r = subprocess.run(["kubectl", "apply", "-f", "-"], input=yaml.safe_dump(job), capture_output=True, text=True)
+    if r.returncode:
+        log.error("observe %s: job not created: %s", name, r.stderr.strip()); return
+    subprocess.run(["kubectl", "-n", ns, "wait", "--for=condition=complete", f"job/{job_name}",
+                    f"--timeout={cfg.active_deadline_seconds + 60}s"], capture_output=True, text=True)
+    logs = subprocess.run(["kubectl", "-n", ns, "logs", f"job/{job_name}"], capture_output=True, text=True).stdout
+    summary = next((l[len(OBSERVE_SUMMARY_PREFIX):] for l in reversed(logs.splitlines()) if l.startswith(OBSERVE_SUMMARY_PREFIX)), "")
+    log.info("observe %s: %s", name, summary.strip() or f"{job_name}: no summary line")
+
+
+def deploy(name: str, path: str) -> dict:
+    root = Path(CFG["rooms_root"]).resolve()
+    folder = Path(path).resolve()
+    if root not in folder.parents or not (folder / "bundle" / "agent.yaml").is_file():
+        raise ValueError(f"{path} is not an agent folder under {root}")
+    sub = str((folder / "bundle").relative_to(root))
+    with tempfile.TemporaryDirectory() as tmp:
+        ov = build(name, sub, Path(tmp))
+        rendered = subprocess.run(["kubectl", "kustomize", str(ov)], capture_output=True, text=True, check=True).stdout
+        if CFG["dry_run"]:
+            return {"name": name, "rendered": rendered}
+        r = subprocess.run(["kubectl", "apply", "-f", "-"], input=rendered, capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError(r.stderr.strip())
+        # A changed bundle under an unchanged spec still needs a restart to load.
+        subprocess.run(["kubectl", "-n", CFG["namespace"], "rollout", "restart", f"deployment/agent-{name}"],
+                       capture_output=True, text=True)
+        contract = (Path(tmp) / "gojira.yaml").read_text()
+    if CFG["observe_image"]:
+        # Off the request path: kobo's hook waits 30 s, an observe takes longer.
+        threading.Thread(target=observe, args=(name, contract), daemon=True).start()
+    log.info("deployed agent %s from %s", name, sub)
+    return {"name": name, "applied": r.stdout.strip().splitlines()}
+
+
+def reconcile() -> list[str]:
+    """kobo's folder mode sends no hook on destroy: it removes the folder.
+    Remove every agent this target deployed whose folder is gone, memory included."""
+    out = subprocess.run(["kubectl", "-n", CFG["namespace"], "get", "deployment", "-l", AGENT_LABEL,
+                          "-o", "jsonpath={range .items[*]}{.metadata.labels.gojira\\.dev/agent}{\"\\n\"}{end}"],
+                         capture_output=True, text=True, check=True).stdout.split()
+    gone = [n for n in out if not (Path(CFG["rooms_root"]) / "agents" / n / "bundle" / "agent.yaml").is_file()]
+    for name in gone:
+        r = subprocess.run(["kubectl", "-n", CFG["namespace"], "delete", KINDS, "-l", f"{AGENT_LABEL}={name}",
+                            "--wait=false"], capture_output=True, text=True)
+        log.info("removed agent %s (folder gone): %s", name, (r.stdout or r.stderr).strip().replace("\n", "; "))
+    return gone
+
+
+def redeploy_all() -> None:
+    """Render every agent again with this pod's settings, so a changed model endpoint or
+    Secret list reaches agents deployed before it. Runs once at startup."""
+    names = subprocess.run(["kubectl", "-n", CFG["namespace"], "get", "deployment", "-l", AGENT_LABEL,
+                            "-o", "jsonpath={range .items[*]}{.metadata.labels.gojira\\.dev/agent}{\"\\n\"}{end}"],
+                           capture_output=True, text=True, check=True).stdout.split()
+    for name in names:
+        folder = Path(CFG["rooms_root"]) / "agents" / name
+        if not (folder / "bundle" / "agent.yaml").is_file():
+            continue  # reconcile removes it
+        try:
+            deploy(name, str(folder))
+        except Exception:
+            log.exception("redeploy of %s failed", name)
+
+
+def reconcile_forever(every: int) -> None:
+    while True:
+        try:
+            reconcile()
+        except Exception:
+            log.exception("reconcile failed")
+        time.sleep(every)
+
+
+class Hook(BaseHTTPRequestHandler):
+    def _send(self, code, body):
+        data = json.dumps(body).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
+
+    def do_GET(self):
+        self._send(200, {"ok": True}) if self.path == "/healthz" else self._send(404, {"error": "not found"})
+
+    def do_POST(self):
+        if self.path != "/reload":
+            return self._send(404, {"error": "not found"})
+        try:
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            self._send(200, deploy(body["name"], body["path"]))
+        except (KeyError, ValueError) as exc:
+            self._send(400, {"error": str(exc)})
+        except Exception as exc:  # report, don't hide: kobo retries a non-2xx
+            log.exception("deploy failed")
+            self._send(502, {"error": str(exc)})
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.DEBUG if os.environ.get("GK8S_DEBUG") else logging.INFO,
+                        format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    if not CFG["dry_run"]:
+        threading.Thread(target=redeploy_all, daemon=True).start()
+    threading.Thread(target=reconcile_forever, args=(int(os.environ.get("GK8S_RECONCILE_SECONDS", "30")),),
+                     daemon=True).start()
+    ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", "8080"))), Hook).serve_forever()

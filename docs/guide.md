@@ -1,0 +1,177 @@
+# bento user guide
+
+[Settings](#settings) · [Sign-in and https](#sign-in-and-https) · [Make an agent](#make-an-agent) ·
+[Where your data is](#where-your-data-is) · [Upgrade](#upgrade) ·
+[Back up and restore](#back-up-and-restore) · [Stop or remove it](#stop-or-remove-it) ·
+[How fast it answers](#how-fast-it-answers) · [Troubleshooting](#troubleshooting)
+
+## Settings
+
+With Docker Compose, settings go in `.env`, and `docker compose up -d` applies a change. With
+`docker run`, they are `-e NAME=value`; to change one, run `docker rm -f bento` and then your full
+`docker run` command again with the same volume and folder. Either way your data stays, and the box
+takes about 2.5 minutes to come back.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `MODEL_ID` | required | The model ([how to write it](../README.md#the-model)) |
+| `MODEL_BASE` | none | A self-hosted model server's address, ending in `/v1` |
+| `MODEL_API_KEY` | none | The key for a hosted model, or for a server that wants one |
+| `ROOM_URL` | none | The https address browsers use. Turns on sign-in and https |
+| `ADMIN_EMAIL` | `admin@tenish.ai` | The sign-in name, with `ROOM_URL`. No mail is sent to it |
+| `ADMIN_PASSWORD` | `k0b0` | Its password, with `ROOM_URL` |
+| `PUID`, `PGID` | `1000` | Who owns the files in the `/config` folder |
+| `BENTO_LISTEN` | `127.0.0.1:8080:80` | Compose only: the published port, as `-p` takes it |
+| `BENTO_TAG` | `latest` | Compose only: the image tag |
+
+A new `MODEL_ID` applies to cabal's personas. An agent keeps the model it was made with.
+
+## Sign-in and https
+
+Without `ROOM_URL`, anyone who can reach kobo controls it. To use bento from other machines, give
+it the https address browsers will use and publish port 443 in place of 80. With Compose, in `.env`:
+
+```sh
+BENTO_LISTEN=192.168.1.20:8443:443
+ROOM_URL=https://192.168.1.20:8443
+ADMIN_PASSWORD='choose-your-own'
+```
+
+With `docker run`:
+
+```sh
+docker run -d --name bento --privileged --restart unless-stopped -p 192.168.1.20:8443:443 \
+  -v bento-data:/var/lib/rancher/k3s -v "$PWD/config:/config" \
+  -e ROOM_URL=https://192.168.1.20:8443 -e ADMIN_PASSWORD='choose-your-own' \
+  -e MODEL_BASE=http://<host>:<port>/v1 -e MODEL_ID=<model name> ghcr.io/tenishai/bento:latest
+```
+
+- Sign in as `admin@tenish.ai`, or your `ADMIN_EMAIL`. That account sees kobo's admin panel.
+- The address must work from inside the container too: a LAN address or a DNS name, not
+  `localhost`.
+- The box makes its own certificate authority, so browsers warn until you trust it once. It is
+  `config/ca.crt`; on macOS, open it and set "Always Trust".
+- Don't publish port 80 as well. Plain http is for inside the box.
+- To turn sign-in off again, remove `ROOM_URL` and publish port 80 in place of 443.
+
+## Make an agent
+
+1. In kobo, press **New agent**, then **Build an agent**.
+2. Pick a persona, type a name, choose a group and the model, and press **Create agent**.
+3. A checklist shows the steps. When they are done, talk to it in its **Chat** tab.
+
+**Getting started** in kobo's sidebar covers the rest. It is written for kobo on a company's
+cluster, so some of what it describes isn't set up in bento.
+
+cabal also has personas of its own, which you reach from a terminal:
+`docker exec -it bento bento-cbl chat archivist`.
+
+Delete `onigiri` whenever you like. It stays deleted.
+
+## Where your data is
+
+Everything the services save is on the host, in two places, and survives restarts, upgrades and
+`docker compose down`.
+
+| What | Where |
+|---|---|
+| kobo's database and catalogs, and each agent's files | The `/config` folder: `kobo/`, with agents in `kobo/agents/<name>` |
+| Install logs (the last ten) and the CA certificate | The `/config` folder: `logs/`, `ca.crt` |
+| Each agent's memory | The `bento-data` volume |
+| cabal's and liminal's data, sero's secrets (OpenBao), bab's database (Postgres) | The `bento-data` volume |
+| k3s itself, and its unpacked copy of the images | The `bento-data` volume |
+
+- **The `/config` folder** is `./config` with Compose, or the folder you mount with
+  `-v <folder>:/config`. Its files are ordinary files that belong to you (`PUID`, `PGID`).
+- **The `bento-data` volume** is managed by Docker. Change what's in it through kobo or the
+  services, not by editing its files.
+- **Changes made inside the containers are lost.** The services' code and settings come from the
+  image and your settings, and are put back on the next start or upgrade.
+
+If you leave out the `/config` folder, kobo's data is in the volume too. Add the folder later and
+the box copies it over on the next start. From then on keep the folder: the copy left in the
+volume is no longer updated. A folder you add under `kobo/agents/` by hand isn't deployed.
+
+## Upgrade
+
+Your agents and their memories stay. [Back up](#back-up-and-restore) first.
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+With `docker run`: `docker pull ghcr.io/tenishai/bento:latest`, `docker rm -f bento`, then your
+`docker run` command again with the same volume and folder.
+
+Each image tag other than `latest` is the commit it was built from; set `BENTO_TAG` to stay on one.
+Going back to an older image on newer data is untested.
+
+## Back up and restore
+
+Stop the box, copy the volume and the folder, start it again. The services' images are left out of
+the copy, because the box unpacks them again:
+
+```sh
+docker compose stop
+docker run --rm -v bento-data:/b/data -v "$PWD/config:/b/config" -v "$PWD:/out" alpine \
+  tar -czf /out/bento-backup.tgz -C /b --exclude=data/agent/containerd data config
+docker compose start
+```
+
+**Treat the file as a secret.** It holds your model key and the key that opens sero's secrets.
+
+To restore, put `compose.yaml`, `.env` and the backup in one folder on a machine where the
+`bento-data` volume doesn't exist yet:
+
+```sh
+docker compose create
+docker run --rm -v bento-data:/b/data -v "$PWD/config:/b/config" -v "$PWD:/out" alpine \
+  tar -xzf /out/bento-backup.tgz -C /b
+docker compose up -d
+```
+
+With `docker run`, use `docker stop bento` and `docker start bento` around the same copy.
+
+## Stop or remove it
+
+`docker compose stop` stops it and `docker compose start` brings it back. `docker compose down` also
+removes the container and keeps your data. Restart the box at least every three
+months. Its Kubernetes certificates and one internal token expire after a year, and only a restart
+renews them.
+
+To delete everything, your agents included:
+
+```sh
+docker compose down -v
+sudo rm -rf config
+```
+
+With `docker run`: `docker rm -f -v bento && docker volume rm bento-data`, then the folder.
+
+## How fast it answers
+
+Almost all of the wait is your model. Each message carries about 2,800 tokens of instructions
+before your own words, and a model that thinks first takes longer. On a home server that reads
+about 300 tokens a second and writes 15, a short reply takes 10 to 30 seconds. A model server that
+handles one request at a time makes agents wait for each other.
+
+## Troubleshooting
+
+Start with `docker exec bento bento-check`, which tests each service, and the install log: the
+newest file in `config/logs/`.
+
+- **It exits or keeps restarting.** Read `docker logs bento`. A missing model setting is named there.
+- **It never turns healthy.** The install log's last lines name the step that failed. The box
+  retries 3 times. `model: ... needs ...` means the model settings can't work as given: a hosted
+  model without `MODEL_API_KEY`, or a self-hosted one without `MODEL_BASE`.
+- **It's healthy but chat fails.** The install doesn't call the model, so a wrong model setting
+  shows up only here. Check that `MODEL_BASE` isn't `localhost`, that the model server listens on
+  the network, and that the key is right:
+  `docker exec bento sh -c 'kubectl -n cabal logs deploy/cabal-core | grep -iE "auth|401|key"'`.
+- **kobo shows `onigiri` as failed.** Open it to see which step failed, and fix the cause. If the box
+  never turned healthy, destroy `onigiri` there and restart the box, which makes it again. If the box
+  is healthy, it won't be remade: destroy it and make an agent of your own.
+- **The browser warns about the certificate.** [Trust the box's CA](#sign-in-and-https).
+
+Found a bug? [Open an issue](https://github.com/tenishai/bento/issues) with the `bento-check` table.
+Report security problems [privately](../SECURITY.md).

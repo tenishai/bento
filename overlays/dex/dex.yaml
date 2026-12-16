@@ -1,0 +1,48 @@
+# The box's login service for kobo (phase 65): Dex with one local account. Its config,
+# rendered per boot with the box's address, is the Secret dex-config. Its pages wear kobo's
+# look: the files in web/ (ConfigMap dex-web) are mounted over Dex's own templates, and the
+# config selects theme `kobo`.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: dex, namespace: kobo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: dex}}
+  template:
+    metadata: {labels: {app: dex}}
+    spec:
+      containers:
+        - name: dex
+          image: docker.io/dexidp/dex:v2.46.1
+          imagePullPolicy: IfNotPresent
+          args: [dex, serve, /etc/dex/config.yaml]
+          ports: [{containerPort: 5556}]
+          readinessProbe: {httpGet: {path: /dex/healthz, port: 5556}, periodSeconds: 5}
+          resources: {requests: {memory: 32Mi}, limits: {memory: 128Mi}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/dex, readOnly: true}
+            - {name: web, mountPath: /srv/dex/web/templates/header.html, subPath: header.html}
+            - {name: web, mountPath: /srv/dex/web/templates/footer.html, subPath: footer.html}
+            - {name: web, mountPath: /srv/dex/web/templates/password.html, subPath: password.html}
+            - {name: web, mountPath: /srv/dex/web/templates/error.html, subPath: error.html}
+            - {name: web, mountPath: /srv/dex/web/themes/kobo/styles.css, subPath: styles.css}
+            - {name: web, mountPath: /srv/dex/web/themes/kobo/favicon.svg, subPath: favicon.svg}
+      volumes:
+        - {name: config, secret: {secretName: dex-config}}
+        - {name: web, configMap: {name: dex-web}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: dex, namespace: kobo}
+spec:
+  selector: {app: dex}
+  ports: [{port: 5556, targetPort: 5556}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: dex, namespace: kobo}
+spec:
+  rules:
+    - http:
+        paths:
+          - {path: /dex, pathType: Prefix, backend: {service: {name: dex, port: {number: 5556}}}}

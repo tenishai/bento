@@ -1,0 +1,30 @@
+# liminal's k8s/base is gojira output for GKE.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: liminal
+resources:
+  - namespace.yaml
+  - ../../base
+images:
+  - {name: gojira-app, newName: docker.io/library/liminal, newTag: bento}
+patches:
+  - target: {kind: PodMonitoring}
+    patch: |-
+      $patch: delete
+      apiVersion: monitoring.googleapis.com/v1
+      kind: PodMonitoring
+      metadata: {name: x}
+  - target: {kind: Rules}
+    patch: |-
+      $patch: delete
+      apiVersion: monitoring.googleapis.com/v1
+      kind: Rules
+      metadata: {name: x}
+  - target: {kind: Deployment, name: liminal}
+    patch: |-
+      - {op: remove, path: /spec/template/spec/nodeSelector}
+      - {op: remove, path: /spec/template/spec/tolerations}
+      - {op: test, path: /spec/template/spec/containers/0/env/0/name, value: LIMINAL_CABAL_URL}
+      - {op: replace, path: /spec/template/spec/containers/0/env/0/value, value: "http://cabal-core.cabal.svc.cluster.local:7400"}
+      - {op: test, path: /spec/template/spec/containers/0/env/1/name, value: LIMINAL_JWKS_URL}
+      - {op: replace, path: /spec/template/spec/containers/0/env/1/value, value: "http://cabal-core.cabal.svc.cluster.local:7400/.well-known/jwks.json"}

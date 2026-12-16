@@ -1,0 +1,7 @@
+#!/bin/sh
+# Healthy once this boot's bootstrap Job has completed. The Job is deleted 24 h after it
+# finishes (ttlSecondsAfterFinished), so the first success is remembered for this boot.
+B=$(cat /run/bento-boot)
+[ "$(cat /run/bento-healthy 2>/dev/null)" = "$B" ] && exit 0
+kubectl -n bento wait --for=condition=complete --timeout=2s "job/bootstrap-$B" >/dev/null 2>&1 \
+  && echo "$B" > /run/bento-healthy

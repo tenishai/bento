@@ -1,0 +1,43 @@
+# Build bento:dev on a Docker host. Run in docker:27-cli with the Docker socket, the kit
+# at /w/kit (the root of tenishai/bento), and the model settings in the environment:
+#   tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_BASE -e MODEL_ID \
+#     docker:27-cli sh -c 'mkdir -p /w/kit && tar -x -C /w/kit && sh /w/kit/box/build.sh'
+# The images are frozen from a seed boot: the suite is installed once with network, and
+# everything its pods pulled is exported from the seed's containerd, digests and names intact.
+set -eu
+: "${MODEL_ID:?}" "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
+export MODEL_BASE MODEL_API_KEY
+# The seed's key (if any) stays in the seed: bento:dev is made from a fresh container of the seed image.
+K=/w/kit; SEED=bento-seed
+echo "== 1. our images (phase 10) and the installer"
+sh $K/phases/10-build.sh
+INST=$(docker build -q -f $K/box/installer/Dockerfile -t bento-installer:dev $K)
+echo "== 2. the box without images"
+docker build -q -t bento:seed $K/box
+echo "== 3. seed boot"
+docker rm -f $SEED >/dev/null 2>&1 || true
+docker run -d --name $SEED --privileged --tmpfs /run --tmpfs /var/run -e MODEL_BASE -e MODEL_ID -e MODEL_API_KEY bento:seed >/dev/null
+until docker exec $SEED kubectl get nodes 2>/dev/null | grep -q ' Ready'; do sleep 3; done
+docker save bento-installer:dev liminal:bento cabal:bento daedalus-runtime:bento kobo:bento gojira-k8s:bento \
+  | docker exec -i $SEED ctr -n k8s.io images import - >/dev/null
+# The seed boot has no ROOM_URL, so nothing pulls Dex (phase 65); pull it here to bake it in.
+docker exec $SEED ctr -n k8s.io images pull --platform linux/amd64 "$(grep -o 'docker.io/dexidp/dex:[^ ]*' $K/overlays/dex/dex.yaml)" >/dev/null
+B=$(docker exec $SEED cat /run/bento-boot)
+until docker exec $SEED kubectl -n bento get job bootstrap-$B -o jsonpath='{.status.conditions[*].type}' 2>/dev/null | grep -q -E 'Complete|Failed'; do sleep 10; done
+docker exec $SEED kubectl -n bento get job bootstrap-$B -o jsonpath='{.status.conditions[*].type}' | grep -q Complete \
+  || { docker exec $SEED kubectl -n bento logs job/bootstrap-$B --tail=40; echo "seed bootstrap failed"; exit 1; }
+echo "== 4. freeze every image the seed holds"
+# k3s's own images go in a small tarball that sorts first: k3s starts its system pods while
+# the big import is still running, and without this they pull from the network.
+docker exec $SEED sh -c 'mkdir -p /opt/bento/images && R=$(ctr -n k8s.io images ls -q | grep -v "^sha256:") \
+  && ctr -n k8s.io images export --platform linux/amd64 /opt/bento/images/00-k3s-system.tar $(echo "$R" | grep "^docker.io/rancher/") \
+  && ctr -n k8s.io images export --platform linux/amd64 /opt/bento/images/bento-images.tar $(echo "$R" | grep -v "^docker.io/rancher/") \
+  && ls -l /opt/bento/images'
+# The boot Job names the installer by digest (see entrypoint.sh).
+docker exec $SEED sh -c "echo docker.io/library/bento-installer@$INST > /opt/bento/images/installer.ref"
+docker rm -f bento-final >/dev/null 2>&1 || true
+docker create --name bento-final bento:seed >/dev/null
+docker cp $SEED:/opt/bento/images - | docker cp - bento-final:/opt/bento/
+docker commit bento-final bento:dev >/dev/null
+docker rm -f bento-final $SEED >/dev/null
+docker image ls bento:dev

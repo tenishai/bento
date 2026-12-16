@@ -1,0 +1,87 @@
+# Applied by k3s at every boot (server/manifests). The entrypoint names the Job per boot so
+# it runs again each time.
+apiVersion: v1
+kind: Namespace
+metadata: {name: bento}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: bootstrap, namespace: bento}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: bento-bootstrap}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cluster-admin}
+subjects: [{kind: ServiceAccount, name: bootstrap, namespace: bento}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: bootstrap-state, namespace: bento}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 100Mi}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: bootstrap-@BOOT@, namespace: bento}
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      serviceAccountName: bootstrap
+      restartPolicy: Never
+      containers:
+        - name: bootstrap
+          image: "@INSTALLER@"
+          imagePullPolicy: Never
+          env:
+            - {name: MODEL_BASE, value: "@MODEL_BASE@"}
+            - {name: MODEL_ID, value: "@MODEL_ID@"}
+            - {name: MODEL_API_KEY, valueFrom: {secretKeyRef: {name: model-key, key: key}}}
+            - {name: ROOM_URL, value: "@ROOM_URL@"}
+            - {name: ADMIN_EMAIL, value: "@ADMIN_EMAIL@"}
+            - {name: ADMIN_PASSWORD, value: '@ADMIN_PASSWORD@'}
+            - {name: CONFIG, value: "@CONFIG@"}
+            - {name: PUID, value: "@PUID@"}
+            - {name: PGID, value: "@PGID@"}
+          volumeMounts: [{name: state, mountPath: /state}, {name: config, mountPath: /config}]
+      volumes:
+        - {name: state, persistentVolumeClaim: {claimName: bootstrap-state}}
+        - {name: config, hostPath: {path: "@CONFIG_DIR@", type: Directory}}
+---
+# kobo holds the operator login's token, which lasts 24 h, and never renews
+# it. Renew it every 12 h and hand kobo the new one.
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: kobo-token-renew, namespace: bento}
+spec:
+  schedule: "17 */12 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          serviceAccountName: bootstrap
+          restartPolicy: Never
+          containers:
+            - name: renew
+              image: "@INSTALLER@"
+              imagePullPolicy: Never
+              command:
+                - bash
+                - -c
+                - |
+                  set -eu
+                  ln -sfn /state/cabal /root/.cabal
+                  export CABAL_URL=http://cabal-core.cabal.svc.cluster.local:7400
+                  cbl token renew >/dev/null
+                  kubectl -n kobo create secret generic kobo-cabal --from-file=CABAL_OPERATOR_TOKEN=/root/.cabal/token \
+                    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+                  kubectl -n kobo rollout restart deploy/kobo >/dev/null
+                  kubectl -n kobo rollout status deploy/kobo --timeout=300s
+              volumeMounts: [{name: state, mountPath: /state}]
+          volumes: [{name: state, persistentVolumeClaim: {claimName: bootstrap-state}}]

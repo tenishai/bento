@@ -1,0 +1,22 @@
+# The host folder (-v <dir>:/config), when the box has one: kobo's data lives in
+# /config/kobo, so agents are at /config/kobo/agents on the host. Phase 70 applies
+# this; kobo-data (the volume's local-path PVC) stays unused.
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: kobo-home}
+spec:
+  capacity: {storage: 1Gi}
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef: {namespace: kobo, name: kobo-home}
+  hostPath: {path: /config/kobo, type: Directory}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: kobo-home, namespace: kobo}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ""
+  volumeName: kobo-home
+  resources: {requests: {storage: 1Gi}}

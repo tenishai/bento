@@ -1,0 +1,16 @@
+  # Appended to kustomization.yaml by phase 70 when the box has a host folder (/config).
+  # kobo runs as PUID:PGID, like a linuxserver.io container, so what it writes is yours.
+  - target: {kind: Deployment, name: kobo}
+    patch: |
+      - {op: replace, path: /spec/template/spec/volumes/0, value: {name: data, persistentVolumeClaim: {claimName: kobo-home}}}
+      - {op: replace, path: /spec/template/spec/securityContext, value: {runAsUser: @PUID@, runAsGroup: @PGID@}}
+      - {op: add, path: /spec/template/spec/containers/0/env/-, value: {name: HOME, value: /tmp}}
+      - op: add
+        path: /spec/template/spec/initContainers
+        value:
+          - name: own
+            image: docker.io/library/kobo:bento
+            imagePullPolicy: IfNotPresent
+            securityContext: {runAsUser: 0, runAsGroup: 0}
+            command: [sh, -c, "chown -R @PUID@:@PGID@ /data && chmod go-w /data"]
+            volumeMounts: [{name: data, mountPath: /data}]

@@ -1,0 +1,29 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Please don't open a public issue for a security problem. Report it privately to
+**security@tenish.ai**, or with the **Report a vulnerability** button if this repository's
+**Security** tab shows one.
+
+Say what the problem is, what an attacker could do with it, the image tag or commit you
+tested, and how to reproduce it. A clear description is enough to start.
+
+We acknowledge reports within 14 days, fix confirmed problems in the next image, and credit
+you unless you'd rather we didn't. Only the latest image gets fixes.
+
+A problem in one of the services (cabal, liminal, sero, bab, kobo, daedalus, techne, gojira)
+belongs in that project's own repository. Send it to the same address if you're not sure.
+
+## Known limits
+
+bento is for trying the suite on a machine and network you trust.
+
+- The container runs `--privileged`, so root inside it is effectively root on the host.
+- Without `ROOM_URL`, kobo has no sign-in: anyone who can reach the published port is an admin.
+- With `ROOM_URL`, the admin password is `k0b0` until you set `ADMIN_PASSWORD`.
+- sero trusts an `x-forwarded-email` header. It isn't published outside the container, and
+  its NetworkPolicy refuses ordinary pods, but anything with admin rights in the cluster can reach it.
+- OpenBao's unseal key and root token are kept in the data volume beside the data they protect.
+- The Kubernetes API server answers anonymous requests for its token issuer's discovery
+  document, which OpenBao reads.

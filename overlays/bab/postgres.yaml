@@ -1,0 +1,47 @@
+# bab ships no Postgres. One instance for OpenFGA's datastore and bab's ledger.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: postgres-init}
+data:
+  10-bab.sql: "CREATE DATABASE bab;"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: postgres}
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata: {labels: {app: postgres}}
+    spec:
+      # On Ubuntu 26.04, containerd's AppArmor profile blocks postgres signalling its own children.
+      securityContext: {appArmorProfile: {type: Unconfined}}
+      containers:
+        - name: postgres
+          image: postgres:17.6-alpine
+          env:
+            - {name: POSTGRES_USER, value: bab}
+            - {name: POSTGRES_DB, value: openfga}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pg}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: postgres-secret, key: password}}
+          ports: [{containerPort: 5432}]
+          readinessProbe: {exec: {command: [pg_isready, -U, bab]}}
+          resources: {requests: {memory: 128Mi}, limits: {memory: 512Mi}}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d}
+      volumes:
+        - name: init
+          configMap: {name: postgres-init}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 2Gi}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: postgres}
+spec:
+  selector: {app: postgres}
+  ports: [{port: 5432}]

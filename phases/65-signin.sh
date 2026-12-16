@@ -1,0 +1,78 @@
+# kobo's own sign-in, on when the box is given ROOM_URL: its https address as a browser
+# reaches it (https://192.168.1.20:8443, say). kobo refuses plain-http sign-in anywhere but
+# localhost, so the box makes its own certificate authority and serves https with it. Without
+# ROOM_URL the room stays open with no sign-in, as before.
+. /root/kit/env.sh; set -eu
+if [ -z "${ROOM_URL:-}" ]; then
+  # A box that had sign-in: kobo_api (env.sh) goes by the stored address, so drop it, the stored
+  # account and Dex. The client secret and session key stay for the next time it is turned on.
+  if kubectl -n kobo get secret kobo-sign-in >/dev/null 2>&1; then
+    kubectl -n kobo patch secret kobo-sign-in --type=merge \
+      -p '{"data":{"ROOM_URL":null,"ADMIN_EMAIL":null,"ADMIN_PASSWORD":null}}' >/dev/null
+    kubectl -n kobo delete deploy/dex svc/dex ingress/dex secret/dex-config configmap/dex-web --ignore-not-found >/dev/null
+    echo "kobo sign-in turned off"
+  fi
+  echo "ROOM_URL unset: kobo runs with no sign-in"; exit 0
+fi
+case "$ROOM_URL" in https://*) ;; *) echo "ROOM_URL must start with https://"; exit 1;; esac
+ROOM_URL=${ROOM_URL%/}; H=$(echo "$ROOM_URL" | sed -E 's#^https://([^/:]+).*#\1#')
+S=/state/tls; mkdir -p $S
+# 1. The CA is made once and kept; the serving certificate is re-made when the address changes.
+[ -s $S/ca.key ] || openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
+  -subj "/CN=bento CA" -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" \
+  -keyout $S/ca.key -out $S/ca.crt 2>/dev/null
+if [ "$(cat $S/host 2>/dev/null)" != "$H" ] || [ ! -s $S/tls.crt ]; then
+  case "$H" in *[!0-9.]*) SAN="DNS:$H";; *) SAN="IP:$H";; esac
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=$H" -keyout $S/tls.key -out $S/tls.csr 2>/dev/null
+  printf "subjectAltName=%s,DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n" "$SAN" > $S/ext
+  # 825 days: the longest a browser accepts for a server certificate.
+  openssl x509 -req -in $S/tls.csr -CA $S/ca.crt -CAkey $S/ca.key -CAcreateserial -days 825 -extfile $S/ext -out $S/tls.crt 2>/dev/null
+  echo "$H" > $S/host
+fi
+kubectl -n default create secret tls bento-tls --cert=$S/tls.crt --key=$S/tls.key --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+kubectl apply -f - >/dev/null <<Y
+apiVersion: traefik.io/v1alpha1
+kind: TLSStore
+metadata: {name: default, namespace: default}
+spec: {defaultCertificate: {secretName: bento-tls}}
+Y
+# kobo checks the login service over https, so it gets the usual CA bundle plus the box's CA.
+kubectl create ns kobo --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+cat "$(python -c 'import certifi; print(certifi.where())')" $S/ca.crt > $S/bundle.pem
+kubectl -n kobo create configmap bento-ca --from-file=ca.crt=$S/ca.crt --from-file=bundle.pem=$S/bundle.pem \
+  --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+# 2. Made once: kobo's client secret at Dex and kobo's session key. The account and its
+# password follow ADMIN_EMAIL and ADMIN_PASSWORD on every boot.
+if ! kubectl -n kobo get secret kobo-sign-in >/dev/null 2>&1; then
+  kubectl -n kobo create secret generic kobo-sign-in \
+    --from-literal=KOBO_SIGN_IN_CLIENT_SECRET="$(rand)" \
+    --from-literal=KOBO_SESSION_KEY="$(head -c 32 /dev/urandom | base64)" >/dev/null
+fi
+python -c 'import json, sys; print(json.dumps({"stringData": dict(zip(["ROOM_URL", "ADMIN_EMAIL", "ADMIN_PASSWORD"], sys.argv[1:]))}))' \
+  "$ROOM_URL" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" > /tmp/sign-in.json
+kubectl -n kobo patch secret kobo-sign-in --type=merge --patch-file /tmp/sign-in.json >/dev/null; rm -f /tmp/sign-in.json
+[ "$ADMIN_PASSWORD" != k0b0 ] || echo "kobo sign-in uses the default password k0b0; set ADMIN_PASSWORD to change it"
+g() { kubectl -n kobo get secret kobo-sign-in -o jsonpath="{.data.$1}" | base64 -d; }
+HASH=$(python -W ignore -c 'import crypt, sys; print(crypt.crypt(sys.argv[1], crypt.mksalt(crypt.METHOD_BLOWFISH, rounds=1024)))' "$(g ADMIN_PASSWORD)")
+# 3. Dex, rendered for this address. Its store is memory: a restart only signs Dex itself out;
+# kobo's own sessions (7 days) are unaffected.
+cat > /tmp/dex.yaml <<Y
+issuer: $ROOM_URL/dex
+storage: {type: memory}
+web: {http: 0.0.0.0:5556}
+oauth2: {skipApprovalScreen: true}
+frontend: {dir: /srv/dex/web, theme: kobo, issuer: kobo}
+enablePasswordDB: true
+staticPasswords:
+  - {email: "$(g ADMIN_EMAIL)", hash: "$HASH", username: admin, userID: 0d1e5c6a-7b2f-4e8a-9c3d-5f6a7b8c9d01}
+staticClients:
+  - {id: kobo, name: kobo, secret: "$(g KOBO_SIGN_IN_CLIENT_SECRET)", redirectURIs: ["$ROOM_URL/auth/callback"]}
+Y
+kubectl -n kobo create secret generic dex-config --from-file=config.yaml=/tmp/dex.yaml --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+rm -f /tmp/dex.yaml
+kubectl -n kobo create configmap dex-web --from-file=$KIT/overlays/dex/web --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+kubectl apply -f $KIT/overlays/dex/dex.yaml | grep -v unchanged || true
+kubectl -n kobo rollout restart deploy/dex >/dev/null
+kubectl -n kobo rollout status deploy/dex --timeout=180s
+if [ -n "${CONFIG:-}" ]; then cp $S/ca.crt /config/ca.crt && chown "$PUID:$PGID" /config/ca.crt; fi
+echo "kobo sign-in: $ROOM_URL as $(g ADMIN_EMAIL)"

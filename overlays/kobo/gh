@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stand-in for gh, first on kobo's PATH. kobo reads its org settings only through
+# `gh repo clone <org_repo> <dest>` (kobo_api/org.py); the box has no GitHub, so that one
+# call is answered from the mounted org.yaml. Every other call goes to the real gh.
+if [ "$1 $2 $3" = "repo clone local/kobo-config" ] && [ -n "$4" ]; then
+  mkdir -p "$4" && cp /opt/kobo-org/org.yaml "$4/org.yaml" && exit 0
+fi
+exec /usr/bin/gh "$@"

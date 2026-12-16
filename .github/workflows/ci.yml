@@ -1,0 +1,33 @@
+# Fast checks only. The full build and first boot need a model, so they are run by hand (CONTRIBUTING.md).
+name: ci
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: {python-version: "3.12"}
+      - name: Shell scripts
+        run: |
+          git ls-files '*.sh' | xargs shellcheck --severity=error --shell=bash
+          shellcheck --severity=error box/bento-cbl box/bento-check box/healthy overlays/kobo/gh
+      - name: Versions agree
+        run: tests/check-versions.sh
+      - name: The suite's packages install together
+        run: |
+          eval "$(sed -n 's/^ARG \(CABAL=.*\)/\1/p' suite/Dockerfile)"
+          pip install -q "tenish-cabal[mcp]==$CABAL" "tenish-liminal[aws]==$LIMINAL" "tenish-techne[vectors]==$TECHNE" \
+            "tenish-daedalus[a2a,slack,aws]==$DAEDALUS" "tenish-gojira==$GOJIRA"
+          pip check
+      - name: gojira-k8s against the pinned gojira
+        run: python tests/check_render.py
+      - name: Secrets in the history
+        # gitleaks v8.30.1
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --no-banner --redact

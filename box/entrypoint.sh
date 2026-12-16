@@ -1,0 +1,55 @@
+#!/bin/sh
+# Render the boot manifests from the environment, then run k3s as the cluster's one node.
+set -eu
+: "${MODEL_ID:?set MODEL_ID: the name a self-hosted server serves, or a route such as anthropic/<model>}"
+: "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
+[ -n "$MODEL_BASE$MODEL_API_KEY" ] || { echo "set MODEL_BASE (a self-hosted OpenAI-style server) or MODEL_API_KEY (a hosted model)" >&2; exit 1; }
+# k3s will not start without a default route (its air-gap docs say add a dummy one). A
+# network with no way out, such as a Docker --internal network, has none.
+ip route | grep -q "^default" || ip route add default dev eth0
+M=/var/lib/rancher/k3s/server/manifests
+mkdir -p "$M"
+rm -f "$M"/bento-*.yaml
+BOOT=$(date +%s); echo "$BOOT" > /run/bento-boot
+# Every image the suite runs is baked in; k3s imports what it finds in agent/images.
+mkdir -p /var/lib/rancher/k3s/agent/images
+for t in /opt/bento/images/*.tar; do if [ -e "$t" ]; then ln -sf "$t" /var/lib/rancher/k3s/agent/images/; fi; done
+# /config (optional host folder, -v <dir>:/config): kobo's data, the CA cert and install logs,
+# owned by PUID:PGID (default 1000:1000) as linuxserver.io containers do. Without it the Job
+# mounts an empty stand-in and CONFIG stays empty.
+: "${PUID:=1000}" "${PGID:=1000}"
+if [ -d /config ]; then
+  CONFIG=1; CONFIG_DIR=/config; mkdir -p /config/kobo /config/logs
+  chown "$PUID:$PGID" /config /config/kobo /config/logs
+else
+  CONFIG=; CONFIG_DIR=/run/bento-no-config; mkdir -p $CONFIG_DIR
+fi
+# The installer by digest, so a box restarted on a new image waits for k3s to import it
+# instead of running the old one still tagged :dev (the seed has no .ref and uses the tag).
+INSTALLER=$(cat /opt/bento/images/installer.ref 2>/dev/null || echo docker.io/library/bento-installer:dev)
+# ROOM_URL (optional): the box's https address as a browser reaches it; it turns on kobo's sign-in.
+: "${ROOM_URL:=}" "${ADMIN_EMAIL:=}" "${ADMIN_PASSWORD:=}"
+# The password goes into a single-quoted YAML string through sed: double any ' and escape sed's # & \.
+yq1() { printf '%s' "$1" | sed -e "s/'/''/g" -e 's/[#&\\]/\\&/g'; }
+PW=$(yq1 "$ADMIN_PASSWORD")
+for f in /opt/bento/manifests/*.yaml; do
+  sed -e "s#@ROOM_URL@#$ROOM_URL#g" -e "s#@ADMIN_EMAIL@#$ADMIN_EMAIL#g" -e "s#@ADMIN_PASSWORD@#$PW#g" -e "s#@MODEL_BASE@#$MODEL_BASE#g" -e "s#@MODEL_ID@#$MODEL_ID#g" -e "s#@BOOT@#$BOOT#g" -e "s#@INSTALLER@#$INSTALLER#g" -e "s#@CONFIG@#$CONFIG#g" -e "s#@CONFIG_DIR@#$CONFIG_DIR#g" -e "s#@PUID@#$PUID#g" -e "s#@PGID@#$PGID#g" "$f" > "$M/$(basename "$f")"
+done
+# The model key, as a Secret the boot Job reads (env.sh); never in a ConfigMap or plain env.
+# k3s keeps its manifests and its Secrets in the same volume, so this file adds no exposure.
+# YAML single quotes: double any '; a key has no newline.
+KEY=$(printf '%s' "$MODEL_API_KEY" | tr -d '\r\n' | sed "s/'/''/g")
+chmod 600 "$M/bento-bootstrap.yaml"
+printf -- "---\napiVersion: v1\nkind: Secret\nmetadata: {name: model-key, namespace: bento}\nstringData: {key: '%s'}\n" "$KEY" >> "$M/bento-bootstrap.yaml"
+unset KEY
+# A fixed node name: k3s defaults to the hostname, which changes when the container is
+# recreated, stranding every volume on the old node. The name is recorded in the volume;
+# NODE_NAME overrides it.
+K=/var/lib/rancher/k3s
+if [ -z "${NODE_NAME:-}" ]; then
+  if [ -s $K/bento-node-name ]; then NODE_NAME=$(cat $K/bento-node-name)
+  else NODE_NAME=bento; fi
+fi
+echo "$NODE_NAME" > $K/bento-node-name
+# sero's OIDC lane reads the service-account issuer anonymously.
+exec /bin/k3s server --node-name="$NODE_NAME" --kube-apiserver-arg=anonymous-auth=true "$@"

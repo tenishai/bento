@@ -1,0 +1,8 @@
+  # Appended to kustomization.yaml by phase 70 when the box has sign-in (ROOM_URL).
+  - target: {kind: Deployment, name: kobo}
+    patch: |
+      - {op: add, path: /spec/template/spec/containers/0/env/-, value: {name: KOBO_SIGN_IN_CLIENT_SECRET, valueFrom: {secretKeyRef: {name: kobo-sign-in, key: KOBO_SIGN_IN_CLIENT_SECRET}}}}
+      - {op: add, path: /spec/template/spec/containers/0/env/-, value: {name: KOBO_SESSION_KEY, valueFrom: {secretKeyRef: {name: kobo-sign-in, key: KOBO_SESSION_KEY}}}}
+      - {op: add, path: /spec/template/spec/containers/0/env/-, value: {name: SSL_CERT_FILE, value: /opt/bento-ca/bundle.pem}}
+      - {op: add, path: /spec/template/spec/volumes/-, value: {name: bento-ca, configMap: {name: bento-ca}}}
+      - {op: add, path: /spec/template/spec/containers/0/volumeMounts/-, value: {name: bento-ca, mountPath: /opt/bento-ca, readOnly: true}}

@@ -1,0 +1,6 @@
+# OpenBao verifies the cluster's service-account issuer over TLS. sero writes no
+# oidc_discovery_ca_pem, so trust the k3s CA process-wide. This replaces the
+# public roots, which is acceptable only while no auth method calls an external host.
+server:
+  extraEnvironmentVars:
+    SSL_CERT_FILE: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt

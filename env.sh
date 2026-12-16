@@ -1,0 +1,66 @@
+# Settings for a home install. Everything else is derived.
+# The model. MODEL_ID is a litellm route, provider/model: openai/<name> for a self-hosted
+# OpenAI-style server at MODEL_BASE (llama.cpp, vLLM, Ollama /v1), or anthropic/<model>,
+# openrouter/<model>, gemini/<model> with MODEL_API_KEY. A name without one of those four
+# prefixes (gemma-4-26b-a4b, Qwen/Qwen3-8B) is a self-hosted server's: openai/ is added.
+export MODEL_ID=${MODEL_ID:-} MODEL_BASE=${MODEL_BASE:-} MODEL_API_KEY=${MODEL_API_KEY:-}
+case ${MODEL_ID%%/*} in ""|openai|anthropic|openrouter|gemini) ;; *) MODEL_ID=openai/$MODEL_ID ;; esac
+export MODEL_PROVIDER=${MODEL_ID%%/*}
+# The variable litellm reads the key from, in the agents (daedalus calls litellm with no key).
+case $MODEL_PROVIDER in
+  openai) MODEL_KEY_ENV=OPENAI_API_KEY ;; anthropic) MODEL_KEY_ENV=ANTHROPIC_API_KEY ;;
+  openrouter) MODEL_KEY_ENV=OPENROUTER_API_KEY ;; gemini) MODEL_KEY_ENV=GEMINI_API_KEY ;;
+esac
+export MODEL_KEY_ENV
+model_check() {
+  [ -n "$MODEL_ID" ] || { echo "model: set MODEL_ID"; return 1; }
+  [ "$MODEL_PROVIDER" = openai ] && [ -n "$MODEL_BASE$MODEL_API_KEY" ] && return 0
+  [ "$MODEL_PROVIDER" != openai ] && [ -n "$MODEL_API_KEY" ] && return 0
+  if [ "$MODEL_PROVIDER" = openai ]; then echo "model: $MODEL_ID needs MODEL_BASE (a self-hosted server) or MODEL_API_KEY (OpenAI)"
+  else echo "model: $MODEL_ID needs MODEL_API_KEY"; fi
+  return 1
+}
+export HOME_EMAIL=${HOME_EMAIL:-admin@home.lan}                 # the one person this install trusts
+export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@tenish.ai}             # kobo's sign-in account (box with ROOM_URL); a login name, no mail is sent
+export ADMIN_PASSWORD=${ADMIN_PASSWORD:-k0b0}                   # its password; set your own with -e ADMIN_PASSWORD on a shared network
+export CABAL_TAG=v0.7.1 LIMINAL_TAG=v0.12.0 TECHNE_TAG=v0.21.0 SERO_TAG=v0.1.5
+# cabal, liminal, techne, daedalus and gojira install from PyPI at these versions (suite/Dockerfile).
+export BAB_TAG=v0.4.35 KOBO_TAG=v0.3.105 DAEDALUS_TAG=v0.15.0 GOJIRA_TAG=v1.9.0
+export OPENBAO_CHART=0.28.4 HELM_VERSION=v3.19.0
+export PATH=/opt/helm3:/root/.local/bin:$PATH
+export GIT_TERMINAL_PROMPT=0
+export CABAL_DISPATCH_TIMEOUT_S=300   # cbl waits twice this for a federated dispatch
+export KIT=/root/kit
+export SAMPLE_AGENT=onigiri   # the agent a new box starts with (phase 70)
+clone() { [ -d /root/$1 ] || git -c advice.detachedHead=false clone -q --depth 1 --branch "$2" https://github.com/tenishai/$1 /root/$1; git -C /root/$1 log -1 --format="$1 %h %cs"; }
+pf() { pkill -f "port-forward -n $1 svc/$2 " 2>/dev/null || true; nohup kubectl port-forward -n $1 svc/$2 $3 >/tmp/pf-$2.log 2>&1 & sleep 3; }
+rand() { head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; }
+# In the box (box/), charts are baked in at /charts and nothing is fetched.
+if [ -d /charts ]; then
+  OPENBAO_REF=/charts/openbao-$OPENBAO_CHART.tgz; ESO_REF=/charts/external-secrets-2.6.0.tgz; helm_repo() { :; }
+else
+  OPENBAO_REF=openbao/openbao; ESO_REF=external-secrets/external-secrets; helm_repo() { helm repo add "$1" "$2" >/dev/null 2>&1; helm repo update >/dev/null; }
+fi
+# kobo's API for the phases. With sign-in (phase 65 stored ROOM_URL) the calls go through Traefik
+# at the box's address with a session from Dex's password form; without it, a port-forward.
+kobo_api() {
+  KJ=/tmp/kobo.jar; rm -f $KJ
+  KOBO=$(kubectl -n kobo get secret kobo-sign-in -o jsonpath='{.data.ROOM_URL}' 2>/dev/null | base64 -d || true)
+  if [ -z "$KOBO" ]; then pf kobo kobo 8082:80; KOBO=http://127.0.0.1:8082; KHP=; return 0; fi
+  KHP=${KOBO#https://}; KHP=${KHP%%/*}; case $KHP in *:*) ;; *) KHP=$KHP:443;; esac
+  kubectl -n kobo get configmap bento-ca -o jsonpath='{.data.ca\.crt}' > /tmp/bento-ca.crt
+  local i page action em pw
+  for i in $(seq 1 30); do kc -o /dev/null -f "$KOBO/api/healthz" && break; sleep 3; done
+  em=$(kubectl -n kobo get secret kobo-sign-in -o jsonpath='{.data.ADMIN_EMAIL}' | base64 -d)
+  pw=$(kubectl -n kobo get secret kobo-sign-in -o jsonpath='{.data.ADMIN_PASSWORD}' | base64 -d)
+  page=$(kc -L "$KOBO/auth/login")
+  action=$(echo "$page" | grep -o 'action="[^"]*"' | head -1 | sed -e 's/^action="//' -e 's/"$//' -e 's/&amp;/\&/g')
+  [ -n "$action" ] || { echo "kobo sign-in: no login form from Dex"; return 1; }
+  kc -L -o /dev/null --data-urlencode "login=$em" --data-urlencode "password=$pw" "$KOBO$action"
+  [ "$(kc -o /dev/null -w '%{http_code}' "$KOBO/api/agents")" = 200 ] || { echo "kobo sign-in failed"; return 1; }
+}
+kc() {
+  if [ -z "${KHP:-}" ]; then curl -s "$@"; return; fi
+  curl -s --cacert /tmp/bento-ca.crt --connect-to "$KHP:traefik.kube-system.svc.cluster.local:443" \
+    -b $KJ -c $KJ -H "Origin: $KOBO" "$@"
+}

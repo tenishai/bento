@@ -1,0 +1,100 @@
+# Building bento
+
+How the image is made, for people changing bento. To run it, see the [README](../README.md).
+
+## Build
+
+You need Linux on x86_64 with Docker (BuildKit) that allows `--privileged`, about 25 GB free,
+network access to GitHub, PyPI, Docker Hub, ghcr.io, quay.io and the Helm chart repos, and a model
+([settings](../README.md#the-model)) for the install that runs during the build. From the
+repo root:
+
+```sh
+tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i \
+  -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_ID -e MODEL_BASE -e MODEL_API_KEY \
+  docker:27-cli sh -c 'mkdir -p /w/kit && tar -x -C /w/kit && sh /w/kit/box/build.sh'
+```
+
+It makes `bento:dev` in about 13 minutes. Nothing private is fetched: the build clones public
+tenishai repos, installs our packages from PyPI and pulls public images. A key passed to the build
+stays in the seed container, which is deleted; the image doesn't carry it.
+
+The versions are pinned in `env.sh`: k3s v1.36.3, cabal v0.7.1, liminal v0.12.0,
+techne v0.21.0, sero v0.1.5, bab v0.4.35, kobo v0.3.105, daedalus v0.15.0, gojira v1.9.0,
+OpenBao chart 0.28.4, External Secrets chart 2.6.0, helm v3.19.0.
+
+## What the build does
+
+`build.sh` builds our images (phase 10) and the installer, boots a seed copy that installs
+the suite once, exports every image the seed holds from its containerd (names and digests
+intact), and commits `bento:dev` with them baked in. It takes about 13 minutes on
+a desktop-class machine. Step by step:
+
+1. `phases/10-build.sh` builds `suite/Dockerfile`: one `python:3.12-slim` base
+   (`bento-base:dev`, 1.2 GB) with cabal (and liminal inside it), liminal, techne,
+   daedalus (a2a, slack and aws extras; no Claude Agent SDK or Vertex) and gojira installed
+   from PyPI at the kit's versions, plus kubectl, litestream and tini. `cabal:bento`,
+   `liminal:bento`, `daedalus-runtime:bento` and `gojira-k8s:bento` are thin images on it
+   that set only the user, command and files, so the base is stored once. It also builds
+   kobo on a kobo-base without gcloud (`kobo:bento`, 726 MB; kobo's painted avatars fail
+   with a warning and the agent still composes).
+2. `box/installer/Dockerfile` builds `bento-installer:dev` on `bento-base:dev` (cbl, kubectl
+   and jq come from it) and adds git, helm, the repos' manifests and the charts.
+3. The box without images is built as `bento:seed` and started as `bento-seed`.
+   Our five images and the installer are imported into its containerd; its bootstrap Job
+   installs the suite and pulls every published image.
+4. The seed's images are exported with `ctr -n k8s.io images export --platform linux/amd64`
+   into `/opt/bento/images/`: k3s's own (`docker.io/rancher/*`) into `00-k3s-system.tar`,
+   everything else into `bento-images.tar`. `docker save` would not do: it rewrites the
+   manifests, so digest-pinned refs (OpenFGA) would no longer match.
+5. A container is created from `bento:seed`, the image folder is copied into it, and
+   it is committed as `bento:dev`. The seed is removed.
+
+Check a new build with a fresh volume on a Docker `--internal` network (no internet, no
+LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully pulled"` at 0.
+
+## The repo
+
+| Path | What it is |
+|---|---|
+| `compose.yaml`, `.env.example` | The Docker Compose setup |
+| `box/` | The container: Dockerfile, entrypoint, the boot Job's manifests, the build |
+| `phases/` | The install steps the boot Job runs (30 cabal, 40 liminal, 50/55 sero, 60 bab, 65 sign-in, 70 kobo, 75 gojira-k8s, 90 restarts after an upgrade), and 99, the checks `bento-check` runs |
+| `overlays/` | Our patches and manifests for each service |
+| `env.sh` | Versions of every service, and the model settings |
+| `suite/` | One Python base image with cabal, liminal, techne, daedalus and gojira from PyPI |
+| `gojira-k8s/` | A prototype of gojira's `kubernetes` target: deploys the agents kobo composes |
+| `tests/` | The fast checks CI runs |
+
+## What's in `box/`
+
+| File | What it does |
+|---|---|
+| `Dockerfile` | `rancher/k3s` plus the manifests, entrypoint and the two helper commands |
+| `entrypoint.sh` | Renders the manifests from the environment, links the baked images in, starts k3s |
+| `manifests/bento-bootstrap.yaml` | Namespace, cluster-admin service account, state PVC, the per-boot bootstrap Job, and the kobo token-renew CronJob |
+| `manifests/bento-frontdoor.yaml` | Traefik ingress: port 80 to kobo |
+| `installer/Dockerfile` | The Job's image: kubectl, helm 3, `cbl`, the repos at the kit's tags, the OpenBao and External Secrets charts |
+| `bootstrap.sh` | Runs phases 30-70 and 90 against a persistent `/state` |
+| `bento-check` | Runs phase 99 as a Job and prints the table |
+| `bento-cbl` | cabal's CLI inside cabal-core, with kobo's operator token |
+| `healthy` | The Docker health check: this boot's bootstrap Job completed |
+| `build.sh` | The image build described above |
+
+## How the box differs from a plain install
+
+The phase scripts began as an installer for a plain k3s machine; these are the box's changes.
+
+- `env.sh`: the model settings come from the environment;
+  with `/charts` present (the installer image), Helm installs use the baked charts.
+- `phases/50-sero.sh`: sero is deployed with `imagePullPolicy: IfNotPresent` (sero ships
+  `Always`, which re-downloads a baked image).
+
+Box-only behaviour:
+- `bootstrap.sh` keeps cabal's login token, cabal's generated `k8s/` (its Fernet key) and
+  OpenBao's init file on the `bootstrap-state` PVC, so a reboot reuses them.
+- The entrypoint names the Job `bootstrap-<boot time>`, so it runs on every boot; each phase
+  checks before it creates, so a finished install only unseals OpenBao.
+- The entrypoint adds a dummy default route when there is none (k3s refuses to start
+  without one) and passes `--kube-apiserver-arg=anonymous-auth=true`.
+- The `kobo-token-renew` CronJob renews kobo's 24 h cabal token every 12 h.

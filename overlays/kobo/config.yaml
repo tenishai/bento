@@ -1,0 +1,24 @@
+# a home room. No IAP, no GCS, no gojira; agents are composed into folders.
+allow_unauthenticated: true
+org_repo: local/kobo-config   # served by the gh stand-in from org.yaml (configMap kobo-org)
+iap_audience: ""
+ui_dist: /srv/ui
+db_url: sqlite:////data/kobo.db
+workdir: /data/work
+storage_backend: directory
+storage_root: /data/catalogs
+skills_bucket: skills
+personas_bucket: personas
+delivery_backend: directory
+directory_root: /data/agents
+runtime_image: docker.io/library/daedalus-runtime:bento
+models:
+  - {id: "MODEL_ID", label: Home model}   # a litellm route (env.sh)
+directory_reload_url: http://gojira-k8s.kobo.svc.cluster.local:8080/reload
+# The deploy-platform check pings <gojira_url>/healthz. The default is 127.0.0.1:8080, kobo's own
+# port, which passed only while the room had no sign-in; gojira-k8s answers it.
+gojira_url: http://gojira-k8s.kobo.svc.cluster.local:8080
+# The switchboard: kobo registers each agent with cabal and composes an auth block into it.
+# The Service names are the ones gojira-k8s creates (port 80 -> the agent's 8080).
+cabal_url: http://cabal-core.cabal.svc.cluster.local:7400
+agent_endpoint_template: http://agent-{name}.kobo.svc.cluster.local

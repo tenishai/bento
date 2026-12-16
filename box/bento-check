@@ -1,0 +1,26 @@
+#!/bin/sh
+# Run the kit's verify (phase 99) in the cluster and print its pass/fail table.
+set -eu
+J=check-$(date +%s)
+cat <<Y | kubectl apply -f - >/dev/null
+apiVersion: batch/v1
+kind: Job
+metadata: {name: $J, namespace: bento}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      serviceAccountName: bootstrap
+      restartPolicy: Never
+      containers:
+        - name: check
+          image: docker.io/library/bento-installer:dev
+          imagePullPolicy: Never
+          command: [bash, -c, "ln -sfn /state/cabal /root/.cabal && bash /root/kit/phases/99-verify.sh"]
+          volumeMounts: [{name: state, mountPath: /state}]
+      volumes: [{name: state, persistentVolumeClaim: {claimName: bootstrap-state}}]
+Y
+echo "running $J (the model calls take a few minutes)"
+kubectl -n bento wait --for=condition=complete --timeout=1200s job/$J >/dev/null 2>&1 || true
+kubectl -n bento logs job/$J 2>&1 | grep -v -E 'memcache|Unhandled Error'

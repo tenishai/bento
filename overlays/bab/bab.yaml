@@ -1,0 +1,42 @@
+# gojira renders bab's Deployment from gojira.yaml; this is it by hand.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: bab}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: bab}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: bab}}
+    spec:
+      serviceAccountName: bab
+      containers:
+        - name: bab
+          image: ghcr.io/tenishai/bab:BAB_TAG
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: BAB_FGA_URL, value: "http://openfga:8080"}
+            - {name: BAB_FGA_STORE_NAME, value: bab}
+            - {name: BAB_CATALOGUE, value: catalogues/room.yaml}
+            - {name: BAB_ROOM, value: kobo}
+            - {name: BAB_IDENTITY, value: tokenreview}
+            - {name: BAB_TOKEN_AUDIENCE, value: bab}
+            - {name: BAB_GATEWAY_SERVICE_ACCOUNT, value: liminal/liminal}
+            - {name: BAB_ADMIN_TEAM, value: home-admins}
+            - {name: BAB_SECURITY_TEAM, value: home-security}
+          envFrom: [{secretRef: {name: bab-secrets}}]
+          readinessProbe: {httpGet: {path: /healthz, port: http}}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: bab}
+spec:
+  selector: {app.kubernetes.io/name: bab}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+# gojira's cluster_roles makes this binding.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: bab-tokenreview}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: bab-tokenreview}
+subjects: [{kind: ServiceAccount, name: bab, namespace: bab}]

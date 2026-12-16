@@ -1,0 +1,26 @@
+# bento with Docker Compose. Settings come from a .env file beside this one: copy
+# .env.example to .env and edit it. The user guide is docs/guide.md.
+name: bento
+services:
+  bento:
+    image: ghcr.io/tenishai/bento:${BENTO_TAG:-latest}
+    container_name: bento
+    privileged: true   # k3s runs inside
+    restart: unless-stopped
+    ports:
+      - "${BENTO_LISTEN:-127.0.0.1:8080:80}"
+    volumes:
+      - bento-data:/var/lib/rancher/k3s
+      - ./config:/config   # kobo's data, the CA certificate and the install logs
+    environment:
+      MODEL_ID: ${MODEL_ID:?set MODEL_ID in .env}
+      MODEL_BASE: ${MODEL_BASE:-}
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+      ROOM_URL: ${ROOM_URL:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+volumes:
+  bento-data:
+    name: bento-data   # the same volume the docker run commands use

@@ -1,0 +1,10 @@
+# The room's org settings. kobo marks a room "wired" (and its Create dialog works) only once
+# it has read an org.yaml, which it normally clones from a GitHub repo. The box has no GitHub,
+# so the gh stand-in beside this file serves it. Values repeat config.yaml, so nothing changes
+# except that the room counts as set up. Keys are limited to kobo's ORG_KEYS (kobo_api/org.py).
+github_org: home
+skills_bucket: skills
+personas_bucket: personas
+runtime_image: docker.io/library/daedalus-runtime:bento
+cabal_url: http://cabal-core.cabal.svc.cluster.local:7400
+agent_endpoint_template: http://agent-{name}.kobo.svc.cluster.local

@@ -1,0 +1,70 @@
+. /root/kit/env.sh; set -eu
+clone kobo $KOBO_TAG
+O=/root/kobo/k8s/overlays/home; rm -rf $O; cp -r $KIT/overlays/kobo $O
+sed -i "s/KOBO_TAG/$KOBO_TAG/" $O/kustomization.yaml; sed -i "s#MODEL_ID#$MODEL_ID#" $O/config.yaml
+if [ -n "${ROOM_URL:-}" ]; then
+  # Sign-in (phase 65): Dex's one account is the room's operator and sees the admin panel.
+  ROOM_URL=${ROOM_URL%/}
+  sed -i '/^allow_unauthenticated:/d' $O/config.yaml
+  cat >> $O/config.yaml <<Y
+sign_in: {issuer: "$ROOM_URL/dex", client_id: kobo, room_url: "$ROOM_URL", provider: tenish}
+operators: ["$ADMIN_EMAIL"]
+admin_panel: true
+Y
+  cat $O/patch-sign-in.yaml >> $O/kustomization.yaml
+fi
+kubectl create ns kobo --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+if [ -n "${CONFIG:-}" ]; then
+  # Host folder (box/entrypoint.sh): kobo's data in /config/kobo, kobo running as PUID:PGID.
+  sed -e "s/@PUID@/$PUID/g" -e "s/@PGID@/$PGID/g" $O/patch-config-host.yaml >> $O/kustomization.yaml
+  kubectl apply -f $KIT/overlays/kobo/config-host.yaml | grep -v unchanged || true
+  # A box that ran without the folder has its rooms in the kobo-data volume: copy them over once.
+  if [ ! -e /config/kobo/kobo.db ] && kubectl -n kobo get deploy kobo -o jsonpath='{.spec.template.spec.volumes[0].persistentVolumeClaim.claimName}' 2>/dev/null | grep -qx kobo-data; then
+    echo "copying kobo's data from the kobo-data volume to /config/kobo"
+    kubectl -n kobo exec deploy/kobo -- tar -c -C /data . | tar -x -C /config/kobo
+  fi
+fi
+kubectl apply -f /root/kobo/k8s/cluster/rbac.yaml | grep -v unchanged || true
+[ -s /root/.cabal/token ] || { echo "no cbl login; run phase 30 first"; exit 1; }
+if [ "$(kubectl -n kobo get secret kobo-cabal -o jsonpath='{.data.CABAL_OPERATOR_TOKEN}' 2>/dev/null | base64 -d)" != "$(cat /root/.cabal/token)" ]; then
+  # kobo's admin calls need an `operator` token, and since cabal issue 403
+  # cabal issues those only through bootstrap or /auth/renew (stack's dogfood source
+  # `cabal-token:service:kobo:operator` is refused). kobo never renews, so this stopgap
+  # hands it the operator login's token, which lasts operator_token_ttl_seconds (24 h here).
+  # Compared on every boot: in a box that was off for a day, kobo's copy has expired.
+  kubectl -n kobo create secret generic kobo-cabal --from-file=CABAL_OPERATOR_TOKEN=/root/.cabal/token \
+    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  kubectl -n kobo rollout restart deploy/kobo >/dev/null 2>&1 || true
+fi
+kubectl apply -k $O | grep -v unchanged || true
+kubectl -n kobo rollout status deploy/kobo --timeout=300s
+# kobo's directory storage expects the skills catalog folder; it creates only personas/ itself.
+kubectl -n kobo exec deploy/kobo -- mkdir -p /data/catalogs/skills
+pf kobo kobo 8082:80
+for i in $(seq 1 20); do curl -sf http://127.0.0.1:8082/api/healthz >/dev/null && break; sleep 3; done
+kobo_api
+# The load step calls gojira-k8s on kobo's hook; it needs kobo's PVC, so it starts here.
+bash $KIT/phases/75-gojira-k8s.sh
+# The sample agent, made once: after that the marker keeps a deleted one deleted.
+A=$SAMPLE_AGENT
+if [ ! -e /state/sample-agent ] && ! kc -f $KOBO/api/agents/$A >/dev/null; then
+  kc -X POST $KOBO/api/agents -H 'Content-Type: application/json' \
+    -d "{\"name\":\"$A\",\"persona\":\"helpful-generalist\",\"model\":\"$MODEL_ID\"}"; echo
+fi
+# Gone, or a delete that was cut short: kobo drops the agent's folder first and its row last.
+GONE=
+if [ -e /state/sample-agent ]; then
+  case "$(kc -w ' %{http_code}' $KOBO/api/agents/$A)" in
+    *" 404") GONE="was deleted" ;;
+    *) case "$(kc $KOBO/api/agents/$A | jq -r .status)" in destroying|destroy_failed) GONE="is half deleted; press Destroy again in kobo to finish" ;; esac ;;
+  esac
+fi
+if [ -n "$GONE" ]; then
+  echo "sample agent $A $GONE; leaving it that way"
+else
+  for i in $(seq 1 40); do s=$(kc $KOBO/api/agents/$A | jq -r .status); [ "$s" = ready ] || [ "$s" = failed ] && break; sleep 3; done
+  kc $KOBO/api/agents/$A | jq -c '{status, steps: [.steps[] | "\(.name)=\(.status)"]}'
+  # The box reports healthy when this Job ends: wait for the agent itself, not only kobo's record.
+  kubectl -n kobo rollout status deploy/agent-$A --timeout=300s
+  touch /state/sample-agent
+fi

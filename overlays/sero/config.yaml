@@ -1,0 +1,25 @@
+# config/example.yaml is GCP-flavoured. A one-person home config.
+deployment:
+  environment: dev
+  kv_mount: kv
+  openbao:
+    address: http://sero-openbao.sero.svc.cluster.local:8200
+  ui_dist: /srv/sero/ui
+  reveal:
+    enabled: false
+  kms:
+    provider: shamir
+identity:
+  header: x-forwarded-email
+  allow_dev_identity: false
+access:
+  admins:
+    - HOME_EMAIL
+  # an admin also needs membership.
+  members:
+    HOME_EMAIL: [home]
+teams:
+  - name: home
+    namespace: home
+    environments: [dev]
+    access: readwrite

@@ -1,0 +1,28 @@
+# Changelog
+
+What changes for someone running bento. Images are tagged with the commit they were built from.
+
+## Unreleased
+
+### Added
+
+- Docker Compose: `compose.yaml` and `.env.example`.
+- A [user guide](docs/guide.md): settings, sign-in, where data is kept, upgrades, backups and
+  troubleshooting. How the image is built moved to [docs/building.md](docs/building.md).
+- The licences of the software in the image, in [NOTICE](NOTICE).
+
+### Fixed
+
+- After an upgrade, the box reported healthy while services that had just been restarted, kobo
+  among them, were still coming up. It now waits for them.
+- Removing `ROOM_URL` from a box that had sign-in left it starting forever. It now turns sign-in
+  off.
+- `bento-check` passed the archivist when its answer was empty, which is what a failed model call
+  looks like. It now fails.
+- liminal's token for cabal expired after 90 days and was never renewed. It now lasts a year and is
+  renewed when the box starts.
+- A box that had been off for more than a day started with an expired cabal token in kobo. kobo now
+  gets the current one on every start.
+- A first install with a `/config` folder and no sign-in lost 5 minutes: kobo's volume was created
+  before its namespace, so kobo could not start until the install's second try.
+- The image's labels described k3s. They now describe bento.
