@@ -25,8 +25,8 @@ The log is the newest file in `config/logs/`. The groups write to it at the same
 phase's start and end are marked `=== phase N`, and its own output starts with `[N]`. It ends with `bootstrap done`. Docker checks the box every 30
 seconds, so `healthy` can show up to half a minute after that.
 
-Every start runs the same steps, but skips what is already installed, so a restart takes about 1.5
-minutes and an upgrade 2 to 2.5, plus the download. If the first start runs much longer than this,
+Every start runs the same steps, but skips what is already installed, so a restart takes 1 to 1.5
+minutes and an upgrade about 2, plus the download. If the first start runs much longer than this,
 see [troubleshooting](#troubleshooting).
 
 ## Settings
@@ -34,7 +34,7 @@ see [troubleshooting](#troubleshooting).
 With Docker Compose, settings go in `.env`, and `docker compose up -d` applies a change. With
 `docker run`, they are `-e NAME=value`; to change one, run `docker rm -f bento` and then your full
 `docker run` command again with the same volume and folder. Either way your data stays, and the box
-takes about 2.5 minutes to come back.
+takes about 2 minutes to come back.
 
 | Setting | Default | What it does |
 |---|---|---|
