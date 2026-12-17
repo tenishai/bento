@@ -17,6 +17,21 @@ if [ -n "${CONFIG:-}" ]; then
   chown "$PUID:$PGID" "$L"
 fi
 . /root/kit/env.sh; model_check   # fail early, with a reason, on a model setting that cannot work
-step() { echo "=== phase $1 $(date -u +%T)"; bash /root/kit/phases/$1*.sh; }
-step 30; step 40; step 50; step 55; step 60; step 65; step 70; step 90
+# Each line carries its phase's number, because the lanes below write to one log.
+set -o pipefail
+step() {
+  echo "=== phase $1 $(date -u +%T)"
+  if bash /root/kit/phases/$1*.sh 2>&1 | sed -u "s/^/[$1] /"; then echo "=== phase $1 done $(date -u +%T)"
+  else echo "=== phase $1 FAILED $(date -u +%T)"; return 1; fi
+}
+# Nothing in the rooms lane needs sero or bab, so the three lanes run side by side. Every lane
+# is waited for even when another has failed: the pod's exit would kill it halfway, and phase 50
+# must not stop between creating OpenBao's key and saving it.
+( step 30; step 40; step 65; step 70 ) & ROOMS=$!
+( step 50; step 55 ) & SECRETS=$!
+( step 60 ) & PERMISSIONS=$!
+FAILED=
+for lane in $ROOMS $SECRETS $PERMISSIONS; do wait $lane || FAILED=1; done
+[ -z "$FAILED" ] || { echo "=== bootstrap FAILED $(date -u +%T): see the phase marked FAILED above"; exit 1; }
+step 90
 echo "=== bootstrap done $(date -u +%T)"
