@@ -1,9 +1,34 @@
 # bento user guide
 
-[Settings](#settings) · [Sign-in and https](#sign-in-and-https) · [Make an agent](#make-an-agent) ·
+[What happens on the first start](#what-happens-on-the-first-start) · [Settings](#settings) ·
+[Sign-in and https](#sign-in-and-https) · [Make an agent](#make-an-agent) ·
 [Where your data is](#where-your-data-is) · [Upgrade](#upgrade) ·
 [Back up and restore](#back-up-and-restore) · [Stop or remove it](#stop-or-remove-it) ·
 [How fast it answers](#how-fast-it-answers) · [Troubleshooting](#troubleshooting)
+
+## What happens on the first start
+
+Measured on a 12-core server with 61 GB of memory. A smaller machine or a slower connection takes
+longer: at 100 Mbps, the download alone is over 2 minutes.
+
+| Step | In the install log | Time |
+|---|---|---|
+| Docker downloads and unpacks the image (1.6 GB) | | 49 s |
+| Kubernetes starts and loads the services' images | | about 45 s |
+| cabal, which passes work between agents | `phase 30` | 22 s |
+| liminal, the gateway to tools | `phase 40` | 32 s |
+| sero and OpenBao, for secrets | `phase 50`, `phase 55` | 2 min 49 s |
+| bab, for permissions | `phase 60` | 1 min |
+| Sign-in, if you set `ROOM_URL` | `phase 65` | a few seconds |
+| kobo, and the sample agent `onigiri` | `phase 70` | 52 s |
+| A last check that everything is running | `phase 90` | 2 s |
+
+The log is the newest file in `config/logs/`, and it ends with `bootstrap done`. Docker checks the
+box every 30 seconds, so `healthy` can show up to half a minute after that.
+
+Every start runs the same steps, but skips what is already installed, so a restart takes about 1.5
+minutes and an upgrade 2 to 2.5, plus the download. If the first start runs much longer than this,
+see [troubleshooting](#troubleshooting).
 
 ## Settings
 

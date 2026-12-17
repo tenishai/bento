@@ -42,7 +42,17 @@ docker run -d --name bento --privileged --restart unless-stopped -p 127.0.0.1:80
 server on the same machine: inside the container it means the container. Use the machine's
 LAN address, and have the server listen on it.
 
-`docker ps` shows `healthy` after about 6 minutes. Then open http://localhost:8080.
+**The first start takes about 7 minutes** on a fast machine and connection: about 1 minute to
+download the 1.6 GB image, then about 6 for bento to install itself. The command returns once the
+download is done, and the install carries on in the background. Until it finishes, `docker ps` shows
+`health: starting` and the web page may not load. To watch it work:
+
+```sh
+tail -f config/logs/install-*.log     # appears about a minute after the container starts
+```
+
+When `docker ps` shows `healthy`, open http://localhost:8080. Later starts take about 2 minutes.
+The guide lists [what each step does](docs/guide.md#what-happens-on-the-first-start).
 
 **This start has no sign-in**, so it listens only on the machine it runs on. To use bento from
 other machines, turn on [sign-in and https](docs/guide.md#sign-in-and-https). You then sign in as

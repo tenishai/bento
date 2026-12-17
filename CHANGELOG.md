@@ -7,8 +7,8 @@ What changes for someone running bento. Images are tagged with the commit they w
 ### Added
 
 - Docker Compose: `compose.yaml` and `.env.example`.
-- A [user guide](docs/guide.md): settings, sign-in, where data is kept, upgrades, backups and
-  troubleshooting. How the image is built moved to [docs/building.md](docs/building.md).
+- A [user guide](docs/guide.md): what the first start does and how long it takes,
+  settings, sign-in, where data is kept, upgrades, backups and troubleshooting. How the image is built moved to [docs/building.md](docs/building.md).
 - The licences of the software in the image, in [NOTICE](NOTICE).
 
 ### Fixed
