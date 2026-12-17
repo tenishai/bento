@@ -14,7 +14,8 @@ What changes for someone running bento. Images are tagged with the commit they w
 ### Changed
 
 - The first install takes about 3 minutes instead of 5 to 6: the secrets and permissions services
-  now install beside kobo, not before it. Lines in the install log start with their phase's number.
+  now install beside kobo, not before it. The install log marks which phase each
+  line came from.
 
 ### Fixed
 

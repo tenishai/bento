@@ -21,8 +21,8 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | · bab, for permissions | `phase 60` | 1 min |
 | A last check that everything is running | `phase 90` | 1 s |
 
-The log is the newest file in `config/logs/`. The groups write to it at the same time, so each line
-starts with its phase's number. It ends with `bootstrap done`. Docker checks the box every 30
+The log is the newest file in `config/logs/`. The groups write to it at the same time, so each
+phase's start and end are marked `=== phase N`, and its own output starts with `[N]`. It ends with `bootstrap done`. Docker checks the box every 30
 seconds, so `healthy` can show up to half a minute after that.
 
 Every start runs the same steps, but skips what is already installed, so a restart takes about 1.5
@@ -186,7 +186,7 @@ newest file in `config/logs/`.
 
 - **It exits or keeps restarting.** Read `docker logs bento`. A missing model setting is named there.
 - **It never turns healthy.** Look in the install log for `FAILED`: it names the phase, and the lines
-  starting with that phase's number say why. The box retries 3 times. `model: ... needs ...` means the model settings can't work as given: a hosted
+  starting with that number, such as `[50]`, say why. The box retries 3 times. `model: ... needs ...` means the model settings can't work as given: a hosted
   model without `MODEL_API_KEY`, or a self-hosted one without `MODEL_BASE`.
 - **It's healthy but chat fails.** The install doesn't call the model, so a wrong model setting
   shows up only here. Check that `MODEL_BASE` isn't `localhost`, that the model server listens on
