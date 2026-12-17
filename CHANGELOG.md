@@ -11,6 +11,11 @@ What changes for someone running bento. Images are tagged with the commit they w
   settings, sign-in, where data is kept, upgrades, backups and troubleshooting. How the image is built moved to [docs/building.md](docs/building.md).
 - The licences of the software in the image, in [NOTICE](NOTICE).
 
+### Changed
+
+- The first install takes about 3 minutes instead of 5 to 6: the secrets and permissions services
+  now install beside kobo, not before it. Lines in the install log start with their phase's number.
+
 ### Fixed
 
 - After an upgrade, the box reported healthy while services that had just been restarted, kobo

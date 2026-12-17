@@ -75,7 +75,7 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 | `manifests/bento-bootstrap.yaml` | Namespace, cluster-admin service account, state PVC, the per-boot bootstrap Job, and the kobo token-renew CronJob |
 | `manifests/bento-frontdoor.yaml` | Traefik ingress: port 80 to kobo |
 | `installer/Dockerfile` | The Job's image: kubectl, helm 3, `cbl`, the repos at the kit's tags, the OpenBao and External Secrets charts |
-| `bootstrap.sh` | Runs phases 30-70 and 90 against a persistent `/state` |
+| `bootstrap.sh` | Runs phases 30-70, in three lanes side by side, then 90, against a persistent `/state` |
 | `bento-check` | Runs phase 99 as a Job and prints the table |
 | `bento-cbl` | cabal's CLI inside cabal-core, with kobo's operator token |
 | `healthy` | The Docker health check: this boot's bootstrap Job completed |

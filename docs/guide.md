@@ -8,23 +8,22 @@
 
 ## What happens on the first start
 
-Measured on a 12-core server with 61 GB of memory. A smaller machine or a slower connection takes
-longer: at 100 Mbps, the download alone is over 2 minutes.
+Measured on a 12-core server with 61 GB of memory. The same server limited to 2 processors and 4 GB
+took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minutes.
 
 | Step | In the install log | Time |
 |---|---|---|
 | Docker downloads and unpacks the image (1.6 GB) | | 49 s |
-| Kubernetes starts and loads the services' images | | about 45 s |
-| cabal, which passes work between agents | `phase 30` | 22 s |
-| liminal, the gateway to tools | `phase 40` | 32 s |
-| sero and OpenBao, for secrets | `phase 50`, `phase 55` | 2 min 49 s |
-| bab, for permissions | `phase 60` | 1 min |
-| Sign-in, if you set `ROOM_URL` | `phase 65` | a few seconds |
-| kobo, and the sample agent `onigiri` | `phase 70` | 52 s |
-| A last check that everything is running | `phase 90` | 2 s |
+| Kubernetes starts and loads the services' images | | about 40 s |
+| Three groups of services install side by side: | | 2 to 2.5 min |
+| · cabal (passes work between agents), liminal (the gateway to tools), sign-in if you set `ROOM_URL`, then kobo and the sample agent `onigiri` | `phase 30`, `40`, `65`, `70` | 2 min |
+| · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
+| · bab, for permissions | `phase 60` | 1 min |
+| A last check that everything is running | `phase 90` | 1 s |
 
-The log is the newest file in `config/logs/`, and it ends with `bootstrap done`. Docker checks the
-box every 30 seconds, so `healthy` can show up to half a minute after that.
+The log is the newest file in `config/logs/`. The groups write to it at the same time, so each line
+starts with its phase's number. It ends with `bootstrap done`. Docker checks the box every 30
+seconds, so `healthy` can show up to half a minute after that.
 
 Every start runs the same steps, but skips what is already installed, so a restart takes about 1.5
 minutes and an upgrade 2 to 2.5, plus the download. If the first start runs much longer than this,
@@ -186,8 +185,8 @@ Start with `docker exec bento bento-check`, which tests each service, and the in
 newest file in `config/logs/`.
 
 - **It exits or keeps restarting.** Read `docker logs bento`. A missing model setting is named there.
-- **It never turns healthy.** The install log's last lines name the step that failed. The box
-  retries 3 times. `model: ... needs ...` means the model settings can't work as given: a hosted
+- **It never turns healthy.** Look in the install log for `FAILED`: it names the phase, and the lines
+  starting with that phase's number say why. The box retries 3 times. `model: ... needs ...` means the model settings can't work as given: a hosted
   model without `MODEL_API_KEY`, or a self-hosted one without `MODEL_BASE`.
 - **It's healthy but chat fails.** The install doesn't call the model, so a wrong model setting
   shows up only here. Check that `MODEL_BASE` isn't `localhost`, that the model server listens on
