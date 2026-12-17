@@ -6,15 +6,17 @@ FROM scratch AS daedalus-src
 
 FROM python:3.12-slim AS base
 ARG KUBECTL_VERSION=v1.36.0
-ARG TARGETARCH=amd64
+# BuildKit sets TARGETARCH to the machine's (or --platform's) processor; a plain build asks dpkg.
+ARG TARGETARCH
 ARG CABAL=0.7.1 LIMINAL=0.12.0 TECHNE=0.21.0 DAEDALUS=0.15.0 GOJIRA=1.9.0
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends curl ca-certificates tini jq procps \
  && rm -rf /var/lib/apt/lists/* \
- && curl -fsSLo /usr/local/bin/kubectl https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${TARGETARCH}/kubectl \
- && chmod +x /usr/local/bin/kubectl \
- && curl -fsSL https://github.com/benbjohnson/litestream/releases/download/v0.3.13/litestream-v0.3.13-linux-${TARGETARCH}.tar.gz \
+ && arch=${TARGETARCH:-$(dpkg --print-architecture)} \
+ && curl -fsSLo /usr/local/bin/kubectl https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${arch}/kubectl \
+ && chmod +x /usr/local/bin/kubectl && kubectl version --client \
+ && curl -fsSL https://github.com/benbjohnson/litestream/releases/download/v0.3.13/litestream-v0.3.13-linux-${arch}.tar.gz \
     | tar -xz -C /usr/local/bin litestream && litestream version
 # daedalus without the Claude Agent SDK or Vertex; liminal with its aws extra; cabal with liminal.
 RUN pip install --no-cache-dir "tenish-cabal[mcp]==${CABAL}" "tenish-liminal[aws]==${LIMINAL}" \

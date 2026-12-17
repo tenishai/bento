@@ -9,6 +9,10 @@ set -eu
 export MODEL_BASE MODEL_API_KEY
 # The seed's key (if any) stays in the seed: bento:dev is made from a fresh container of the seed image.
 K=/w/kit; SEED=bento-seed
+# The image is for the processor of the Docker host that builds it (amd64 or arm64): the seed boot
+# runs the suite, so a build for another processor would run it under emulation.
+P=linux/$(docker version -f '{{.Server.Arch}}')
+echo "== building for $P"
 echo "== 1. our images (phase 10) and the installer"
 sh $K/phases/10-build.sh
 INST=$(docker build -q -f $K/box/installer/Dockerfile -t bento-installer:dev $K)
@@ -21,7 +25,7 @@ until docker exec $SEED kubectl get nodes 2>/dev/null | grep -q ' Ready'; do sle
 docker save bento-installer:dev liminal:bento cabal:bento daedalus-runtime:bento kobo:bento gojira-k8s:bento \
   | docker exec -i $SEED ctr -n k8s.io images import - >/dev/null
 # The seed boot has no ROOM_URL, so nothing pulls Dex (phase 65); pull it here to bake it in.
-docker exec $SEED ctr -n k8s.io images pull --platform linux/amd64 "$(grep -o 'docker.io/dexidp/dex:[^ ]*' $K/overlays/dex/dex.yaml)" >/dev/null
+docker exec $SEED ctr -n k8s.io images pull --platform $P "$(grep -o 'docker.io/dexidp/dex:[^ ]*' $K/overlays/dex/dex.yaml)" >/dev/null
 B=$(docker exec $SEED cat /run/bento-boot)
 until docker exec $SEED kubectl -n bento get job bootstrap-$B -o jsonpath='{.status.conditions[*].type}' 2>/dev/null | grep -q -E 'Complete|Failed'; do sleep 10; done
 docker exec $SEED kubectl -n bento get job bootstrap-$B -o jsonpath='{.status.conditions[*].type}' | grep -q Complete \
@@ -30,8 +34,8 @@ echo "== 4. freeze every image the seed holds"
 # k3s's own images go in a small tarball that sorts first: k3s starts its system pods while
 # the big import is still running, and without this they pull from the network.
 docker exec $SEED sh -c 'mkdir -p /opt/bento/images && R=$(ctr -n k8s.io images ls -q | grep -v "^sha256:") \
-  && ctr -n k8s.io images export --platform linux/amd64 /opt/bento/images/00-k3s-system.tar $(echo "$R" | grep "^docker.io/rancher/") \
-  && ctr -n k8s.io images export --platform linux/amd64 /opt/bento/images/bento-images.tar $(echo "$R" | grep -v "^docker.io/rancher/") \
+  && ctr -n k8s.io images export --platform '"$P"' /opt/bento/images/00-k3s-system.tar $(echo "$R" | grep "^docker.io/rancher/") \
+  && ctr -n k8s.io images export --platform '"$P"' /opt/bento/images/bento-images.tar $(echo "$R" | grep -v "^docker.io/rancher/") \
   && ls -l /opt/bento/images'
 # The boot Job names the installer by digest (see entrypoint.sh).
 docker exec $SEED sh -c "echo docker.io/library/bento-installer@$INST > /opt/bento/images/installer.ref"

@@ -1,0 +1,38 @@
+# The suite images and the installer build on both processors bento is made for. No model is
+# needed for this half; the seed boot and bento-check still run by hand (CONTRIBUTING.md).
+name: images
+on:
+  push:
+    branches: [main]
+    paths: [suite/**, box/installer/**, phases/10-build.sh, env.sh, .github/workflows/images.yml]
+  pull_request:
+    paths: [suite/**, box/installer/**, phases/10-build.sh, env.sh, .github/workflows/images.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  images:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - name: Build our images (phase 10) and the installer, as box/build.sh does
+        run: |
+          tar -c --exclude=./.git . | docker run --rm -i -v /var/run/docker.sock:/var/run/docker.sock docker:27-cli \
+            sh -c 'mkdir -p /w/kit && tar -x -C /w/kit && sh /w/kit/phases/10-build.sh \
+              && docker build -q -f /w/kit/box/installer/Dockerfile -t bento-installer:dev /w/kit'
+      - name: Every image is for ${{ matrix.arch }} and its tools run
+        run: |
+          for i in bento-base:dev cabal:bento liminal:bento daedalus-runtime:bento gojira-k8s:bento kobo:bento bento-installer:dev; do
+            a=$(docker image inspect -f '{{.Architecture}}' "$i"); echo "$i $a"
+            [ "$a" = "${{ matrix.arch }}" ] || { echo "$i is for $a"; exit 1; }
+          done
+          docker run --rm --entrypoint sh bento-installer:dev -c \
+            'kubectl version --client && litestream version && /opt/helm3/helm version --short && cbl --help >/dev/null && echo tools run'

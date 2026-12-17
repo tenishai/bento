@@ -18,8 +18,9 @@ trust: see the [known limits](SECURITY.md#known-limits).
 ## Start it
 
 You need Linux on x86_64, Docker that allows `--privileged`, about 3 GiB of memory, about 11 GB
-of disk (the image plus its data), and a model. There is no arm64 image, so Apple silicon Macs
-and arm64 servers aren't supported. Docker Desktop and Podman are untested.
+of disk (the image plus its data), and a model. The published image is for x86_64 only. An arm64
+one, for Apple silicon Macs and arm64 servers, is being tested; until it is published you can
+[build it](docs/building.md#build) on an arm64 machine. Docker Desktop and Podman are untested.
 
 With Docker Compose:
 
