@@ -56,10 +56,22 @@ tail -f config/logs/install-*.log     # appears about a minute after the contain
 When `docker ps` shows `healthy`, open http://localhost:8080. Later starts take about 2 minutes.
 The guide lists [what each step does](docs/guide.md#what-happens-on-the-first-start).
 
-**This start has no sign-in**, so it listens only on the machine it runs on. To use bento from
-other machines, turn on [sign-in and https](docs/guide.md#sign-in-and-https). You then sign in as
-`admin@tenish.ai` with password `k0b0` unless you set your own, which you should on any network
-you share.
+**This start has no sign-in, so it has no admin panel either.** Anyone who can reach kobo controls
+it, so bento listens only on the machine it runs on. kobo's admin panel appears only for the
+signed-in admin. To get it, or to use bento from other machines, turn on
+[sign-in and https](docs/guide.md#sign-in-and-https). In `.env`, with this machine's LAN address
+in place of `192.168.1.20`:
+
+```sh
+BENTO_LISTEN=192.168.1.20:8443:443
+ROOM_URL=https://192.168.1.20:8443
+ADMIN_PASSWORD='choose-your-own'
+```
+
+Run `docker compose up -d` again; bento keeps its data and sets up sign-in on that start. Trust
+`config/ca.crt` once (the box makes its own certificate), open the `ROOM_URL` and sign in as
+`admin@tenish.ai`. The address must work from inside the container too, so not `localhost`.
+Without `ADMIN_PASSWORD` the password is `k0b0`; set your own on any network you share.
 
 ## Say hello
 
