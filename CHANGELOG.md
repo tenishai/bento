@@ -15,6 +15,12 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Changed
 
+- bab 0.4.36, kobo 0.3.107 and gojira 1.10.3 (from 0.4.35, 0.3.105 and 1.9.0). kobo runs one
+  database migration when it starts after an upgrade. Its new trimming of long tasks stays off
+  in bento for now: kobo reads the runtime's version from the image tag, and bento's runtime is
+  tagged `bento` ([issue 8](https://github.com/tenishai/bento/issues/8)). gojira's pages and
+  messages are in plainer words and its apps list no longer runs it out of memory. A bab
+  connection check can pass with a warning.
 - The first install takes about 3 minutes instead of 5 to 6: the secrets and permissions services
   now install beside kobo, not before it. The install log marks which phase each
   line came from.
