@@ -4,7 +4,7 @@ How the image is made, for people changing bento. To run it, see the [README](..
 
 ## Build
 
-You need Linux on x86_64 with Docker (BuildKit) that allows `--privileged`, about 25 GB free,
+You need Docker (BuildKit) on an x86_64 or arm64 machine that allows `--privileged`, about 25 GB free,
 network access to GitHub, PyPI, Docker Hub, ghcr.io, quay.io and the Helm chart repos, and a model
 ([settings](../README.md#the-model)) for the install that runs during the build. From the
 repo root:
@@ -15,7 +15,9 @@ tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm 
   docker:27-cli sh -c 'mkdir -p /w/kit && tar -x -C /w/kit && sh /w/kit/box/build.sh'
 ```
 
-It makes `bento:dev` in about 13 minutes. Nothing private is fetched: the build clones public
+It makes `bento:dev` for the build machine's processor (amd64 or arm64), in about 13 minutes.
+The build boots the suite once, so it does not cross-build: build the arm64 image on an arm64
+machine. Nothing private is fetched: the build clones public
 tenishai repos, installs our packages from PyPI and pulls public images. A key passed to the build
 stays in the seed container, which is deleted; the image doesn't carry it.
 
@@ -43,7 +45,7 @@ a desktop-class machine. Step by step:
 3. The box without images is built as `bento:seed` and started as `bento-seed`.
    Our five images and the installer are imported into its containerd; its bootstrap Job
    installs the suite and pulls every published image.
-4. The seed's images are exported with `ctr -n k8s.io images export --platform linux/amd64`
+4. The seed's images are exported with `ctr -n k8s.io images export --platform linux/<arch>`
    into `/opt/bento/images/`: k3s's own (`docker.io/rancher/*`) into `00-k3s-system.tar`,
    everything else into `bento-images.tar`. `docker save` would not do: it rewrites the
    manifests, so digest-pinned refs (OpenFGA) would no longer match.
@@ -98,3 +100,16 @@ Box-only behaviour:
 - The entrypoint adds a dummy default route when there is none (k3s refuses to start
   without one) and passes `--kube-apiserver-arg=anonymous-auth=true`.
 - The `kobo-token-renew` CronJob renews kobo's 24 h cabal token every 12 h.
+
+## Publish
+
+Images are tagged with the commit they were built from, and `latest`. Build on an x86_64 and an
+arm64 machine from the same commit, push each under its own tag, then join them under the
+commit's tag so Docker pulls the one for its machine and the run commands don't change:
+
+```sh
+C=$(git rev-parse --short HEAD); I=ghcr.io/tenishai/bento
+docker tag bento:dev $I:$C-amd64 && docker push $I:$C-amd64   # on the x86_64 machine
+docker tag bento:dev $I:$C-arm64 && docker push $I:$C-arm64   # on the arm64 machine
+docker buildx imagetools create -t $I:$C -t $I:latest $I:$C-amd64 $I:$C-arm64
+```
