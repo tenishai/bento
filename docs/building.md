@@ -22,7 +22,7 @@ tenishai repos, installs our packages from PyPI and pulls public images. A key p
 stays in the seed container, which is deleted; the image doesn't carry it.
 
 The versions are pinned in `env.sh`: k3s v1.36.3, cabal v0.7.1, liminal v0.12.0,
-techne v0.21.0, sero v0.1.5, bab v0.4.35, kobo v0.3.105, daedalus v0.15.0, gojira v1.9.0,
+techne v0.21.0, sero v0.1.5, bab v0.4.36, kobo v0.3.107, daedalus v0.15.0, gojira v1.10.3,
 OpenBao chart 0.28.4, External Secrets chart 2.6.0, helm v3.19.0.
 
 ## What the build does

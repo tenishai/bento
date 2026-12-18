@@ -15,6 +15,10 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Changed
 
+- bab 0.4.36, kobo 0.3.107 and gojira 1.10.3 (from 0.4.35, 0.3.105 and 1.9.0). kobo trims an
+  agent's long tasks at a share of the model's limit, set on the agent's page, and runs one
+  database migration on upgrade. gojira's pages and messages are in plainer words and its apps
+  list no longer runs it out of memory. A bab connection check can pass with a warning.
 - The first install takes about 3 minutes instead of 5 to 6: the secrets and permissions services
   now install beside kobo, not before it. The install log marks which phase each
   line came from.
