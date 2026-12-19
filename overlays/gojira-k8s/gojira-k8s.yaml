@@ -25,6 +25,10 @@ rules:
   - apiGroups: ["networking.k8s.io"]
     resources: [networkpolicies]
     verbs: [get, list, create, patch, update, delete]
+  # An agent's memory volume, kept when its claim moves from the shared namespace to the agent's.
+  - apiGroups: [""]
+    resources: [persistentvolumes]
+    verbs: [get, list, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -73,3 +77,14 @@ metadata: {name: gojira-k8s, namespace: kobo}
 spec:
   selector: {app.kubernetes.io/name: gojira-k8s}
   ports: [{name: http, port: 8080, targetPort: http}]
+---
+# The hook has no sign-in of its own and can make and remove namespaces: kobo alone may call it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: gojira-k8s, namespace: kobo}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: gojira-k8s}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: kobo}}}]
+      ports: [{protocol: TCP, port: 8080}]

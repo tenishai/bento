@@ -180,10 +180,96 @@ def observe(name: str, contract: str) -> None:
     log.info("observe %s: %s", name, summary.strip() or f"{job_name}: no summary line")
 
 
+def _kubectl(*args: str, input: str | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(["kubectl", *args], input=input, capture_output=True, text=True)
+
+
+def _must(r: subprocess.CompletedProcess, what: str) -> subprocess.CompletedProcess:
+    if r.returncode:
+        raise RuntimeError(f"{what}: {r.stderr.strip()}")
+    return r
+
+
+def _claim_namespace(name: str) -> None:
+    """Refuse a namespace this target did not make for this agent. An agent named after
+    one of the box's own namespaces (sero, bab, kobo, demo, ...) would otherwise label it
+    as the agent's, replace the service of the same name in it, and take the whole
+    namespace with it when the agent is destroyed."""
+    ns = ns_of(name)
+    got = _kubectl("get", "namespace", ns, "-o", "json")
+    if got.returncode:
+        if "NotFound" in got.stderr:
+            return
+        raise RuntimeError(f"could not read namespace {ns}: {got.stderr.strip()}")
+    labels = json.loads(got.stdout).get("metadata", {}).get("labels") or {}
+    if labels.get(AGENT_LABEL) != name:
+        raise ValueError(f"namespace {ns} already exists and is not agent {name}'s: give the agent another name")
+
+
+MOVING = "gojira.dev/memory-moving-to"     # on a volume while its claim moves namespace
+RECLAIM = "gojira.dev/memory-reclaim"      # the volume's reclaim policy before the move
+
+
+def _move_memory(name: str) -> None:
+    """An agent first deployed in the shared namespace keeps its memory when it moves to its
+    own: the volume behind agent-<name>-techne is kept (reclaim policy Retain), its old claim
+    released, and a claim of the same name made for it in the agent's namespace. Each step
+    can be repeated, and the volume is marked while it moves, so a move cut short finishes
+    on the next deploy instead of leaving the memory behind."""
+    shared, ns, claim = CFG["namespace"], ns_of(name), f"agent-{name}-techne"
+    if ns == shared:
+        return
+    target = f"{ns}/{claim}"
+    pv = ""
+    old = _kubectl("-n", shared, "get", "pvc", claim, "-o", "json")
+    if not old.returncode:
+        pv = json.loads(old.stdout).get("spec", {}).get("volumeName") or ""
+    if not pv:  # a move cut short: the volume carries the mark
+        pvs = json.loads(_must(_kubectl("get", "pv", "-o", "json"), "list volumes").stdout).get("items", [])
+        pv = next((v["metadata"]["name"] for v in pvs
+                   if (v["metadata"].get("annotations") or {}).get(MOVING) == target), "")
+    if not pv:
+        return  # nothing to move: never bound, or already moved
+    vol = json.loads(_must(_kubectl("get", "pv", pv, "-o", "json"), f"read volume {pv}").stdout)
+    notes = vol["metadata"].get("annotations") or {}
+    policy = notes.get(RECLAIM) or vol["spec"].get("persistentVolumeReclaimPolicy", "Delete")
+    log.info("moving agent %s's memory (volume %s) to %s", name, pv, target)
+    _must(_kubectl("patch", "pv", pv, "-p", json.dumps({
+        "metadata": {"annotations": {MOVING: target, RECLAIM: policy}},
+        "spec": {"persistentVolumeReclaimPolicy": "Retain"}})), f"keep volume {pv}")
+    # The old pod must let go of the volume before its claim can be deleted.
+    _must(_kubectl("-n", shared, "delete", "deployment", "-l", f"{AGENT_LABEL}={name}",
+                   "--wait=true", "--timeout=120s"), f"stop agent {name} in {shared}")
+    _must(_kubectl("-n", shared, "delete", "pvc", claim, "--ignore-not-found", "--wait=true",
+                   "--timeout=120s"), f"release claim {claim} in {shared}")
+    ref = vol["spec"].get("claimRef") or {}
+    if ref and ref.get("namespace") != ns:
+        _must(_kubectl("patch", "pv", pv, "--type=json", "-p", '[{"op": "remove", "path": "/spec/claimRef"}]'),
+              f"free volume {pv}")
+    if _kubectl("-n", ns, "get", "pvc", claim).returncode:
+        spec = json.loads(old.stdout)["spec"] if not old.returncode else {}
+        new = {"apiVersion": "v1", "kind": "PersistentVolumeClaim",
+               "metadata": {"name": claim, "namespace": ns, "labels": {AGENT_LABEL: name}},
+               "spec": {"accessModes": spec.get("accessModes") or vol["spec"].get("accessModes") or ["ReadWriteOnce"],
+                        "resources": spec.get("resources") or {"requests": {"storage": vol["spec"]["capacity"]["storage"]}},
+                        "storageClassName": vol["spec"].get("storageClassName", ""), "volumeName": pv}}
+        # create, not apply: the rendered claim applied after this has no volumeName, and
+        # apply leaves alone what it did not set.
+        _must(_kubectl("create", "-f", "-", input=json.dumps(new)), f"claim volume {pv} in {ns}")
+    _must(_kubectl("-n", ns, "wait", "--for=jsonpath={.status.phase}=Bound", f"pvc/{claim}", "--timeout=60s"),
+          f"bind claim {claim} in {ns}")
+    _must(_kubectl("patch", "pv", pv, "-p", json.dumps({
+        "metadata": {"annotations": {MOVING: None, RECLAIM: None}},
+        "spec": {"persistentVolumeReclaimPolicy": policy}})), f"restore volume {pv}")
+    log.info("agent %s's memory is in %s", name, target)
+
+
 def _prepare_namespace(name: str) -> None:
     """The agent's own namespace, labelled as this target's, holding a copy of every
     Secret all agents read (the model key): a pod reads Secrets only from its own
-    namespace. An agent deployed into the shared namespace before this is removed from it."""
+    namespace. An agent deployed into the shared namespace before this is moved out of it,
+    memory included."""
+    _claim_namespace(name)
     ns = ns_of(name)
     doc = {"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": ns, "labels": {AGENT_LABEL: name}}}
     r = subprocess.run(["kubectl", "apply", "-f", "-"], input=yaml.safe_dump(doc), capture_output=True, text=True)
@@ -200,6 +286,7 @@ def _prepare_namespace(name: str) -> None:
         r = subprocess.run(["kubectl", "apply", "-f", "-"], input=json.dumps(copy), capture_output=True, text=True)
         if r.returncode:
             raise RuntimeError(f"could not copy Secret {secret} into {ns}")
+    _move_memory(name)
     subprocess.run(["kubectl", "-n", CFG["namespace"], "delete", KINDS, "-l", f"{AGENT_LABEL}={name}", "--wait=false"],
                    capture_output=True, text=True)
 
