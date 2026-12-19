@@ -28,6 +28,8 @@ kubectl apply -k k8s/base | grep -v unchanged || true
 kubectl apply -f k8s/cluster/ | grep -v unchanged || true
 sed "s/HOME_EMAIL/$HOME_EMAIL/g" $KIT/overlays/sero/config.yaml > /tmp/sero-config.yaml
 kubectl -n sero create configmap sero-config --from-file=config.yaml=/tmp/sero-config.yaml --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+# sero reads the cluster's signing keys over the cluster's own https (service_callers), so it trusts the cluster CA.
+kubectl -n sero set env deploy/sero SSL_CERT_FILE=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt >/dev/null 2>&1 || true
 kubectl -n sero create secret generic sero-bootstrap --from-literal=SERO_DATABASE_URL=sqlite:////data/sero.db \
   --from-literal=BAO_TOKEN="$T" --dry-run=client -o yaml | kubectl apply -f - >/dev/null; unset T
 # the standalone image is a placeholder.

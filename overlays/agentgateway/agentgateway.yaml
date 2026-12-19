@@ -1,0 +1,44 @@
+# agentgateway standalone in the box, configured by the room: it reads its config and the
+# cluster's signing keys from files, and re-reads them when they change. It holds no
+# credential: a connected server is reached through the permission service, which adds it.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: agentgateway, namespace: agentgateway}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: agentgateway}}
+  template:
+    metadata: {labels: {app: agentgateway}}
+    spec:
+      containers:
+        - name: agentgateway
+          image: cr.agentgateway.dev/agentgateway:v1.8.1
+          imagePullPolicy: IfNotPresent
+          args: ["-f", "/cfg/config.yaml"]
+          ports: [{name: mcp, containerPort: 3000}]
+          readinessProbe: {httpGet: {path: /healthz/ready, port: 15021}}
+          resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 256Mi}}
+          volumeMounts:
+            - {name: cfg, mountPath: /cfg, readOnly: true}
+            - {name: jwks, mountPath: /jwks, readOnly: true}
+      volumes:
+        - {name: cfg, secret: {secretName: agentgateway-config}}
+        - {name: jwks, configMap: {name: agentgateway-jwks}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: agentgateway, namespace: agentgateway}
+spec: {selector: {app: agentgateway}, ports: [{name: mcp, port: 3000, targetPort: 3000}]}
+---
+# Only agents and the room reach the gateway.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: agentgateway, namespace: agentgateway}
+spec:
+  podSelector: {matchLabels: {app: agentgateway}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchExpressions: [{key: gojira.dev/agent, operator: Exists}]}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kobo}}
+      ports: [{protocol: TCP, port: 3000}]

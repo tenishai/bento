@@ -1,8 +1,9 @@
 . /root/kit/env.sh; set -eu
 clone bab $BAB_TAG
 rm -rf /root/bab/k8s/overlays/home; mkdir -p /root/bab/k8s/overlays; cp -r $KIT/overlays/bab /root/bab/k8s/overlays/home
-sed -i "s/BAB_TAG/$BAB_TAG/" /root/bab/k8s/overlays/home/bab.yaml
+sed -i -e "s/BAB_TAG/$BAB_TAG/" -e "s/HOME_EMAIL/$HOME_EMAIL/" /root/bab/k8s/overlays/home/bab.yaml
 kubectl create ns bab --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+kubectl label namespace bab sero.dev/caller=true --overwrite >/dev/null   # sero admits callers by this label
 if ! kubectl -n bab get secret bab-secrets >/dev/null 2>&1; then
   PW=$(rand); FGA=$(rand)
   kubectl -n bab create secret generic postgres-secret --from-literal=password=$PW >/dev/null

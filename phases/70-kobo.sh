@@ -2,6 +2,7 @@
 clone kobo $KOBO_TAG
 O=/root/kobo/k8s/overlays/home; rm -rf $O; cp -r $KIT/overlays/kobo $O
 sed -i "s/KOBO_TAG/$KOBO_TAG/" $O/kustomization.yaml; sed -i "s#MODEL_ID#$MODEL_ID#" $O/config.yaml
+sed -i "s/DAEDALUS_TAG/$DAEDALUS_TAG/" $O/config.yaml $O/org.yaml
 if [ -n "${ROOM_URL:-}" ]; then
   # Sign-in (phase 65): Dex's one account is the room's operator and sees the admin panel.
   ROOM_URL=${ROOM_URL%/}
@@ -14,6 +15,12 @@ Y
   cat $O/patch-sign-in.yaml >> $O/kustomization.yaml
 fi
 kubectl create ns kobo --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+kubectl label namespace kobo sero.dev/caller=true --overwrite >/dev/null   # sero admits callers by this label
+# bab's console token, for the room's calls to it. bab installs beside this phase: wait for its Secret.
+for i in $(seq 1 60); do kubectl -n bab get secret bab-secrets >/dev/null 2>&1 && break; sleep 3; done
+kubectl -n bab get secret bab-secrets -o jsonpath='{.data.BAB_CONSOLE_TOKEN}' | base64 -d > /tmp/kobo-bab-token
+kubectl -n kobo create secret generic kobo-bab --from-file=KOBO_BAB_TOKEN=/tmp/kobo-bab-token --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+rm -f /tmp/kobo-bab-token
 if [ -n "${CONFIG:-}" ]; then
   # Host folder (box/entrypoint.sh): kobo's data in /config/kobo, kobo running as PUID:PGID.
   sed -e "s/@PUID@/$PUID/g" -e "s/@PGID@/$PGID/g" $O/patch-config-host.yaml >> $O/kustomization.yaml

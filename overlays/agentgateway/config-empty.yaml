@@ -1,0 +1,17 @@
+# Written by the room (kobo_api.agentgateway_admin). Changes made here are overwritten.
+mcp:
+  port: 3000
+  prefixMode: always
+  failureMode: failOpen
+  policies:
+    jwtAuth:
+      mode: strict
+      issuer: https://kubernetes.default.svc.cluster.local
+      audiences:
+      - agentgateway
+      jwks:
+        file: /jwks/jwks.json
+    mcpAuthorization:
+      rules:
+      - 'false'
+  targets: []

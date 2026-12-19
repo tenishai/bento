@@ -37,5 +37,9 @@ patches:
       - {op: test, path: /spec/template/spec/volumes/2/name, value: secret-kobo-github}
       - {op: remove, path: /spec/template/spec/volumes/2}
       - {op: add, path: /spec/template/spec/volumes/-, value: {name: kobo-org, configMap: {name: kobo-org, defaultMode: 0755}}}
+      # The room's own token for the secrets service, and bab's console token (phase 70).
+      - {op: add, path: /spec/template/spec/volumes/-, value: {name: sero-token, projected: {sources: [{serviceAccountToken: {audience: sero-kobo, expirationSeconds: 3600, path: token}}]}}}
+      - {op: add, path: /spec/template/spec/containers/0/volumeMounts/-, value: {name: sero-token, mountPath: /var/run/secrets/sero, readOnly: true}}
+      - {op: add, path: /spec/template/spec/containers/0/env/-, value: {name: KOBO_BAB_TOKEN, valueFrom: {secretKeyRef: {name: kobo-bab, key: KOBO_BAB_TOKEN}}}}
       - {op: add, path: /spec/template/spec/containers/0/volumeMounts/-, value: {name: kobo-org, mountPath: /opt/kobo-org, readOnly: true}}
       - {op: add, path: /spec/template/spec/containers/0/env/-, value: {name: PATH, value: "/opt/kobo-org:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}}

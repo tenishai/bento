@@ -16,4 +16,6 @@ done
 # kobo on a kobo-base without gcloud (the published image carries ~720 MB of it).
 (cd kobo && docker buildx build --progress=plain --load --build-arg GCLOUD= -t kobo-base:bento docker/base 2>&1 | tail -4)
 (cd kobo && docker buildx build --progress=plain --load --build-arg BASE_IMAGE=kobo-base:bento -t kobo:bento . 2>&1 | tail -4)
+# kobo reads what the runtime carries from its tag, so it is also tagged with its version (issue 8).
+docker tag daedalus-runtime:bento daedalus-runtime:$DAEDALUS_TAG
 for i in bento-base:dev liminal:bento cabal:bento daedalus-runtime:bento gojira-k8s:bento kobo:bento; do docker image inspect $i >/dev/null || { echo "missing $i"; exit 1; }; done

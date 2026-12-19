@@ -55,7 +55,7 @@ spec:
             - {name: GK8S_TOOL_GATEWAY_AUDIENCE, value: agentgateway}
             # Where kobo's data is on the node (phase 75 fills it in).
             - {name: GK8S_ROOMS_HOSTPATH, value: "@ROOMS_HOSTPATH@"}
-            - {name: GK8S_RUNTIME_IMAGE, value: "docker.io/library/daedalus-runtime:bento"}
+            - {name: GK8S_RUNTIME_IMAGE, value: "docker.io/library/daedalus-runtime:DAEDALUS_TAG"}
             # The model endpoint (phase 75); the key comes from the model-key Secret.
             - {name: GK8S_AGENT_ENV, value: '@AGENT_ENV@'}
             - {name: GK8S_AGENT_SECRETS, value: '["model-key"]'}
