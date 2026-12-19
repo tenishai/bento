@@ -51,7 +51,9 @@ class Fake:
         if verb == "patch" and args[1] == "pv":
             pv = self.pvs[args[2]]
             if "--type=json" in args:
-                pv["spec"].pop("claimRef", None)
+                for op in json.loads(args[args.index("-p") + 1]):
+                    assert op["path"] == "/spec/claimRef", op
+                    pv["spec"].pop("claimRef", None) if op["op"] == "remove" else pv["spec"].__setitem__("claimRef", op["value"])
             else:
                 body = json.loads(args[args.index("-p") + 1])
                 notes = pv["metadata"].setdefault("annotations", {})
@@ -60,12 +62,22 @@ class Fake:
                 pv["spec"].update(body.get("spec", {}))
             return ok()
         if verb == "delete" and args[1] == "pvc":
-            self.pvcs.pop((ns, args[2]), None)
+            spec = self.pvcs.pop((ns, args[2]), None)
+            # local-path's provisioner deletes the volume with its claim unless it is Retain.
+            vol = self.pvs.get((spec or {}).get("volumeName"))
+            if vol and vol["spec"].get("persistentVolumeReclaimPolicy", "Delete") == "Delete":
+                del self.pvs[spec["volumeName"]]
             return ok()
         if verb == "create":
             doc = json.loads(input)
-            self.pvcs[(doc["metadata"]["namespace"], doc["metadata"]["name"])] = doc["spec"]
-            self.pvs[doc["spec"]["volumeName"]]["spec"]["claimRef"] = {"namespace": doc["metadata"]["namespace"]}
+            meta = doc["metadata"]
+            vol = self.pvs.get(doc["spec"]["volumeName"])
+            if vol is None:
+                return subprocess.CompletedProcess(argv, 1, "", "volume gone")
+            ref = vol["spec"].get("claimRef") or {}
+            # A volume reserved for, or bound to, another claim never binds this one.
+            assert ref.get("namespace") == meta["namespace"] and ref.get("name") == meta["name"], (ref, meta)
+            self.pvcs[(meta["namespace"], meta["name"])] = doc["spec"]
             return ok()
         return ok()  # deletes of deployments, waits
 
@@ -105,6 +117,7 @@ fake = with_fake(Fake(pvcs={("kobo", claim): {"volumeName": "pv-1", "accessModes
                                                "resources": {"requests": {"storage": "1Gi"}}}},
                       pvs={"pv-1": pv}))
 g._prepare_namespace("onigiri")
+assert "pv-1" in fake.pvs, "the memory volume was deleted with its old claim"
 assert fake.pvcs.get(("onigiri", claim), {}).get("volumeName") == "pv-1", fake.pvcs
 assert ("kobo", claim) not in fake.pvcs
 assert pv["spec"]["persistentVolumeReclaimPolicy"] == "Delete", pv
@@ -125,6 +138,7 @@ pv = {"metadata": {"name": "pv-2", "annotations": {g.MOVING: f"onigiri/{claim}",
                "claimRef": {"namespace": "kobo", "name": claim}}}
 fake = with_fake(Fake(namespaces={"onigiri": {g.AGENT_LABEL: "onigiri"}}, pvs={"pv-2": pv}))
 g._prepare_namespace("onigiri")
+assert "pv-2" in fake.pvs, "the memory volume was lost on resume"
 assert fake.pvcs.get(("onigiri", claim), {}).get("volumeName") == "pv-2", fake.pvcs
 assert pv["spec"]["persistentVolumeReclaimPolicy"] == "Delete" and not pv["metadata"]["annotations"], pv
 

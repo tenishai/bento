@@ -192,7 +192,7 @@ def _must(r: subprocess.CompletedProcess, what: str) -> subprocess.CompletedProc
 
 def _claim_namespace(name: str) -> None:
     """Refuse a namespace this target did not make for this agent. An agent named after
-    one of the box's own namespaces (sero, bab, kobo, demo, ...) would otherwise label it
+    one of the box's own namespaces (sero, bab, kobo, demo and the like) would otherwise label it
     as the agent's, replace the service of the same name in it, and take the whole
     namespace with it when the agent is destroyed."""
     ns = ns_of(name)
@@ -242,10 +242,13 @@ def _move_memory(name: str) -> None:
                    "--wait=true", "--timeout=120s"), f"stop agent {name} in {shared}")
     _must(_kubectl("-n", shared, "delete", "pvc", claim, "--ignore-not-found", "--wait=true",
                    "--timeout=120s"), f"release claim {claim} in {shared}")
+    # Point the volume at the new claim rather than freeing it: a free volume could be bound
+    # by any other pending claim of the same class before the new claim exists.
     ref = vol["spec"].get("claimRef") or {}
-    if ref and ref.get("namespace") != ns:
-        _must(_kubectl("patch", "pv", pv, "--type=json", "-p", '[{"op": "remove", "path": "/spec/claimRef"}]'),
-              f"free volume {pv}")
+    if ref.get("namespace") != ns:
+        reserve = [{"op": "add", "path": "/spec/claimRef", "value": {"namespace": ns, "name": claim}}]
+        _must(_kubectl("patch", "pv", pv, "--type=json", "-p", json.dumps(reserve)),
+              f"reserve volume {pv} for {target}")
     if _kubectl("-n", ns, "get", "pvc", claim).returncode:
         spec = json.loads(old.stdout)["spec"] if not old.returncode else {}
         new = {"apiVersion": "v1", "kind": "PersistentVolumeClaim",
