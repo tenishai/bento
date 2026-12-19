@@ -117,9 +117,23 @@ else
   # without calling other agents (roster-only). The marker leaves later changes made in kobo alone.
   if [ ! -e /state/concierge ] && [ "$(kc $KOBO/api/agents/$A | jq -r .status)" = ready ]; then
     put() { kc -o /dev/null -w '%{http_code}' -X PUT "$KOBO/api/agents/$A/$1" -H 'Content-Type: application/json' -d "$2"; }
-    rp=200; [ "$(kc $KOBO/api/agents/$A | jq -r .persona)" != helpful-generalist ] || rp=$(put persona '{"persona":"concierge"}')
-    rm=$(put colleague-mode '{"mode":"roster-only"}')
-    echo "onigiri as concierge: persona HTTP $rp, colleague mode HTTP $rm"
-    if [ "$rp$rm" = 200200 ]; then touch /state/concierge; else echo "kobo did not finish making onigiri the concierge; the next start tries again"; fi
+    cur=$(kc $KOBO/api/agents/$A | jq -r '"\(.persona) \(.colleague_mode)"')
+    case "${cur% *}" in
+      helpful-generalist|concierge)
+        rp=200; [ "${cur% *}" = concierge ] || rp=$(put persona '{"persona":"concierge"}')
+        # kobo commits and redeploys on every mode PUT, changed or not: send it only when needed.
+        rm="not sent"; [ "$rp" != 200 ] || { rm=200; [ "${cur#* }" = roster-only ] || rm=$(put colleague-mode '{"mode":"roster-only"}'); }
+        echo "onigiri as concierge: persona HTTP $rp, colleague mode HTTP $rm"
+        if [ "$rp$rm" = 200200 ]; then
+          touch /state/concierge
+          # gojira-k8s's /reload restarts onigiri before kobo answers a PUT: the box is healthy only
+          # once that new pod is up, not the one waited for above.
+          [ "$cur" = "concierge roster-only" ] || kubectl -n $A rollout status deploy/$A --timeout=300s
+        else
+          echo "kobo did not finish making onigiri the concierge; the next start tries again"
+        fi ;;
+      *) echo "onigiri wears persona ${cur% *}, which bento did not give it; leaving it as it is"
+         touch /state/concierge ;;
+    esac
   fi
 fi
