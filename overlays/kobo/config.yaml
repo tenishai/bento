@@ -12,8 +12,9 @@ personas_bucket: personas
 delivery_backend: directory
 directory_root: /data/agents
 runtime_image: docker.io/library/daedalus-runtime:DAEDALUS_TAG   # tagged with its version, so the room can tell what it carries
-models:
-  - {id: "MODEL_ID", label: Home model}   # a litellm route (env.sh)
+# No model here: the room asks for it on its first page, and keeps what it is told
+# (phase 70 answers for a model given in the settings).
+models: []
 directory_reload_url: http://gojira-k8s.kobo.svc.cluster.local:8080/reload
 directory_remove_url: http://gojira-k8s.kobo.svc.cluster.local:8080/remove
 gojira_cluster: bento
@@ -23,12 +24,12 @@ bab_url: http://bab.bab.svc.cluster.local:8080
 # The tool gateway: agentgateway, configured by the room through Secrets in its namespace.
 agentgateway_url: http://agentgateway.agentgateway.svc.cluster.local:3000/mcp
 agentgateway_namespace: agentgateway
-# The same gateway counts and limits model calls once the room is pointed at it. Left off
-# here: with it on, the room serves only models from a provider an admin connected on the
-# Integrations page, and the home model above (called straight with the key from .env) is
-# refused. Turn both lines on when the first-run step connects the provider.
-# models_gateway_url: http://agentgateway.agentgateway.svc.cluster.local:4000
-# agentgateway_admin_url: http://agentgateway.agentgateway.svc.cluster.local:15000
+# The same gateway serves the models: one key per agent, counted and limited.
+models_gateway_url: http://agentgateway.agentgateway.svc.cluster.local:4000
+agentgateway_admin_url: http://agentgateway.agentgateway.svc.cluster.local:15000
+# The machine the box runs on, as the cluster knows it (box/entrypoint.sh): the setup form
+# offers the model servers people run there.
+local_models_host: host.docker.internal
 # Secrets: the room writes an agent's secrets through sero, as itself.
 sero_url: http://sero.sero.svc.cluster.local:8000
 sero_audience: sero-kobo

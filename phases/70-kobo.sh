@@ -1,7 +1,7 @@
 . /root/kit/env.sh; set -eu
 clone kobo $KOBO_TAG
 O=/root/kobo/k8s/overlays/home; rm -rf $O; cp -r $KIT/overlays/kobo $O
-sed -i "s/KOBO_TAG/$KOBO_TAG/" $O/kustomization.yaml; sed -i "s#MODEL_ID#$MODEL_ID#" $O/config.yaml
+sed -i "s/KOBO_TAG/$KOBO_TAG/" $O/kustomization.yaml
 sed -i "s/DAEDALUS_TAG/$DAEDALUS_TAG/" $O/config.yaml $O/org.yaml
 if [ -n "${ROOM_URL:-}" ]; then
   # Sign-in (phase 65): Dex's one account is the room's operator and sees the admin panel.
@@ -52,11 +52,22 @@ for i in $(seq 1 20); do curl -sf http://127.0.0.1:8082/api/healthz >/dev/null &
 kobo_api
 # The load step calls gojira-k8s on kobo's hook; it needs kobo's PVC, so it starts here.
 bash $KIT/phases/75-gojira-k8s.sh
-# The sample agent, made once: after that the marker keeps a deleted one deleted.
+# The room's first model. The room asks for it on its first page (kobo's setup form); a model
+# in the settings answers the form here, the same way a person would, once.
+ROOM_MODEL=$(kc $KOBO/api/catalog/models | jq -r '.default // empty')
+if [ -z "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ]; then
+  jq -n --arg place "$SETUP_PLACE" --arg address "$SETUP_ADDRESS" --arg key "$MODEL_API_KEY" --arg model "$SETUP_MODEL" \
+    '{place: $place, address: $address, key: $key, models: [$model]}' > /tmp/setup.json
+  kc -X POST $KOBO/api/setup -H 'Content-Type: application/json' -d @/tmp/setup.json | jq -c '{connection, offered, failed, error}'
+  rm -f /tmp/setup.json
+  ROOM_MODEL=$(kc $KOBO/api/catalog/models | jq -r '.default // empty')
+fi
+[ -n "$ROOM_MODEL" ] || echo "kobo has no model yet: open the room and it asks where yours is"
+# The sample agent, made once the room has a model: after that the marker keeps a deleted one deleted.
 A=$SAMPLE_AGENT
-if [ ! -e /state/sample-agent ] && ! kc -f $KOBO/api/agents/$A >/dev/null; then
+if [ -n "$ROOM_MODEL" ] && [ ! -e /state/sample-agent ] && ! kc -f $KOBO/api/agents/$A >/dev/null; then
   kc -X POST $KOBO/api/agents -H 'Content-Type: application/json' \
-    -d "{\"name\":\"$A\",\"persona\":\"helpful-generalist\",\"model\":\"$MODEL_ID\"}"; echo
+    -d "{\"name\":\"$A\",\"persona\":\"helpful-generalist\",\"model\":\"$ROOM_MODEL\"}"; echo
 fi
 # Gone, or a delete that was cut short: kobo drops the agent's folder first and its row last.
 GONE=
@@ -68,6 +79,8 @@ if [ -e /state/sample-agent ]; then
 fi
 if [ -n "$GONE" ]; then
   echo "sample agent $A $GONE; leaving it that way"
+elif ! kc -f $KOBO/api/agents/$A >/dev/null; then
+  echo "no sample agent yet: the room has no model"
 else
   for i in $(seq 1 40); do s=$(kc $KOBO/api/agents/$A | jq -r .status); [ "$s" = ready ] || [ "$s" = failed ] && break; sleep 3; done
   kc $KOBO/api/agents/$A | jq -c '{status, steps: [.steps[] | "\(.name)=\(.status)"]}'

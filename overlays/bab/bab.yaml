@@ -42,7 +42,7 @@ spec:
             - {name: connections, mountPath: /etc/bab/connections, readOnly: true}
       volumes:
         - name: sero-token
-          projected: {sources: [{serviceAccountToken: {audience: sero-bab, expirationSeconds: 3600, path: token}}]}
+          projected: {sources: [{serviceAccountToken: {audience: sero-bab, expirationSeconds: 600, path: token}}]}
         # What bab keeps comes back from the secrets service as this Secret; absent until the first connection.
         - {name: connections, secret: {secretName: bab-connections, optional: true}}
 ---

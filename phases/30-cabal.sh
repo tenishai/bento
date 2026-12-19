@@ -11,7 +11,9 @@ fi
 unset FK
 # The model (env.sh) on every boot: personas call it directly, with no LiteLLM proxy.
 RESTART=
-python3 $KIT/overlays/cabal/set-model.py k8s | tee /tmp/set-model.out
+# With no model in the settings, cabal's own personas keep what they shipped with and cannot
+# think until one is set; agents are not affected (they call the room's model gateway).
+if [ -n "$MODEL_ID" ]; then python3 $KIT/overlays/cabal/set-model.py k8s | tee /tmp/set-model.out; else : > /tmp/set-model.out; fi
 grep -q 'set-model: changed' /tmp/set-model.out && RESTART=1
 kubectl apply -k k8s/ 2>&1 | grep -v unchanged || true
 # The key reaches cabal-core as MODEL_API_KEY ("none" for a server that takes no key).

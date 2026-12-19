@@ -1,5 +1,6 @@
-# bento with Docker Compose. Settings come from a .env file beside this one: copy
-# .env.example to .env and edit it. The user guide is docs/guide.md.
+# bento with Docker Compose. It starts with no settings at all: open the room and it asks
+# where your model is. A .env file beside this one (copy .env.example) answers that ahead
+# of time, and holds the sign-in settings for use from other machines. The user guide is docs/guide.md.
 name: bento
 services:
   bento:
@@ -9,11 +10,15 @@ services:
     restart: unless-stopped
     ports:
       - "${BENTO_LISTEN:-127.0.0.1:8080:80}"
+    # A name for the machine the box runs on, so a model server on it (Ollama, LM Studio)
+    # can be reached. Docker Desktop has the name already; this gives it to Linux.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - bento-data:/var/lib/rancher/k3s
       - ./config:/config   # kobo's data, the CA certificate and the install logs
     environment:
-      MODEL_ID: ${MODEL_ID:?set MODEL_ID in .env}
+      MODEL_ID: ${MODEL_ID:-}
       MODEL_BASE: ${MODEL_BASE:-}
       MODEL_API_KEY: ${MODEL_API_KEY:-}
       ROOM_URL: ${ROOM_URL:-}

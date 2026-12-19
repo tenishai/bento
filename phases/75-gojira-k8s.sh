@@ -8,7 +8,8 @@ PVC=kobo-data; [ -n "${CONFIG:-}" ] && PVC=kobo-home   # kobo's rooms (phase 70)
 AGENT_ENV='{}'; [ "$MODEL_PROVIDER" = openai ] && [ -n "$MODEL_BASE" ] && AGENT_ENV="{\"OPENAI_API_BASE\": \"$MODEL_BASE\"}"
 OLD=$(kubectl -n kobo get secret model-key -o json 2>/dev/null | jq -c .data || true)
 printf '%s' "${MODEL_API_KEY:-none}" > /tmp/model-key
-kubectl -n kobo create secret generic model-key --from-file=$MODEL_KEY_ENV=/tmp/model-key --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+# With no model in the settings the Secret is empty: an agent's key then comes from the room's model gateway.
+kubectl -n kobo create secret generic model-key ${MODEL_KEY_ENV:+--from-file=$MODEL_KEY_ENV=/tmp/model-key} --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 rm -f /tmp/model-key
 NEW=$(kubectl -n kobo get secret model-key -o json | jq -c .data)
 # Where kobo's data is on the node: an agent in its own namespace mounts its bundle from there.
