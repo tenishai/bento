@@ -83,9 +83,11 @@ if [ -z "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ]; then
   ROOM_MODEL=$(kc $KOBO/api/catalog/models | jq -r '.default // empty')
 fi
 [ -n "$ROOM_MODEL" ] || echo "kobo has no model yet: open the room and it asks where yours is"
-# The sample agent, made once the room has a model: after that the marker keeps a deleted one deleted.
+# The sample agent, for a box with a model in its settings: after that the marker keeps a deleted
+# one deleted. A box whose model was given on the room's first page gets none: a later start
+# would otherwise add an agent nobody asked for.
 A=$SAMPLE_AGENT
-if [ -n "$ROOM_MODEL" ] && [ ! -e /state/sample-agent ] && ! kc -f $KOBO/api/agents/$A >/dev/null; then
+if [ -n "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ] && [ ! -e /state/sample-agent ] && ! kc -f $KOBO/api/agents/$A >/dev/null; then
   kc -X POST $KOBO/api/agents -H 'Content-Type: application/json' \
     -d "{\"name\":\"$A\",\"persona\":\"helpful-generalist\",\"model\":\"$ROOM_MODEL\"}"; echo
 fi
@@ -100,7 +102,7 @@ fi
 if [ -n "$GONE" ]; then
   echo "sample agent $A $GONE; leaving it that way"
 elif ! kc -f $KOBO/api/agents/$A >/dev/null; then
-  echo "no sample agent yet: the room has no model"
+  [ -z "$SETUP_PLACE" ] || echo "no sample agent yet: the room has no model"
 else
   for i in $(seq 1 40); do s=$(kc $KOBO/api/agents/$A | jq -r .status); [ "$s" = ready ] || [ "$s" = failed ] && break; sleep 3; done
   kc $KOBO/api/agents/$A | jq -c '{status, steps: [.steps[] | "\(.name)=\(.status)"]}'
