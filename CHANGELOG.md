@@ -22,6 +22,11 @@ What changes for someone running bento. Images are tagged with the commit they w
 - Agents' secrets (the pass that lets agents talk to each other, each agent's model key) go through
   sero, and access goes through bab, as in a full install.
 - The image grows by about 40 MB for agentgateway.
+- **Slack.** `SLACK_URL` is the https address Slack reaches the box at. With it, kobo makes an
+  agent's Slack app in one press, and on that address the box answers only the two paths Slack
+  calls. Without it, the agent's Slack tab takes an app you make at Slack yourself, which needs no
+  address. Before, the one-press button was always shown and could not work in a box with no
+  sign-in. The [guide](docs/guide.md#slack) has the steps.
 - Docker Compose: `compose.yaml` and `.env.example`.
 - A [user guide](docs/guide.md): what the first start does and how long it takes,
   settings, sign-in, where data is kept, upgrades, backups and troubleshooting. How the image is built moved to [docs/building.md](docs/building.md).

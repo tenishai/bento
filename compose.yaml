@@ -24,6 +24,7 @@ services:
       ROOM_URL: ${ROOM_URL:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SLACK_URL: ${SLACK_URL:-}
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
 volumes:

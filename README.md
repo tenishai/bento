@@ -99,6 +99,8 @@ Run `docker compose up -d` again; bento keeps its data and sets up sign-in on th
 container too, so not `localhost`. Without `ADMIN_PASSWORD` the password is `k0b0`; set your own
 on any network you share.
 
+To put an agent in your Slack workspace, see [Slack](docs/guide.md#slack) in the guide.
+
 ## Say hello
 
 Open an agent in kobo and use its **Chat** tab. From a terminal, with the name of an agent you made

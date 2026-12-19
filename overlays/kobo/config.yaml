@@ -44,8 +44,10 @@ sero_url: http://sero.sero.svc.cluster.local:8000
 sero_audience: sero-kobo
 sero_namespace: home
 sero_token_file: /var/run/secrets/sero/token
-# Slack lives on an agent's Access tab; an agent's rules are saved and followed.
+# Slack on an agent's Access tab, made in one press: only with an address Slack can reach
+# (SLACK_URL; phase 70 removes this line without one, and adds the address with one).
 slack_relay: true
+# An agent's rules are saved and followed.
 guardrails: true
 # The deploy-platform check pings <gojira_url>/healthz. The default is 127.0.0.1:8080, kobo's own
 # port, which passed only while the room had no sign-in; gojira-k8s answers it.

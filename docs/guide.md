@@ -44,6 +44,7 @@ takes about 2 minutes to come back.
 | `ROOM_URL` | none | The https address browsers use. Turns on sign-in and https |
 | `ADMIN_EMAIL` | `admin@tenish.ai` | The sign-in name, with `ROOM_URL`. No mail is sent to it |
 | `ADMIN_PASSWORD` | `k0b0` | Its password, with `ROOM_URL` |
+| `SLACK_URL` | none | The https address Slack reaches the box at ([Slack](#slack)) |
 | `PUID`, `PGID` | `1000` | Who owns the files in the `/config` folder |
 | `BENTO_LISTEN` | `127.0.0.1:8080:80` | Compose only: the published port, as `-p` takes it |
 | `BENTO_TAG` | `latest` | Compose only: the image tag |
@@ -97,6 +98,42 @@ cabal also has personas of its own, which you reach from a terminal:
 
 A box that started with a model in its settings has a sample agent, `onigiri`. Delete it whenever
 you like. It stays deleted.
+
+## Slack
+
+An agent can live in your Slack workspace: you mention it in a channel and it answers in the
+thread. There are two ways to set that up, and the difference is whether Slack can reach the box.
+
+**With an address Slack can reach**, kobo makes each agent's Slack app in one press.
+
+1. Give the box a public https address that leads to its port. Any tunnel does, as long as the
+   request still names the public address when it arrives. With Tailscale Funnel on the machine
+   bento runs on, for a box on port 8080:
+
+   ```sh
+   tailscale funnel --bg --set-path /slack http://127.0.0.1:8080/slack
+   ```
+
+   The address is then `https://<machine>.<your tailnet>.ts.net`. Use one that stays the same:
+   each agent's Slack app is made with it.
+2. Put it in `.env` as `SLACK_URL=https://<that address>` and run `docker compose up -d` (with
+   `docker run`, `-e SLACK_URL=...`).
+3. At <https://api.slack.com/apps>, under **Your App Configuration Tokens**, generate a token
+   for your workspace. In kobo, open **Admin**, **Integrations**, **Slack**, and paste the access
+   token and the refresh token. kobo renews them from then on. A pair works in one kobo only.
+4. On an agent's **Access** tab, on the **Slack** row, press **Create Slack app**, then approve
+   it in Slack. You come back to the agent's page, and the agent restarts, usually in under a
+   minute.
+5. In Slack, invite the agent to a channel (`/invite @<agent>`) and mention it.
+
+On that address the box answers only the two paths Slack calls: the one events arrive on and the
+one an install returns to. Everything else asked of it is refused, so kobo's pages stay on your
+machine even if the tunnel carries the whole address. The exception is a box you browse at that
+same address (`ROOM_URL`), which has sign-in.
+
+**Without one**, leave `SLACK_URL` out. The agent's **Slack** tab then walks you through making
+the app at Slack yourself and pasting three values back; that app connects out from the box, so
+nothing has to reach it. Step 3 above is needed either way.
 
 ## Where your data is
 

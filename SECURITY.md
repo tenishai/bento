@@ -22,6 +22,9 @@ bento is for trying the suite on a machine and network you trust.
 - The container runs `--privileged`, so root inside it is effectively root on the host.
 - Without `ROOM_URL`, kobo has no sign-in: anyone who can reach the published port is an admin.
 - With `ROOM_URL`, the admin password is `k0b0` until you set `ADMIN_PASSWORD`.
+- With `SLACK_URL`, the box tells that address apart by the name a request asks for. A tunnel that
+  rewrites that name to a local one hands the caller the whole of kobo: carry only `/slack` through
+  it, or keep the name.
 - sero trusts an `x-forwarded-email` header. It isn't published outside the container, and
   its NetworkPolicy refuses ordinary pods, but anything with admin rights in the cluster can reach it.
 - OpenBao's unseal key and root token are kept in the data volume beside the data they protect.

@@ -31,6 +31,26 @@ if [ -n "${CONFIG:-}" ]; then
     kubectl -n kobo exec deploy/kobo -- tar -c -C /data . | tar -x -C /config/kobo
   fi
 fi
+# Slack. With an address Slack can reach (SLACK_URL), an agent's Slack app is made in one press
+# and Slack sends its events there; the box answers Slack's two paths on that address and
+# nothing else. Without one, the Slack tab takes an app the person makes at Slack, which
+# connects outward and needs no address. When the room is browsed at that same address
+# (ROOM_URL), the address is left open: the room has sign-in there.
+slack_host() { local h=${1#https://}; h=${h%%/*}; echo "${h%%:*}"; }
+case ${SLACK_URL:-} in
+  https://?*)
+    SLACK_URL=${SLACK_URL%/}
+    echo "mcp: {issuer_base_url: \"$SLACK_URL\"}" >> $O/config.yaml
+    if [ "$(slack_host "$SLACK_URL")" = "$(slack_host "${ROOM_URL:-}")" ]; then
+      kubectl -n kobo delete ingressroute/slack-door middleware/slack-door-https middleware/slack-door-closed --ignore-not-found >/dev/null
+    else
+      sed "s/@SLACK_HOST@/$(slack_host "$SLACK_URL")/g" $KIT/overlays/kobo/slack-door.yaml | kubectl apply -f - | grep -v unchanged || true
+    fi ;;
+  *)
+    [ -z "${SLACK_URL:-}" ] || echo "SLACK_URL must start with https://; Slack is set up as if it were not given"
+    sed -i '/^slack_relay:/d' $O/config.yaml
+    kubectl -n kobo delete ingressroute/slack-door middleware/slack-door-https middleware/slack-door-closed --ignore-not-found >/dev/null ;;
+esac
 kubectl apply -f /root/kobo/k8s/cluster/rbac.yaml | grep -v unchanged || true
 [ -s /root/.cabal/token ] || { echo "no cbl login; run phase 30 first"; exit 1; }
 if [ "$(kubectl -n kobo get secret kobo-cabal -o jsonpath='{.data.CABAL_OPERATOR_TOKEN}' 2>/dev/null | base64 -d)" != "$(cat /root/.cabal/token)" ]; then
