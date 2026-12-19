@@ -82,6 +82,9 @@ docker run -d --name bento --privileged --restart unless-stopped -p 192.168.1.20
 
 ## Make an agent
 
+The first time you open kobo it asks where your model is
+([Give it a model](../README.md#give-it-a-model)). After that:
+
 1. In kobo, press **New agent**, then **Build an agent**.
 2. Pick a persona, type a name, choose a group and the model, and press **Create agent**.
 3. A checklist shows the steps. When they are done, talk to it in its **Chat** tab.
@@ -92,7 +95,8 @@ cluster, so some of what it describes isn't set up in bento.
 cabal also has personas of its own, which you reach from a terminal:
 `docker exec -it bento bento-cbl chat archivist`.
 
-Delete `onigiri` whenever you like. It stays deleted.
+A box that started with a model in its settings has a sample agent, `onigiri`. Delete it whenever
+you like. It stays deleted.
 
 ## Where your data is
 
@@ -104,7 +108,7 @@ Everything the services save is on the host, in two places, and survives restart
 | kobo's database and catalogs, and each agent's files | The `/config` folder: `kobo/`, with agents in `kobo/agents/<name>` |
 | Install logs (the last ten) and the CA certificate | The `/config` folder: `logs/`, `ca.crt` |
 | Each agent's memory | The `bento-data` volume |
-| cabal's and liminal's data, sero's secrets (OpenBao), bab's database (Postgres) | The `bento-data` volume |
+| cabal's and liminal's data, sero's secrets (OpenBao), bab's database (Postgres), the gateway's record of model calls | The `bento-data` volume |
 | k3s itself, and its unpacked copy of the images | The `bento-data` volume |
 
 - **The `/config` folder** is `./config` with Compose, or the folder you mount with

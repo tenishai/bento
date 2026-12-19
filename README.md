@@ -13,13 +13,15 @@ container. It installs itself, and kobo's first page asks where your model is.
 | [bab](https://github.com/tenishai/bab) | Decides what an agent is allowed to do, on OpenFGA |
 
 Inside, it is a single-node k3s in a privileged Docker container. Every image is baked in, so
-a run needs no network except a route to your model. Use it on a machine and network you
-trust: see the [known limits](SECURITY.md#known-limits).
+the install needs no network. After that it needs a route to your model, and to anything you
+choose to connect in kobo (a vendor's tools, a public collection of skills). Use it on a machine
+and network you trust: see the [known limits](SECURITY.md#known-limits).
 
 ## Start it
 
 You need Linux on x86_64, Docker that allows `--privileged`, about 3 GiB of memory, about 11 GB
-of disk (the image plus its data), and a model. The published image is for x86_64 only. An arm64
+of disk (the image plus its data), and a model: an API key from Anthropic or OpenAI, or a model
+server you run (Ollama, LM Studio, llama.cpp, vLLM). The published image is for x86_64 only. An arm64
 one, for Apple silicon Macs and arm64 servers, is being tested; until it is published you can
 [build it](docs/building.md#build) on an arm64 machine. Docker Desktop and Podman are untested.
 
@@ -34,14 +36,12 @@ Or with `docker run`:
 
 ```sh
 docker run -d --name bento --privileged --restart unless-stopped -p 127.0.0.1:8080:80 \
+  --add-host host.docker.internal:host-gateway \
   -v bento-data:/var/lib/rancher/k3s -v "$PWD/config:/config" \
-  -e MODEL_BASE=http://<host>:<port>/v1 -e MODEL_ID=<the name it serves> \
   ghcr.io/tenishai/bento:latest
 ```
 
-`<host>` is your model server's address on the network. `localhost` won't work, even for a
-server on the same machine: inside the container it means the container. Use the machine's
-LAN address, and have the server listen on it.
+Neither needs any settings. You tell kobo where your model is when it opens.
 
 **The first start takes about 4 minutes** on a fast machine and connection: about 1 minute to
 download the 1.6 GB image, then about 3 for bento to install itself. With 2 processors, the install
@@ -53,20 +53,51 @@ download is done, and the install carries on in the background. Until it finishe
 tail -f config/logs/install-*.log     # appears about a minute after the container starts
 ```
 
-When `docker ps` shows `healthy`, open http://localhost:8080. kobo asks where your model is: paste an
-API key from Anthropic or OpenAI, or pick a model you run yourself. It finds Ollama and LM Studio on
-this machine without being told. Then make your first agent. Later starts take about 2 minutes.
+When `docker ps` shows `healthy`, open http://localhost:8080. Later starts take about 2 minutes.
+The guide lists [what each step does](docs/guide.md#what-happens-on-the-first-start).
+
+## Give it a model
+
+kobo's first page asks where your model comes from. There are two ways:
+
+- **An API key** from Anthropic or OpenAI. Paste it; kobo can tell whose it is. Their models run your
+  agents, and the use is billed to your account with them.
+- **A model you run yourself.** kobo looks for Ollama and LM Studio on this machine and finds them
+  without being told. For a server somewhere else, give its address: anything that answers the way
+  OpenAI's API does (llama.cpp, vLLM, a company gateway).
+
+kobo picks one model to start with, checks that it answers, and then you make your first agent.
+More models are added later in kobo under **Admin, Models**.
+
+Two things about a model server on this machine:
+
+- From inside the box, this machine is `host.docker.internal`, not `localhost`.
+- On Linux the box reaches this machine over Docker's own network, so the server has to listen
+  there too and not only on `127.0.0.1`. For Ollama that is `OLLAMA_HOST=0.0.0.0`.
 
 To answer that page ahead of time, copy `.env.example` to `.env` and [set a model](#the-model) in it
 before the first start. bento then also makes a sample agent, `onigiri`.
-The guide lists [what each step does](docs/guide.md#what-happens-on-the-first-start).
 
-**This start has no sign-in**, so it listens only on the machine it runs on, and whoever opens it
-runs it: the admin panel (Integrations, Models, Skills, People, Usage) is in the menu at the bottom
-left. To use bento from
-other machines, turn on [sign-in and https](docs/guide.md#sign-in-and-https). You then sign in as
-`admin@tenish.ai` with password `k0b0` unless you set your own, which you should on any network
-you share.
+## Who can use it
+
+**This start has no sign-in.** bento listens only on the machine it runs on, and whoever opens kobo
+there runs it: kobo's admin panel (Integrations, Models, Skills, People, Usage) is in the menu at
+the bottom left.
+
+To use bento from other machines, turn on [sign-in and https](docs/guide.md#sign-in-and-https). In
+`.env`, with this machine's LAN address in place of `192.168.1.20`:
+
+```sh
+BENTO_LISTEN=192.168.1.20:8443:443
+ROOM_URL=https://192.168.1.20:8443
+ADMIN_PASSWORD='choose-your-own'
+```
+
+Run `docker compose up -d` again; bento keeps its data and sets up sign-in on that start. Trust
+`config/ca.crt` once (the box makes its own certificate), open the `ROOM_URL` and sign in as
+`admin@tenish.ai`. That account is then kobo's admin. The address must work from inside the
+container too, so not `localhost`. Without `ADMIN_PASSWORD` the password is `k0b0`; set your own
+on any network you share.
 
 ## Say hello
 
@@ -77,8 +108,9 @@ Open an agent in kobo and use its **Chat** tab. From a terminal, with the name o
 docker exec bento bento-cbl dispatch onigiri 'Who are you?'
 ```
 
-`docker exec bento bento-check` checks every service and calls the model. One check fetches
-`example.com`, so that one fails on a box with no internet.
+`docker exec bento bento-check` checks every service and has an agent answer. When the settings
+name a model it also checks cabal's own helpers; one of those checks fetches `example.com`, so
+that one fails on a box with no internet.
 
 The [user guide](docs/guide.md) covers the rest: [making an agent](docs/guide.md#make-an-agent),
 [settings](docs/guide.md#settings), [where your data is](docs/guide.md#where-your-data-is),
@@ -87,6 +119,7 @@ The [user guide](docs/guide.md) covers the rest: [making an agent](docs/guide.md
 
 ## The model
 
+This section is for setting the model in `.env` or with `-e`, ahead of the first start.
 A model in the settings is optional. Without one, kobo asks on its first page and your agents use
 what you give it there; more models are added in kobo under **Admin, Models**. With one, bento
 answers that page for you, and cabal's own helpers (the archivist and the librarian) use it too.
@@ -101,15 +134,22 @@ Those two helpers have no model in a box started without this setting; your agen
 | Gemini API | `MODEL_ID=gemini/<model>` `MODEL_API_KEY=<key>` |
 | OpenAI | `MODEL_ID=openai/<model>` `MODEL_API_KEY=<key>` |
 
-- `MODEL_BASE` is only for a self-hosted server. Leave it empty for the hosted ones.
+- `MODEL_BASE` is only for a self-hosted server. Leave it empty for the hosted ones. `<host>` is
+  the server's address on your network, or `host.docker.internal` for this machine; `localhost`
+  means the container itself.
+- Anthropic, OpenAI, OpenRouter and a self-hosted server answer kobo's first page for you. With
+  Gemini set here, cabal's helpers use it, and kobo still asks for a model of its own: kobo does
+  not take Gemini yet.
 - `MODEL_ID` is a litellm model route. A name without one of the prefixes above
   (`gemma-4-26b-a4b`, `Qwen/Qwen3-8B`) is taken as a self-hosted server's and gets `openai/`.
   A self-hosted name that itself starts with `openai/` needs it twice: `openai/openai/gpt-oss-20b`.
-- The key goes into a Kubernetes Secret that cabal and the agents read. It is not written to
-  a ConfigMap, the image, or the agents' plain environment.
+- The key is kept in Kubernetes Secrets: one that cabal's helpers read, and kobo's own, from which
+  the gateway is set up. It is not written to a ConfigMap or the image. An agent never holds
+  it: each agent calls the gateway with a key of its own, which you can limit in kobo.
 - Tested with `gemma-4-26b-a4b` and `Qwen4-35B-A3B` on llama.cpp, and Claude Haiku 5.5 through
-  OpenRouter (`openrouter/anthropic/claude-haiku-5.5`). A small model may fail the
-  persona checks.
+  OpenRouter (`openrouter/anthropic/claude-haiku-5.5`). kobo's first page is tested with an
+  Anthropic key and with Ollama. A small model may fail the persona checks, and may not manage
+  to use tools.
 
 ## Not included
 
