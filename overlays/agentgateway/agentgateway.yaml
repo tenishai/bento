@@ -62,3 +62,16 @@ spec:
     - from:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kobo}}
       ports: [{protocol: TCP, port: 15000}]
+---
+# The room stamps the gateway's pods after it writes their file, so they read it at once
+# and a new agent's key works straight away. Nothing else here is the room's to touch.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: kobo-nudge, namespace: agentgateway}
+rules: [{apiGroups: [""], resources: [pods], verbs: [get, list, patch]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: kobo-nudge, namespace: agentgateway}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: kobo-nudge}
+subjects: [{kind: ServiceAccount, name: kobo, namespace: kobo}]
