@@ -82,7 +82,9 @@ if [ -z "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ]; then
   rm -f /tmp/setup.json
   ROOM_MODEL=$(kc $KOBO/api/catalog/models | jq -r '.default // empty')
 fi
-[ -n "$ROOM_MODEL" ] || echo "kobo has no model yet: open the room and it asks where yours is"
+if [ -z "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ]; then
+  echo "kobo did not take the model in the settings ($SETUP_MODEL at $SETUP_ADDRESS): see its answer above. bento-check fails until it does; the next start tries again"
+elif [ -z "$ROOM_MODEL" ]; then echo "kobo has no model yet: open the room and it asks where yours is"; fi
 # The room's concierge persona, in every room's catalog: onigiri wears it, and anyone may give it to an agent.
 r=$(kc -o /dev/null -w '%{http_code}' -X POST $KOBO/api/personas -H 'Content-Type: application/json' \
   -d @$KIT/overlays/kobo/concierge-persona.json)
@@ -106,7 +108,9 @@ fi
 if [ -n "$GONE" ]; then
   echo "sample agent $A $GONE; leaving it that way"
 elif ! kc -f $KOBO/api/agents/$A >/dev/null; then
-  [ -z "$SETUP_PLACE" ] || echo "no sample agent yet: the room has no model"
+  if [ -z "$SETUP_PLACE" ]; then :
+  elif [ -z "$ROOM_MODEL" ]; then echo "no sample agent: kobo has no model"
+  else echo "kobo did not make the sample agent $A: see its answer above. The next start tries again"; fi
 else
   for i in $(seq 1 40); do s=$(kc $KOBO/api/agents/$A | jq -r .status); [ "$s" = ready ] || [ "$s" = failed ] && break; sleep 3; done
   kc $KOBO/api/agents/$A | jq -c '{status, steps: [.steps[] | "\(.name)=\(.status)"]}'

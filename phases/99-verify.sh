@@ -29,11 +29,20 @@ A=$SAMPLE_AGENT
 # The Create dialog needs a wired room; failing checks name what the UI will block on.
 r=$(kc $KOBO/api/org/status | jq -r '[.wired, ([.checks[] | select(.ok|not) | .id] - ["skills-index"] | join(","))] | join(" ")')
 ok "kobo: room wired (Create dialog)" "$([ "$r" = "true " ] && echo PASS || echo FAIL) wired/failing=$r"
-# A room that started with no model has no sample agent: check the first agent its person made.
-if [ ! -e /state/sample-agent ] && [ "$(kc -o /dev/null -w '%{http_code}' $KOBO/api/agents/$A)" = 404 ]; then
-  A=$(kc $KOBO/api/agents | jq -r '[.agents[] | select(.status=="ready") | .name][0] // empty')
+ROOM_MODEL=$(kc $KOBO/api/catalog/models | jq -r '.default // empty')
+# Settings that name a model promise a room with that model and a sample agent: their absence fails.
+NEVER_MADE=
+if [ -n "$SETUP_PLACE" ] && [ -z "$ROOM_MODEL" ]; then
+  ok "kobo: the settings' model" "FAIL kobo did not take $SETUP_MODEL; phase 70 in the install log has its answer"
 fi
-if [ -z "$A" ] && [ -z "$(kc $KOBO/api/catalog/models | jq -r '.default // empty')" ]; then ok "kobo: an agent" "SKIP the room has no model yet; open it and it asks for one"
+if [ ! -e /state/sample-agent ] && [ "$(kc -o /dev/null -w '%{http_code}' $KOBO/api/agents/$A)" = 404 ]; then
+  if [ -n "$SETUP_PLACE" ]; then NEVER_MADE=1
+  # A room that started with no model has no sample agent: check the first agent its person made,
+  # whatever its state, so a failed one is reported as failed.
+  else A=$(kc $KOBO/api/agents | jq -r '[.agents[].name][0] // empty'); fi
+fi
+if [ -n "$NEVER_MADE" ]; then ok "kobo: sample agent $A" "FAIL it was never made; phase 70 in the install log says why"
+elif [ -z "$A" ] && [ -z "$ROOM_MODEL" ]; then ok "kobo: an agent" "SKIP the room has no model yet; open it and it asks for one"
 elif [ -z "$A" ]; then ok "kobo: an agent" "SKIP no agent yet; make one in the room"
 elif [ -e /state/sample-agent ] && [ "$(kc -o /dev/null -w '%{http_code}' $KOBO/api/agents/$A)" = 404 ]; then ok "kobo: sample agent $A" "SKIP it was deleted"; else
 r=$(kc $KOBO/api/agents/$A | jq -r .status)
