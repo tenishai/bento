@@ -1,6 +1,7 @@
 # agentgateway standalone in the box, configured by the room: it reads its config and the
-# cluster's signing keys from files, and re-reads them when they change. It holds no
-# credential: a connected server is reached through the permission service, which adds it.
+# cluster's signing keys from files, and re-reads them when they change. It holds no tool
+# credential: a connected server is reached through the permission service, which adds it. Its
+# config does hold one model key per agent, and each key spends the room's model account.
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: agentgateway, namespace: agentgateway}
