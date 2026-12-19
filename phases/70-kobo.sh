@@ -83,13 +83,17 @@ if [ -z "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ]; then
   ROOM_MODEL=$(kc $KOBO/api/catalog/models | jq -r '.default // empty')
 fi
 [ -n "$ROOM_MODEL" ] || echo "kobo has no model yet: open the room and it asks where yours is"
-# The sample agent, for a box with a model in its settings: after that the marker keeps a deleted
+# The room's concierge persona, in every room's catalog: onigiri wears it, and anyone may give it to an agent.
+r=$(kc -o /dev/null -w '%{http_code}' -X POST $KOBO/api/personas -H 'Content-Type: application/json' \
+  -d @$KIT/overlays/kobo/concierge-persona.json)
+case $r in 201|409) ;; *) echo "kobo refused the Concierge persona (HTTP $r)"; exit 1 ;; esac
+# onigiri, the room's concierge, for a box with a model in its settings: after that the marker keeps a deleted
 # one deleted. A box whose model was given on the room's first page gets none: a later start
 # would otherwise add an agent nobody asked for.
 A=$SAMPLE_AGENT
 if [ -n "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ] && [ ! -e /state/sample-agent ] && ! kc -f $KOBO/api/agents/$A >/dev/null; then
   kc -X POST $KOBO/api/agents -H 'Content-Type: application/json' \
-    -d "{\"name\":\"$A\",\"persona\":\"helpful-generalist\",\"model\":\"$ROOM_MODEL\"}"; echo
+    -d "{\"name\":\"$A\",\"persona\":\"concierge\",\"model\":\"$ROOM_MODEL\"}"; echo
 fi
 # Gone, or a delete that was cut short: kobo drops the agent's folder first and its row last.
 GONE=
@@ -109,4 +113,13 @@ else
   # The box reports healthy when this Job ends: wait for the agent itself, not only kobo's record.
   kubectl -n $A rollout status deploy/$A --timeout=300s
   touch /state/sample-agent
+  # Once per box: an onigiri from before the concierge changes persona, then onigiri reads the roster
+  # without calling other agents (roster-only). The marker leaves later changes made in kobo alone.
+  if [ ! -e /state/concierge ] && [ "$(kc $KOBO/api/agents/$A | jq -r .status)" = ready ]; then
+    put() { kc -o /dev/null -w '%{http_code}' -X PUT "$KOBO/api/agents/$A/$1" -H 'Content-Type: application/json' -d "$2"; }
+    rp=200; [ "$(kc $KOBO/api/agents/$A | jq -r .persona)" != helpful-generalist ] || rp=$(put persona '{"persona":"concierge"}')
+    rm=$(put colleague-mode '{"mode":"roster-only"}')
+    echo "onigiri as concierge: persona HTTP $rp, colleague mode HTTP $rm"
+    if [ "$rp$rm" = 200200 ]; then touch /state/concierge; else echo "kobo did not finish making onigiri the concierge; the next start tries again"; fi
+  fi
 fi

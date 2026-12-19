@@ -38,6 +38,10 @@ elif [ -z "$A" ]; then ok "kobo: an agent" "SKIP no agent yet; make one in the r
 elif [ -e /state/sample-agent ] && [ "$(kc -o /dev/null -w '%{http_code}' $KOBO/api/agents/$A)" = 404 ]; then ok "kobo: sample agent $A" "SKIP it was deleted"; else
 r=$(kc $KOBO/api/agents/$A | jq -r .status)
 ok "kobo: $A composed" "$([ "$r" = ready ] && echo PASS || echo FAIL) status=$r"
+if [ "$A" = "$SAMPLE_AGENT" ]; then
+  r=$(kc $KOBO/api/agents/$A | jq -r '"\(.persona) \(.colleague_mode)"')
+  ok "kobo: $A is the concierge" "$([ "$r" = "concierge roster-only" ] && echo PASS || echo FAIL) persona/mode=$r"
+fi
 d=$(kubectl -n $A get deploy $A -o jsonpath='{.metadata.labels.gojira\.dev/class}' 2>/dev/null)
 ok "gojira-k8s: deployed by kobo's hook" "$([ "$d" = agent ] && echo PASS || echo FAIL) class=$d"
 r=$(timeout 700 cbl dispatch $A 'In one sentence, who are you?' 2>&1 | tr '\n' ' ')

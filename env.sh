@@ -40,7 +40,7 @@ export PATH=/opt/helm3:/root/.local/bin:$PATH
 export GIT_TERMINAL_PROMPT=0
 export CABAL_DISPATCH_TIMEOUT_S=300   # cbl waits twice this for a federated dispatch
 export KIT=/root/kit
-export SAMPLE_AGENT=onigiri   # the agent a new box starts with (phase 70)
+export SAMPLE_AGENT=onigiri   # the concierge a box with a model in its settings starts with (phase 70)
 clone() { [ -d /root/$1 ] || git -c advice.detachedHead=false clone -q --depth 1 --branch "$2" https://github.com/tenishai/$1 /root/$1; git -C /root/$1 log -1 --format="$1 %h %cs"; }
 pf() { pkill -f "port-forward -n $1 svc/$2 " 2>/dev/null || true; nohup kubectl port-forward -n $1 svc/$2 $3 >/tmp/pf-$2.log 2>&1 & sleep 3; }
 rand() { head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; }
