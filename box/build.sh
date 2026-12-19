@@ -5,8 +5,9 @@
 # The images are frozen from a seed boot: the suite is installed once with network, and
 # everything its pods pulled is exported from the seed's containerd, digests and names intact.
 set -eu
-: "${MODEL_ID:?}" "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
-export MODEL_BASE MODEL_API_KEY
+# The model is optional: the seed boot installs the suite either way, and a room with none asks for it.
+: "${MODEL_ID:=}" "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
+export MODEL_ID MODEL_BASE MODEL_API_KEY
 # The seed's key (if any) stays in the seed: bento:dev is made from a fresh container of the seed image.
 K=/w/kit; SEED=bento-seed
 # The image is for the processor of the Docker host that builds it (amd64 or arm64): the seed boot
