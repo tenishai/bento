@@ -6,7 +6,11 @@ org_repo: local/kobo-config   # served by the gh stand-in from org.yaml (configM
 iap_audience: ""
 ui_dist: /srv/ui
 db_url: sqlite:////data/kobo.db
-workdir: /data/work
+# Scratch work (clones while an agent is built, the cache of the room's repositories) stays on
+# the container's own disk. On /data it would be on the host's folder, where git is unreliable
+# on a Mac: a file just written is now and then not visible for a moment. Nothing here is kept:
+# the room's repositories live in its database.
+workdir: /tmp/kobo-work
 storage_backend: directory
 storage_root: /data/catalogs
 skills_bucket: skills
