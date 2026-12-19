@@ -13,6 +13,7 @@ The container image also contains third-party software, each under its own licen
   Traefik                  MIT          https://github.com/traefik/traefik
   OpenBao                  MPL-2.0      https://github.com/openbao/openbao
   OpenFGA                  Apache-2.0   https://github.com/openfga/openfga
+  agentgateway             Apache-2.0   https://github.com/agentgateway/agentgateway
   External Secrets         Apache-2.0   https://github.com/external-secrets/external-secrets
   Dex                      Apache-2.0   https://github.com/dexidp/dex
   Litestream               Apache-2.0   https://github.com/benbjohnson/litestream

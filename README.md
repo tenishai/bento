@@ -1,13 +1,14 @@
 # bento
 
 bento runs the tenish suite, a set of open-source services for running AI agents, in one
-container. Give it a model and it installs itself, with one agent ready to talk to.
+container. It installs itself, and kobo's first page asks where your model is.
 
 | Service | What it does |
 |---|---|
 | [kobo](https://github.com/tenishai/kobo) | The web page where you compose and run agents |
 | [cabal](https://github.com/tenishai/cabal) | Passes work between agents and issues their short-lived tokens |
-| [liminal](https://github.com/tenishai/liminal) | The gateway to the agents' tools |
+| [liminal](https://github.com/tenishai/liminal) | The gateway to the tools of cabal's own helpers |
+| [agentgateway](https://agentgateway.dev) | The gateway to your agents' tools and models, set up by kobo |
 | [sero](https://github.com/tenishai/sero) | Secrets, on OpenBao |
 | [bab](https://github.com/tenishai/bab) | Decides what an agent is allowed to do, on OpenFGA |
 
@@ -26,7 +27,6 @@ With Docker Compose:
 
 ```sh
 git clone https://github.com/tenishai/bento && cd bento
-cp .env.example .env        # then set your model in it
 docker compose up -d
 ```
 
@@ -53,17 +53,25 @@ download is done, and the install carries on in the background. Until it finishe
 tail -f config/logs/install-*.log     # appears about a minute after the container starts
 ```
 
-When `docker ps` shows `healthy`, open http://localhost:8080. Later starts take about 2 minutes.
+When `docker ps` shows `healthy`, open http://localhost:8080. kobo asks where your model is: paste an
+API key from Anthropic or OpenAI, or pick a model you run yourself. It finds Ollama and LM Studio on
+this machine without being told. Then make your first agent. Later starts take about 2 minutes.
+
+To answer that page ahead of time, copy `.env.example` to `.env` and [set a model](#the-model) in it
+before the first start. bento then also makes a sample agent, `onigiri`.
 The guide lists [what each step does](docs/guide.md#what-happens-on-the-first-start).
 
-**This start has no sign-in**, so it listens only on the machine it runs on. To use bento from
+**This start has no sign-in**, so it listens only on the machine it runs on, and whoever opens it
+runs it: the admin panel (Integrations, Models, Skills, People, Usage) is in the menu at the bottom
+left. To use bento from
 other machines, turn on [sign-in and https](docs/guide.md#sign-in-and-https). You then sign in as
 `admin@tenish.ai` with password `k0b0` unless you set your own, which you should on any network
 you share.
 
 ## Say hello
 
-Open `onigiri`, the sample agent, in kobo and use its **Chat** tab. Or from a terminal:
+Open an agent in kobo and use its **Chat** tab. From a terminal, with the name of an agent you made
+(or `onigiri`, the sample agent a box started with a model in its settings has):
 
 ```sh
 docker exec bento bento-cbl dispatch onigiri 'Who are you?'
@@ -79,7 +87,10 @@ The [user guide](docs/guide.md) covers the rest: [making an agent](docs/guide.md
 
 ## The model
 
-Everything that talks to a model (cabal's personas and kobo's agents) uses the one you set.
+A model in the settings is optional. Without one, kobo asks on its first page and your agents use
+what you give it there; more models are added in kobo under **Admin, Models**. With one, bento
+answers that page for you, and cabal's own helpers (the archivist and the librarian) use it too.
+Those two helpers have no model in a box started without this setting; your agents do not need them.
 
 | Model | Settings |
 |---|---|

@@ -6,6 +6,21 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Added
 
+- **bento starts with no settings.** `docker compose up -d` with no `.env` brings the box up, and kobo's
+  first page asks where your model is: an API key from Anthropic or OpenAI, or a model you run
+  yourself. It finds Ollama and LM Studio on the machine by itself (the box can now reach the
+  machine it runs on as `host.docker.internal`). A model in the settings still works and answers
+  that page for you; only then is the sample agent `onigiri` made.
+- **agentgateway is your agents' gateway to tools and models**, set up by kobo. Each agent has its own
+  key for models, with a monthly spend limit you set in kobo, and kobo's Usage page shows what each
+  one used. An MCP server you connect in kobo is reached through it, and an agent can use a tool only
+  after you grant it.
+- **Without sign-in, the person at the machine is kobo's admin.** The admin panel is there from the
+  first start: Integrations, Models, Skills, People, Usage.
+- **Each agent runs in a namespace of its own**, and destroying an agent in kobo removes everything
+  that ran it.
+- Agents' secrets (the pass that lets agents talk to each other, each agent's model key) go through
+  sero, and access goes through bab, as in a full install.
 - Docker Compose: `compose.yaml` and `.env.example`.
 - A [user guide](docs/guide.md): what the first start does and how long it takes,
   settings, sign-in, where data is kept, upgrades, backups and troubleshooting. How the image is built moved to [docs/building.md](docs/building.md).

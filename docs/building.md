@@ -5,15 +5,19 @@ How the image is made, for people changing bento. To run it, see the [README](..
 ## Build
 
 You need Docker (BuildKit) on an x86_64 or arm64 machine that allows `--privileged`, about 25 GB free,
-network access to GitHub, PyPI, Docker Hub, ghcr.io, quay.io and the Helm chart repos, and a model
-([settings](../README.md#the-model)) for the install that runs during the build. From the
-repo root:
+and network access to GitHub, PyPI, Docker Hub, ghcr.io, quay.io, cr.agentgateway.dev and the Helm chart
+repos. A model ([settings](../README.md#the-model)) is optional: with one, the install that runs during
+the build also checks cabal's helpers against it. From the repo root:
 
 ```sh
 tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i \
   -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_ID -e MODEL_BASE -e MODEL_API_KEY \
   docker:27-cli sh -c 'mkdir -p /w/kit && tar -x -C /w/kit && sh /w/kit/box/build.sh'
 ```
+
+On a Mac, put `COPYFILE_DISABLE=1` in front of `tar`: without it macOS adds a hidden `._` file beside
+every file that has extended attributes, and the room does not start on an image built with those in
+it.
 
 It makes `bento:dev` for the build machine's processor (amd64 or arm64), in about 13 minutes.
 The build boots the suite once, so it does not cross-build: build the arm64 image on an arm64
@@ -23,7 +27,8 @@ stays in the seed container, which is deleted; the image doesn't carry it.
 
 The versions are pinned in `env.sh`: k3s v1.36.3, cabal v0.7.1, liminal v0.12.0,
 techne v0.21.0, sero v0.1.5, bab v0.4.36, kobo v0.3.107, daedalus v0.15.0, gojira v1.10.3,
-OpenBao chart 0.28.4, External Secrets chart 2.6.0, helm v3.19.0.
+OpenBao chart 0.28.4, External Secrets chart 2.6.0, helm v3.19.0. agentgateway v1.8.1 is pinned in
+`overlays/agentgateway/agentgateway.yaml`.
 
 ## What the build does
 

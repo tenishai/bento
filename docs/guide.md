@@ -16,7 +16,7 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | Docker downloads and unpacks the image (1.6 GB) | | 49 s |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
-| · cabal (passes work between agents), liminal (the gateway to tools), sign-in if you set `ROOM_URL`, then kobo and the sample agent `onigiri` | `phase 30`, `40`, `65`, `70` | 2 min |
+| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, and the sample agent `onigiri` if the settings name a model | `phase 30`, `40`, `65`, `70` | 2 min |
 | · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
 | · bab, for permissions | `phase 60` | 1 min |
 | A last check that everything is running | `phase 90` | 1 s |
@@ -38,7 +38,7 @@ takes about 2 minutes to come back.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `MODEL_ID` | required | The model ([how to write it](../README.md#the-model)) |
+| `MODEL_ID` | none | The model ([how to write it](../README.md#the-model)). Without it, kobo asks on its first page |
 | `MODEL_BASE` | none | A self-hosted model server's address, ending in `/v1` |
 | `MODEL_API_KEY` | none | The key for a hosted model, or for a server that wants one |
 | `ROOM_URL` | none | The https address browsers use. Turns on sign-in and https |
@@ -48,7 +48,8 @@ takes about 2 minutes to come back.
 | `BENTO_LISTEN` | `127.0.0.1:8080:80` | Compose only: the published port, as `-p` takes it |
 | `BENTO_TAG` | `latest` | Compose only: the image tag |
 
-A new `MODEL_ID` applies to cabal's personas. An agent keeps the model it was made with.
+A new `MODEL_ID` applies to cabal's personas. An agent keeps the model it was made with, and kobo
+keeps the models it was given: change those in kobo under **Admin, Models**.
 
 ## Sign-in and https
 
@@ -70,7 +71,8 @@ docker run -d --name bento --privileged --restart unless-stopped -p 192.168.1.20
   -e MODEL_BASE=http://<host>:<port>/v1 -e MODEL_ID=<model name> ghcr.io/tenishai/bento:latest
 ```
 
-- Sign in as `admin@tenish.ai`, or your `ADMIN_EMAIL`. That account sees kobo's admin panel.
+- Sign in as `admin@tenish.ai`, or your `ADMIN_EMAIL`. That account is kobo's admin. (Without
+  sign-in, whoever opens kobo is.)
 - The address must work from inside the container too: a LAN address or a DNS name, not
   `localhost`.
 - The box makes its own certificate authority, so browsers warn until you trust it once. It is
