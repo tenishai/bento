@@ -65,6 +65,6 @@ else
   for i in $(seq 1 40); do s=$(kc $KOBO/api/agents/$A | jq -r .status); [ "$s" = ready ] || [ "$s" = failed ] && break; sleep 3; done
   kc $KOBO/api/agents/$A | jq -c '{status, steps: [.steps[] | "\(.name)=\(.status)"]}'
   # The box reports healthy when this Job ends: wait for the agent itself, not only kobo's record.
-  kubectl -n kobo rollout status deploy/agent-$A --timeout=300s
+  kubectl -n $A rollout status deploy/$A --timeout=300s
   touch /state/sample-agent
 fi

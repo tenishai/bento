@@ -7,4 +7,4 @@ skills_bucket: skills
 personas_bucket: personas
 runtime_image: docker.io/library/daedalus-runtime:bento
 cabal_url: http://cabal-core.cabal.svc.cluster.local:7400
-agent_endpoint_template: http://agent-{name}.kobo.svc.cluster.local
+agent_endpoint_template: http://{name}.{name}.svc.cluster.local

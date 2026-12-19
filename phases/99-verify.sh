@@ -26,7 +26,7 @@ ok "kobo: room wired (Create dialog)" "$([ "$r" = "true " ] && echo PASS || echo
 if [ -e /state/sample-agent ] && [ "$(kc -o /dev/null -w '%{http_code}' $KOBO/api/agents/$A)" = 404 ]; then ok "kobo: sample agent $A" "SKIP it was deleted"; else
 r=$(kc $KOBO/api/agents/$A | jq -r .status)
 ok "kobo: $A composed" "$([ "$r" = ready ] && echo PASS || echo FAIL) status=$r"
-d=$(kubectl -n kobo get deploy agent-$A -o jsonpath='{.metadata.labels.gojira\.dev/class}' 2>/dev/null)
+d=$(kubectl -n $A get deploy $A -o jsonpath='{.metadata.labels.gojira\.dev/class}' 2>/dev/null)
 ok "gojira-k8s: deployed by kobo's hook" "$([ "$d" = agent ] && echo PASS || echo FAIL) class=$d"
 r=$(timeout 700 cbl dispatch $A 'In one sentence, who are you?' 2>&1 | tr '\n' ' ')
 ok "cabal -> $A (JWT, federated)" "$(echo "$r" | grep -q '^\[completed\]' && echo PASS || echo FAIL) ${r:0:80}"
