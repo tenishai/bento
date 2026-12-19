@@ -33,6 +33,10 @@ CFG = {
     # from the node, at <rooms_hostpath>/agents/<name>/bundle. One node, so one path.
     "per_agent_namespace": os.environ.get("GK8S_NAMESPACE_PER_AGENT") == "1",
     "rooms_hostpath": os.environ.get("GK8S_ROOMS_HOSTPATH", ""),
+    # A tool gateway that knows an agent by its own service-account token: with an audience
+    # named here, every agent's pod gets such a token as a file the kubelet keeps fresh, at
+    # /var/run/secrets/tool-gateway/token (where kobo's bundle tells the runtime to read it).
+    "tool_gateway_audience": os.environ.get("GK8S_TOOL_GATEWAY_AUDIENCE", ""),
     "rooms_pvc": os.environ.get("GK8S_ROOMS_PVC", "kobo-data"),
     "rooms_root": os.environ.get("GK8S_ROOMS_ROOT", "/data"),         # kobo's mount of that PVC
     "runtime_image": os.environ.get("GK8S_RUNTIME_IMAGE", "docker.io/library/daedalus-runtime:bento"),
@@ -149,6 +153,12 @@ def build(name: str, bundle_subpath: str, out: Path, contract: dict | None = Non
                 "value": {"name": "bundle", "persistentVolumeClaim": {"claimName": CFG["rooms_pvc"], "readOnly": True}}},
                {"op": "add", "path": "/spec/template/spec/containers/0/volumeMounts/0/subPath", "value": bundle_subpath}]
     ops.append({"op": "add", "path": "/spec/template/spec/containers/0/imagePullPolicy", "value": "IfNotPresent"})
+    if CFG["tool_gateway_audience"]:
+        ops.append({"op": "add", "path": "/spec/template/spec/volumes/-",
+                    "value": {"name": "tool-gateway-token", "projected": {"sources": [{"serviceAccountToken": {
+                        "audience": CFG["tool_gateway_audience"], "expirationSeconds": 3600, "path": "token"}}]}}})
+        ops.append({"op": "add", "path": "/spec/template/spec/containers/0/volumeMounts/-",
+                    "value": {"name": "tool-gateway-token", "mountPath": "/var/run/secrets/tool-gateway", "readOnly": True}})
     okust["patches"] = [{"target": {"kind": "Deployment", "name": app}, "patch": yaml.safe_dump(ops)}]
     (ov / "kustomization.yaml").write_text(yaml.safe_dump(okust))
     return ov

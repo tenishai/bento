@@ -51,6 +51,8 @@ spec:
             - {name: GK8S_ROOMS_PVC, value: kobo-data}
             - {name: GK8S_ROOMS_ROOT, value: /data}
             - {name: GK8S_NAMESPACE_PER_AGENT, value: "1"}
+            # Each agent's own token for the tool gateway (agentgateway).
+            - {name: GK8S_TOOL_GATEWAY_AUDIENCE, value: agentgateway}
             # Where kobo's data is on the node (phase 75 fills it in).
             - {name: GK8S_ROOMS_HOSTPATH, value: "@ROOMS_HOSTPATH@"}
             - {name: GK8S_RUNTIME_IMAGE, value: "docker.io/library/daedalus-runtime:bento"}
