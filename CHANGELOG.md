@@ -28,6 +28,15 @@ What changes for someone running bento. Images are tagged with the commit they w
 - The image can be built on an arm64 machine (Apple silicon, arm64 servers) and is then for arm64.
   No arm64 image is published yet.
 
+### Upgrading
+
+- A box made by an older image keeps its agents. On the first start each one moves into a namespace of
+  its own and restarts once. Chat to them works again about a minute after the box turns healthy,
+  when kobo has told cabal where they now are.
+- Agents made before the upgrade keep calling the model the way they did. The model you set in the
+  settings is connected in kobo for you, and new agents use it through the gateway. kobo's Models
+  page also lists the old entry as not available; it can stay.
+
 ### Changed
 
 - bab 0.4.36, kobo 0.3.107 and gojira 1.10.3 (from 0.4.35, 0.3.105 and 1.9.0). kobo runs one
