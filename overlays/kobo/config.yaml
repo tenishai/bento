@@ -23,6 +23,12 @@ bab_url: http://bab.bab.svc.cluster.local:8080
 # The tool gateway: agentgateway, configured by the room through Secrets in its namespace.
 agentgateway_url: http://agentgateway.agentgateway.svc.cluster.local:3000/mcp
 agentgateway_namespace: agentgateway
+# The same gateway counts and limits model calls once the room is pointed at it. Left off
+# here: with it on, the room serves only models from a provider an admin connected on the
+# Integrations page, and the home model above (called straight with the key from .env) is
+# refused. Turn both lines on when the first-run step connects the provider.
+# models_gateway_url: http://agentgateway.agentgateway.svc.cluster.local:4000
+# agentgateway_admin_url: http://agentgateway.agentgateway.svc.cluster.local:15000
 # Secrets: the room writes an agent's secrets through sero, as itself.
 sero_url: http://sero.sero.svc.cluster.local:8000
 sero_audience: sero-kobo

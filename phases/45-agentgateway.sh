@@ -1,8 +1,10 @@
-# The tool gateway: agentgateway, standalone. One process and one file. kobo writes the file
+# The tool and model gateway: agentgateway, standalone. One process and one file. kobo writes the file
 # (as a Secret here) from the servers an admin connects and the access each agent is granted,
 # and the gateway re-reads it when it changes. An agent is known by its own service-account
 # token; a connected server is reached through bab, which adds the credential, so the gateway
 # holds none.
+# Models: the same file names the models, one key per agent and each key's monthly limit;
+# the request log and the counts are kept on the gateway's own volume.
 . /root/kit/env.sh; set -eu
 kubectl create ns agentgateway --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 # The keys this cluster signs service-account tokens with. Read again on every boot.

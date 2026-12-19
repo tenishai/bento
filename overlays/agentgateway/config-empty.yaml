@@ -1,4 +1,16 @@
-# Written by the room (kobo_api.agentgateway_admin). Changes made here are overwritten.
+# What the gateway starts on, until the room writes its own (kobo_api.agentgateway_admin):
+# nobody is offered a tool, and no key calls a model.
+config:
+  adminAddr: 0.0.0.0:15000
+  database:
+    url: /data/agentgateway.db
+llm:
+  port: 4000
+  policies:
+    apiKey:
+      mode: strict
+      keys: []
+  models: []
 mcp:
   port: 3000
   prefixMode: always

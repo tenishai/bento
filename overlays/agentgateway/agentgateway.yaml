@@ -10,25 +10,40 @@ spec:
   template:
     metadata: {labels: {app: agentgateway}}
     spec:
+      securityContext: {fsGroup: 65532}
       containers:
         - name: agentgateway
           image: cr.agentgateway.dev/agentgateway:v1.8.1
           imagePullPolicy: IfNotPresent
           args: ["-f", "/cfg/config.yaml"]
-          ports: [{name: mcp, containerPort: 3000}]
+          # mcp: tools. llm: models. admin: where the room reads what was metered (the room alone).
+          ports: [{name: mcp, containerPort: 3000}, {name: llm, containerPort: 4000}, {name: admin, containerPort: 15000}]
           readinessProbe: {httpGet: {path: /healthz/ready, port: 15021}}
           resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 256Mi}}
           volumeMounts:
             - {name: cfg, mountPath: /cfg, readOnly: true}
             - {name: jwks, mountPath: /jwks, readOnly: true}
+            - {name: data, mountPath: /data}
       volumes:
         - {name: cfg, secret: {secretName: agentgateway-config}}
         - {name: jwks, configMap: {name: agentgateway-jwks}}
+        # The request log and what each key has spent.
+        - {name: data, persistentVolumeClaim: {claimName: agentgateway-data}}
 ---
 apiVersion: v1
 kind: Service
 metadata: {name: agentgateway, namespace: agentgateway}
-spec: {selector: {app: agentgateway}, ports: [{name: mcp, port: 3000, targetPort: 3000}]}
+spec:
+  selector: {app: agentgateway}
+  ports:
+    - {name: mcp, port: 3000, targetPort: 3000}
+    - {name: llm, port: 4000, targetPort: 4000}
+    - {name: admin, port: 15000, targetPort: 15000}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: agentgateway-data, namespace: agentgateway}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}
 ---
 # Only agents and the room reach the gateway.
 apiVersion: networking.k8s.io/v1
@@ -38,7 +53,12 @@ spec:
   podSelector: {matchLabels: {app: agentgateway}}
   policyTypes: [Ingress]
   ingress:
+    # Agents and the room reach the tools and the models.
     - from:
         - namespaceSelector: {matchExpressions: [{key: gojira.dev/agent, operator: Exists}]}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kobo}}
-      ports: [{protocol: TCP, port: 3000}]
+      ports: [{protocol: TCP, port: 3000}, {protocol: TCP, port: 4000}]
+    # The admin address has no sign-in of its own: the room alone may reach it.
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kobo}}
+      ports: [{protocol: TCP, port: 15000}]
