@@ -18,7 +18,9 @@ What changes for someone running bento. Images are tagged with the commit they w
 - **Without sign-in, the person at the machine is kobo's admin.** The admin panel is there from the
   first start: Integrations, Models, Skills, People, Usage.
 - **Each agent runs in a namespace of its own**, and destroying an agent in kobo removes everything
-  that ran it.
+  that ran it. An agent can't be named after a namespace the box already has (`sero`, `bab`, `kobo`,
+  `demo` and the like): its deploy is refused. Only kobo can reach gojira-k8s at all: deploy,
+  destroy and its health check.
 - Agents' secrets (the pass that lets agents talk to each other, each agent's model key) go through
   sero, and access goes through bab, as in a full install.
 - The image grows by about 40 MB for agentgateway.
@@ -36,9 +38,10 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Upgrading
 
-- A box made by an older image keeps its agents. On the first start each one moves into a namespace of
-  its own and restarts once. Chat to them works again about a minute after the box turns healthy,
-  when kobo has told cabal where they now are.
+- A box made by an older image keeps its agents and their memories. On the first start each one moves
+  into a namespace of its own, taking its memory volume with it, and restarts once. Chat to them
+  works again about a minute after the box turns healthy, when kobo has told cabal where they now
+  are.
 - Agents made before the upgrade keep calling the model the way they did. The model you set in the
   settings is connected in kobo for you, and new agents use it through the gateway. kobo's Models
   page also lists the old entry as not available; it can stay.
