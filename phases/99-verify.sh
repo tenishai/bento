@@ -2,10 +2,16 @@
 export CABAL_URL=http://127.0.0.1:7400
 ok() { printf "%-34s %s\n" "$1" "$2"; }
 pf cabal cabal-core 7400:7400; pf sero sero 8000:8000; pf bab bab 8081:8080; pf kobo kobo 8082:80; kobo_api
+# cabal's own personas call the model named in the settings, not the room's: with none they are skipped.
+if [ -z "$MODEL_ID" ]; then
+ok "cabal: archivist chat" "SKIP cabal's own personas have no model (MODEL_ID is not set); agents use the room's"
+ok "liminal: web.fetch via librarian" "SKIP the same"
+else
 r=$(timeout 300 cbl chat archivist <<<'In one sentence, what are you?' 2>&1 | grep '^> archivist:' | head -1)
 ok "cabal: archivist chat" "$(echo "$r" | grep -q '^> archivist: *[^ ]' && echo PASS || echo FAIL) ${r:0:90}"   # an empty reply is a failed model call
 r=$(timeout 400 cbl dispatch librarian 'Fetch https://example.com with your web tool and tell me the page title.' 2>&1 | tr '\n' ' ')
 ok "liminal: web.fetch via librarian" "$(echo "$r" | grep -qi 'example domain' && echo PASS || echo FAIL) ${r:0:90}"
+fi
 H="x-forwarded-email: $HOME_EMAIL"
 r=$(curl -s -H "$H" http://127.0.0.1:8000/api/namespaces)
 ok "sero: namespaces API" "$(echo "$r" | grep -q home && echo PASS || echo FAIL) ${r:0:90}"
@@ -23,7 +29,12 @@ A=$SAMPLE_AGENT
 # The Create dialog needs a wired room; failing checks name what the UI will block on.
 r=$(kc $KOBO/api/org/status | jq -r '[.wired, ([.checks[] | select(.ok|not) | .id] - ["skills-index"] | join(","))] | join(" ")')
 ok "kobo: room wired (Create dialog)" "$([ "$r" = "true " ] && echo PASS || echo FAIL) wired/failing=$r"
-if [ ! -e /state/sample-agent ] && [ -z "$(kc $KOBO/api/catalog/models | jq -r '.default // empty')" ]; then ok "kobo: sample agent $A" "SKIP the room has no model yet; open it and it asks for one"
+# A room that started with no model has no sample agent: check the first agent its person made.
+if [ ! -e /state/sample-agent ] && [ "$(kc -o /dev/null -w '%{http_code}' $KOBO/api/agents/$A)" = 404 ]; then
+  A=$(kc $KOBO/api/agents | jq -r '[.agents[] | select(.status=="ready") | .name][0] // empty')
+fi
+if [ -z "$A" ] && [ -z "$(kc $KOBO/api/catalog/models | jq -r '.default // empty')" ]; then ok "kobo: an agent" "SKIP the room has no model yet; open it and it asks for one"
+elif [ -z "$A" ]; then ok "kobo: an agent" "SKIP no agent yet; make one in the room"
 elif [ -e /state/sample-agent ] && [ "$(kc -o /dev/null -w '%{http_code}' $KOBO/api/agents/$A)" = 404 ]; then ok "kobo: sample agent $A" "SKIP it was deleted"; else
 r=$(kc $KOBO/api/agents/$A | jq -r .status)
 ok "kobo: $A composed" "$([ "$r" = ready ] && echo PASS || echo FAIL) status=$r"

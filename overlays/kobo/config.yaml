@@ -1,5 +1,7 @@
 # a home room. No IAP, no GCS, no gojira; agents are composed into folders.
 allow_unauthenticated: true
+# With no sign-in the room belongs to one person: the name its secrets and agents are put under.
+home_person: HOME_EMAIL
 org_repo: local/kobo-config   # served by the gh stand-in from org.yaml (configMap kobo-org)
 iap_audience: ""
 ui_dist: /srv/ui

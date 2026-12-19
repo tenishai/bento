@@ -3,6 +3,7 @@ clone kobo $KOBO_TAG
 O=/root/kobo/k8s/overlays/home; rm -rf $O; cp -r $KIT/overlays/kobo $O
 sed -i "s/KOBO_TAG/$KOBO_TAG/" $O/kustomization.yaml
 sed -i "s/DAEDALUS_TAG/$DAEDALUS_TAG/" $O/config.yaml $O/org.yaml
+sed -i "s/HOME_EMAIL/$HOME_EMAIL/" $O/config.yaml
 if [ -n "${ROOM_URL:-}" ]; then
   # Sign-in (phase 65): Dex's one account is the room's operator and sees the admin panel.
   ROOM_URL=${ROOM_URL%/}
