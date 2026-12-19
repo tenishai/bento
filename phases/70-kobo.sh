@@ -5,13 +5,12 @@ sed -i "s/KOBO_TAG/$KOBO_TAG/" $O/kustomization.yaml
 sed -i "s/DAEDALUS_TAG/$DAEDALUS_TAG/" $O/config.yaml $O/org.yaml
 sed -i "s/HOME_EMAIL/$HOME_EMAIL/" $O/config.yaml
 if [ -n "${ROOM_URL:-}" ]; then
-  # Sign-in (phase 65): Dex's one account is the room's operator and sees the admin panel.
+  # Sign-in (phase 65): Dex's one account is the room's operator, and the admin panel is theirs.
   ROOM_URL=${ROOM_URL%/}
   sed -i '/^allow_unauthenticated:/d' $O/config.yaml
   cat >> $O/config.yaml <<Y
 sign_in: {issuer: "$ROOM_URL/dex", client_id: kobo, room_url: "$ROOM_URL", provider: tenish}
 operators: ["$ADMIN_EMAIL"]
-admin_panel: true
 Y
   cat $O/patch-sign-in.yaml >> $O/kustomization.yaml
 fi

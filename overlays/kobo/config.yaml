@@ -1,7 +1,10 @@
 # a home room. No IAP, no GCS, no gojira; agents are composed into folders.
 allow_unauthenticated: true
 # With no sign-in the room belongs to one person: the name its secrets and agents are put under.
+# That person runs the room, so the admin pages (Integrations, Models, People, Usage) are theirs.
+# With sign-in (phase 70) the pages belong to the sign-in account instead.
 home_person: HOME_EMAIL
+admin_panel: true
 org_repo: local/kobo-config   # served by the gh stand-in from org.yaml (configMap kobo-org)
 iap_audience: ""
 ui_dist: /srv/ui
