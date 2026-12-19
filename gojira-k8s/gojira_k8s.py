@@ -230,6 +230,22 @@ def deploy(name: str, path: str) -> dict:
     return {"name": name, "applied": r.stdout.strip().splitlines()}
 
 
+def remove(name: str) -> dict:
+    """kobo's destroy hook: take down what ran agent `name` and answer once it is gone,
+    so a create under the same name starts clean (no old memory, no old Secrets)."""
+    ns = ns_of(name)
+    if ns == name and ns != CFG["namespace"]:
+        r = subprocess.run(["kubectl", "delete", "namespace", "-l", f"{AGENT_LABEL}={name}", "--wait=true",
+                            "--timeout=150s"], capture_output=True, text=True)
+    else:
+        r = subprocess.run(["kubectl", "-n", ns, "delete", KINDS, "-l", f"{AGENT_LABEL}={name}", "--wait=true",
+                            "--timeout=150s"], capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip())
+    log.info("removed agent %s on request: %s", name, r.stdout.strip().replace("\n", "; ") or "nothing there")
+    return {"name": name, "removed": r.stdout.strip().splitlines()}
+
+
 def reconcile() -> list[str]:
     """kobo's folder mode sends no hook on destroy: it removes the folder.
     Remove every agent this target deployed whose folder is gone, memory included."""
@@ -279,10 +295,12 @@ class Hook(BaseHTTPRequestHandler):
         self._send(200, {"ok": True}) if self.path == "/healthz" else self._send(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path != "/reload":
+        if self.path not in ("/reload", "/remove"):
             return self._send(404, {"error": "not found"})
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            if self.path == "/remove":
+                return self._send(200, remove(body["name"]))
             self._send(200, deploy(body["name"], body["path"]))
         except (KeyError, ValueError) as exc:
             self._send(400, {"error": str(exc)})

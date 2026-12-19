@@ -15,6 +15,7 @@ runtime_image: docker.io/library/daedalus-runtime:bento
 models:
   - {id: "MODEL_ID", label: Home model}   # a litellm route (env.sh)
 directory_reload_url: http://gojira-k8s.kobo.svc.cluster.local:8080/reload
+directory_remove_url: http://gojira-k8s.kobo.svc.cluster.local:8080/remove
 # The deploy-platform check pings <gojira_url>/healthz. The default is 127.0.0.1:8080, kobo's own
 # port, which passed only while the room had no sign-in; gojira-k8s answers it.
 gojira_url: http://gojira-k8s.kobo.svc.cluster.local:8080
