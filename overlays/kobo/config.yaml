@@ -54,3 +54,7 @@ gojira_url: http://gojira-k8s.kobo.svc.cluster.local:8080
 # The Service names are the ones gojira-k8s creates (port 80 -> the agent's 8080).
 cabal_url: http://cabal-core.cabal.svc.cluster.local:7400
 agent_endpoint_template: http://{name}.{name}.svc.cluster.local
+# Where agents answered before each had a namespace of its own. kobo moves the listings it
+# filed there once each agent answers at its new address, so a box made by an older image
+# keeps talking to its agents.
+agent_endpoint_templates_before: ["http://agent-{name}.kobo.svc.cluster.local"]
