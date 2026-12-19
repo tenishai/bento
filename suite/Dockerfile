@@ -8,7 +8,7 @@ FROM python:3.12-slim AS base
 ARG KUBECTL_VERSION=v1.36.0
 # BuildKit sets TARGETARCH to the machine's (or --platform's) processor; a plain build asks dpkg.
 ARG TARGETARCH
-ARG CABAL=0.7.1 LIMINAL=0.12.0 TECHNE=0.21.0 DAEDALUS=0.15.0 GOJIRA=1.10.3
+ARG CABAL=0.7.1 LIMINAL=0.12.0 TECHNE=0.21.0 DAEDALUS=0.16.0 GOJIRA=1.10.3
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends curl ca-certificates tini jq procps \
