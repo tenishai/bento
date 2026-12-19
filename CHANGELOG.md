@@ -21,7 +21,7 @@ What changes for someone running bento. Images are tagged with the commit they w
   that ran it.
 - Agents' secrets (the pass that lets agents talk to each other, each agent's model key) go through
   sero, and access goes through bab, as in a full install.
-- The image grows by about 60 MB for agentgateway.
+- The image grows by about 40 MB for agentgateway.
 - Docker Compose: `compose.yaml` and `.env.example`.
 - A [user guide](docs/guide.md): what the first start does and how long it takes,
   settings, sign-in, where data is kept, upgrades, backups and troubleshooting. How the image is built moved to [docs/building.md](docs/building.md).
