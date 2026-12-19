@@ -45,7 +45,7 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Changed
 
-- bab 0.4.37, kobo 0.3.108 and daedalus 0.16.1 (from 0.4.36, 0.3.107 and 0.15.0): the versions that
+- bab 0.4.37, kobo 0.3.110 and daedalus 0.16.1 (from 0.4.36, 0.3.107 and 0.15.0): the versions that
   carry everything under Added above. kobo runs its database migrations when it starts after an
   upgrade.
 - bab 0.4.36, kobo 0.3.107 and gojira 1.10.3 (from 0.4.35, 0.3.105 and 1.9.0). kobo runs one
