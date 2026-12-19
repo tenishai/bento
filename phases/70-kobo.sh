@@ -125,10 +125,25 @@ else
     case "${cur% *}" in
       helpful-generalist|concierge)
         rp=200; [ "${cur% *}" = concierge ] || rp=$(put persona '{"persona":"concierge"}')
+        # With guardrails on, an agent's rules live in its guardrails.md, and the persona PUT keeps
+        # only the persona's text. So the rules onigiri was born with as helpful-generalist are
+        # swapped for the Concierge's here; rules anyone added stay, in their order.
+        rg="not sent"
+        if [ "$rp" = 200 ]; then
+          g=$(kc $KOBO/api/agents/$A/guardrails)
+          if [ "$(echo "$g" | jq '[.rules[]? | select(.source.kind == "persona" and .source.ref == "helpful-generalist")] | length')" = 0 ]; then rg=200
+          else
+            body=$(jq -n --argjson g "$g" --slurpfile p $KIT/overlays/kobo/concierge-persona.json '{base_sha: $g.sha, rules:
+              ([$g.rules[] | select((.source.kind == "persona" and .source.ref == "helpful-generalist") | not)
+                | {text: .line, id, source_kind: .source.kind, source_ref: .source.ref}]
+               + [$p[0].rules[] | {text: ., source_kind: "persona", source_ref: "concierge"}])}')
+            rg=$(put guardrails "$body")
+          fi
+        fi
         # kobo commits and redeploys on every mode PUT, changed or not: send it only when needed.
-        rm="not sent"; [ "$rp" != 200 ] || { rm=200; [ "${cur#* }" = roster-only ] || rm=$(put colleague-mode '{"mode":"roster-only"}'); }
-        echo "onigiri as concierge: persona HTTP $rp, colleague mode HTTP $rm"
-        if [ "$rp$rm" = 200200 ]; then
+        rm="not sent"; [ "$rg" != 200 ] || { rm=200; [ "${cur#* }" = roster-only ] || rm=$(put colleague-mode '{"mode":"roster-only"}'); }
+        echo "onigiri as concierge: persona HTTP $rp, rules HTTP $rg, colleague mode HTTP $rm"
+        if [ "$rp$rg$rm" = 200200200 ]; then
           touch /state/concierge
           # gojira-k8s's /reload restarts onigiri before kobo answers a PUT: the box is healthy only
           # once that new pod is up, not the one waited for above.
