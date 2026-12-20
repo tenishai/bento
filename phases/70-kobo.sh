@@ -115,6 +115,9 @@ else
   for i in $(seq 1 40); do s=$(kc $KOBO/api/agents/$A | jq -r .status); [ "$s" = ready ] || [ "$s" = failed ] && break; sleep 3; done
   kc $KOBO/api/agents/$A | jq -c '{status, steps: [.steps[] | "\(.name)=\(.status)"]}'
   # The box reports healthy when this Job ends: wait for the agent itself, not only kobo's record.
+  # On an upgrade gojira-k8s is still moving the agent into its own namespace, memory first, and
+  # its Deployment is not there yet: rollout status would fail at once on one that does not exist.
+  for i in $(seq 1 100); do kubectl -n $A get deploy $A >/dev/null 2>&1 && break; sleep 3; done
   kubectl -n $A rollout status deploy/$A --timeout=300s
   touch /state/sample-agent
   # Once per box: an onigiri from before the concierge changes persona, then onigiri reads the roster
