@@ -93,9 +93,20 @@ case $r in 201|409) ;; *) echo "kobo refused the Concierge persona (HTTP $r)"; e
 # one deleted. A box whose model was given on the room's first page gets none: a later start
 # would otherwise add an agent nobody asked for.
 A=$SAMPLE_AGENT
-if [ -n "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ] && [ ! -e /state/sample-agent ] && ! kc -f $KOBO/api/agents/$A >/dev/null; then
+make_agent() {
+  # kobo hands the agent its Secret through External Secrets, which installs beside this phase
+  # (phase 55). kobo's wiring step fails if External Secrets' webhook can't yet check a
+  # ClusterSecretStore, so wait until it checks one: a server dry run, which creates nothing.
+  for i in $(seq 1 100); do
+    printf '%s\n' 'apiVersion: external-secrets.io/v1' 'kind: ClusterSecretStore' \
+      'metadata: {name: bento-webhook-probe}' 'spec: {provider: {fake: {data: []}}}' \
+      | kubectl apply --dry-run=server -f - >/dev/null 2>&1 && break; sleep 3
+  done
   kc -X POST $KOBO/api/agents -H 'Content-Type: application/json' \
     -d "{\"name\":\"$A\",\"persona\":\"concierge\",\"model\":\"$ROOM_MODEL\"}"; echo
+}
+if [ -n "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ] && [ ! -e /state/sample-agent ] && ! kc -f $KOBO/api/agents/$A >/dev/null; then
+  make_agent
 fi
 # Gone, or a delete that was cut short: kobo drops the agent's folder first and its row last.
 GONE=
@@ -114,6 +125,22 @@ elif ! kc -f $KOBO/api/agents/$A >/dev/null; then
 else
   for i in $(seq 1 40); do s=$(kc $KOBO/api/agents/$A | jq -r .status); [ "$s" = ready ] || [ "$s" = failed ] && break; sleep 3; done
   kc $KOBO/api/agents/$A | jq -c '{status, steps: [.steps[] | "\(.name)=\(.status)"]}'
+  # A sample agent kobo could not finish, and that never ran, would leave every later start
+  # waiting on a Deployment that cannot come up: make it again. One that has run is left alone.
+  # Only bento's own: the settings named the model (SETUP_PLACE), as when bento made it above.
+  if [ "$s" = failed ] && [ ! -e /state/sample-agent ] && [ -n "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ] \
+     && [ "$(kubectl -n $A get deploy $A -o jsonpath='{.status.availableReplicas}' 2>/dev/null)" = "" ]; then
+    echo "kobo could not finish the sample agent $A ($(kc $KOBO/api/agents/$A | jq -r '[.steps[] | select(.status == "failed") | .name] | join(", ")')); making it again"
+    kc -o /dev/null -X DELETE $KOBO/api/agents/$A
+    for i in $(seq 1 60); do c=$(kc -o /dev/null -w '%{http_code}' $KOBO/api/agents/$A); [ "$c" = 404 ] && break; sleep 3; done
+    if [ "$c" != 404 ]; then
+      echo "kobo did not finish deleting $A (status $(kc $KOBO/api/agents/$A | jq -r .status)); press Destroy in kobo, then restart the box"
+      exit 1
+    fi
+    make_agent
+    for i in $(seq 1 40); do s=$(kc $KOBO/api/agents/$A | jq -r .status); [ "$s" = ready ] || [ "$s" = failed ] && break; sleep 3; done
+    kc $KOBO/api/agents/$A | jq -c '{status, steps: [.steps[] | "\(.name)=\(.status)"]}'
+  fi
   # The box reports healthy when this Job ends: wait for the agent itself, not only kobo's record.
   # On an upgrade gojira-k8s is still moving the agent into its own namespace, memory first, and
   # its Deployment is not there yet: rollout status would fail at once on one that does not exist.

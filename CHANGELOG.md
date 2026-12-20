@@ -69,6 +69,10 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Fixed
 
+- A first start with a model in the settings could fail for good: `onigiri` was made while
+  External Secrets was still installing, kobo couldn't hand it its Secret, and every later start
+  waited on an agent that could never come up. bento now waits for External Secrets before making
+  `onigiri`, and makes again an `onigiri` that kobo couldn't finish and that never ran.
 - After an upgrade, the box reported healthy while services that had just been restarted, kobo
   among them, were still coming up. It now waits for them.
 - Removing `ROOM_URL` from a box that had sign-in left it starting forever. It now turns sign-in
