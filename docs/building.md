@@ -9,7 +9,7 @@ and network access to GitHub, PyPI, Docker Hub, ghcr.io, quay.io, cr.agentgatewa
 repos. A model ([settings](../README.md#the-model)) is optional. Without one, the install that runs
 during the build talks to a stand-in (`box/stub-model.py`) that lists one model and answers every chat
 with the same line, so the install still makes and starts `onigiri`; the build log ends that step with
-what the install asked it for. The image comes out the same either way. From the repo root:
+what the install asked it for, and the build fails if `onigiri` is not running at the end of it. The image comes out the same either way. From the repo root:
 
 ```sh
 tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i \

@@ -30,7 +30,11 @@ class Stub(BaseHTTPRequestHandler):
             self.send_json(404, {"error": {"message": f"the stub has no {self.path}"}})
 
     def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        try:
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        except ValueError:
+            self.send_json(400, {"error": {"message": "the body is not JSON"}})
+            return
         if not self.path.rstrip("/").endswith("/chat/completions"):
             self.send_json(404, {"error": {"message": f"the stub has no {self.path}"}})
             return

@@ -26,9 +26,12 @@ docker rm -f -v $SEED >/dev/null 2>&1 || true
 # the image is made from a fresh container of the seed image, so it carries no model setting.
 STUB=bento-stub-model
 docker rm -f $STUB >/dev/null 2>&1 || true
+trap 'docker rm -f $STUB >/dev/null 2>&1 || true' EXIT
 if [ -z "$MODEL_ID" ]; then
   docker run -d --name $STUB --entrypoint python3 bento-base:dev -c "$(cat $K/box/stub-model.py)" >/dev/null
-  MODEL_BASE=http://$(docker inspect -f '{{.NetworkSettings.IPAddress}}' $STUB):8000/v1 MODEL_ID=openai/bento-stub
+  IP=$(docker inspect -f '{{with index .NetworkSettings.Networks "bridge"}}{{.IPAddress}}{{end}}' $STUB)
+  [ -n "$IP" ] || { echo "the stand-in model has no address on Docker's default bridge"; exit 1; }
+  MODEL_BASE=http://$IP:8000/v1 MODEL_ID=openai/bento-stub
   echo "no model given: the seed uses the stand-in at $MODEL_BASE"
 fi
 docker run -d --name $SEED --privileged --tmpfs /run --tmpfs /var/run -e MODEL_BASE -e MODEL_ID -e MODEL_API_KEY bento:seed >/dev/null
@@ -44,6 +47,11 @@ until docker exec $SEED kubectl -n bento get job bootstrap-$B -o jsonpath='{.sta
 if docker inspect $STUB >/dev/null 2>&1; then docker logs $STUB 2>&1 | sort | uniq -c | sort -rn | head -20; docker rm -f $STUB >/dev/null; fi
 docker exec $SEED kubectl -n bento get job bootstrap-$B -o jsonpath='{.status.conditions[*].type}' | grep -q Complete \
   || { docker exec $SEED kubectl -n bento logs job/bootstrap-$B --tail=40; echo "seed bootstrap failed"; exit 1; }
+# Phase 70 passes without onigiri when kobo won't take the model, which a running box needs and a
+# build doesn't: a seed boot given a model, the stand-in or a real one, must end with onigiri up.
+if [ -n "$MODEL_ID" ] && [ -z "$(docker exec $SEED kubectl -n onigiri get deploy onigiri -o jsonpath='{.status.availableReplicas}' 2>/dev/null)" ]; then
+  docker exec $SEED kubectl -n bento logs job/bootstrap-$B --tail=40; echo "the seed boot finished without onigiri running"; exit 1
+fi
 echo "== 4. freeze every image the seed holds"
 # k3s's own images go in a small tarball that sorts first: k3s starts its system pods while
 # the big import is still running, and without this they pull from the network.
