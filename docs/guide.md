@@ -239,8 +239,9 @@ newest file in `config/logs/`.
   the network, and that the key is right:
   `docker exec bento sh -c 'kubectl -n cabal logs deploy/cabal-core | grep -iE "auth|401|key"'`.
 - **kobo shows `onigiri` as failed.** Open it to see which step failed, and fix the cause. If the box
-  never turned healthy, destroy `onigiri` there and restart the box, which makes it again. If the box
-  is healthy, it won't be remade: destroy it and make an agent of your own.
+  never turned healthy, the next start deletes `onigiri` and makes it again by itself; if that fails
+  too, destroy `onigiri` in kobo and restart the box. If the box is healthy, it won't be remade:
+  destroy it and make an agent of your own.
 - **The browser warns about the certificate.** [Trust the box's CA](#sign-in-and-https).
 
 Found a bug? [Open an issue](https://github.com/tenishai/bento/issues) with the `bento-check` table.
