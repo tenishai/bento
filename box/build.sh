@@ -50,7 +50,7 @@ docker exec $SEED kubectl -n bento get job bootstrap-$B -o jsonpath='{.status.co
 # Phase 70 passes without onigiri when kobo won't take the model, which a running box needs and a
 # build doesn't: a seed boot given a model, the stand-in or a real one, must end with onigiri up.
 if [ -n "$MODEL_ID" ] && [ -z "$(docker exec $SEED kubectl -n onigiri get deploy onigiri -o jsonpath='{.status.availableReplicas}' 2>/dev/null)" ]; then
-  docker exec $SEED kubectl -n bento logs job/bootstrap-$B --tail=40; echo "the seed boot finished without onigiri running"; exit 1
+  docker exec $SEED kubectl -n bento logs job/bootstrap-$B --tail=40; echo "the seed boot finished without onigiri running. Ignore any \"next start tries again\" above: for a build, fix MODEL_ID, MODEL_BASE or MODEL_API_KEY, or build with no MODEL_ID to use the stand-in"; exit 1
 fi
 echo "== 4. freeze every image the seed holds"
 # k3s's own images go in a small tarball that sorts first: k3s starts its system pods while

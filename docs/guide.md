@@ -96,7 +96,7 @@ cluster, so some of what it describes isn't set up in bento.
 cabal also has personas of its own, which you reach from a terminal:
 `docker exec -it bento bento-cbl chat archivist`.
 
-A box that started with a model in its settings has `onigiri`, the room's concierge. Ask it which
+A box that started with a model kobo takes has `onigiri`, the room's concierge. Ask it which
 agent can help with something, or what is in the room, and it points you to the right one. It reads
 the room's roster but doesn't call other agents for you (kobo's roster-only colleague mode), because
 that call would run as onigiri rather than as you. An `onigiri` from before the concierge is switched
