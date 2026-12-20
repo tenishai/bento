@@ -104,7 +104,7 @@ To put an agent in your Slack workspace, see [Slack](docs/guide.md#slack) in the
 ## Say hello
 
 Open an agent in kobo and use its **Chat** tab. From a terminal, with the name of an agent you made
-(or `onigiri`, the concierge a box started with a model in its settings has):
+(or `onigiri`, the concierge a box gets when kobo takes the model in its settings):
 
 ```sh
 docker exec bento bento-cbl dispatch onigiri 'Who are you?'

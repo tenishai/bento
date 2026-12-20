@@ -11,7 +11,8 @@ during the build talks to a stand-in (`box/stub-model.py`) that lists one model 
 with the same line, so the install still makes and starts `onigiri`; the build log ends that step with
 what the install asked it for. With or without a model, the build fails if `onigiri` is not running at the end
 of that step, so a real model that kobo won't take fails the build too: the log tail shows kobo's answer.
-Fix the model settings, or build with no `MODEL_ID` to use the stand-in. The image comes out the same either way. From the repo root:
+If kobo refused your model, fix the model settings, or build with no `MODEL_ID` to use the stand-in;
+if the stand-in was used, the cause is in bento, kobo or `box/stub-model.py`. The image comes out the same either way. From the repo root:
 
 ```sh
 tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i \
