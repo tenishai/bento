@@ -16,7 +16,7 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | Docker downloads and unpacks the image (1.6 GB) | | 49 s |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
-| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, and the sample agent `onigiri` if the settings name a model | `phase 30`, `40`, `65`, `70` | 2 min |
+| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, and the concierge `onigiri` if the settings name a model | `phase 30`, `40`, `65`, `70` | 2 min |
 | · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
 | · bab, for permissions | `phase 60` | 1 min |
 | A last check that everything is running | `phase 90` | 1 s |
@@ -96,8 +96,11 @@ cluster, so some of what it describes isn't set up in bento.
 cabal also has personas of its own, which you reach from a terminal:
 `docker exec -it bento bento-cbl chat archivist`.
 
-A box that started with a model in its settings has a sample agent, `onigiri`. Delete it whenever
-you like. It stays deleted.
+A box that started with a model in its settings has `onigiri`, the room's concierge. Ask it which
+agent can help with something, or what is in the room, and it points you to the right one. It reads
+the room's roster but doesn't call other agents for you (kobo's roster-only colleague mode), because
+that call would run as onigiri rather than as you. An `onigiri` from before the concierge is switched
+to it once, at the next start. Delete it whenever you like. It stays deleted.
 
 ## Slack
 

@@ -6,6 +6,12 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Added
 
+- **`onigiri` is the room's concierge.** It wears a new Concierge persona, in every room's catalog,
+  and kobo's roster-only colleague mode: it knows which agents are in the room and points people to
+  them, and it doesn't call them on anyone's behalf. An `onigiri` from before is switched once, at
+  the next start, its rules included (kobo 0.3.108 can edit a folder agent's persona, guardrails and
+  colleague mode). An `onigiri` wearing a persona bento didn't give it is left as it is, and so are
+  later changes made in kobo.
 - **bento starts with no settings.** `docker compose up -d` with no `.env` brings the box up, and kobo's
   first page asks where your model is: an API key from Anthropic or OpenAI, or a model you run
   yourself. It finds Ollama and LM Studio on the machine by itself (the box can now reach the

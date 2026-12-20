@@ -47,6 +47,13 @@ elif [ -z "$A" ]; then ok "kobo: an agent" "SKIP no agent yet; make one in the r
 elif [ -e /state/sample-agent ] && [ "$(kc -o /dev/null -w '%{http_code}' $KOBO/api/agents/$A)" = 404 ]; then ok "kobo: sample agent $A" "SKIP it was deleted"; else
 r=$(kc $KOBO/api/agents/$A | jq -r .status)
 ok "kobo: $A composed" "$([ "$r" = ready ] && echo PASS || echo FAIL) status=$r"
+if [ "$A" = "$SAMPLE_AGENT" ]; then
+  r=$(kc $KOBO/api/agents/$A | jq -r '"\(.persona) \(.colleague_mode)"')
+  # Once phase 70 has made it the concierge (the marker), a different persona or mode was chosen in kobo.
+  if [ "$r" = "concierge roster-only" ]; then ok "kobo: $A is the concierge" "PASS persona/mode=$r"
+  elif [ -e /state/concierge ]; then ok "kobo: $A is the concierge" "SKIP changed in kobo: persona/mode=$r"
+  else ok "kobo: $A is the concierge" "FAIL the switch has not finished (phase 70 retries at the next start): persona/mode=$r"; fi
+fi
 d=$(kubectl -n $A get deploy $A -o jsonpath='{.metadata.labels.gojira\.dev/class}' 2>/dev/null)
 ok "gojira-k8s: deployed by kobo's hook" "$([ "$d" = agent ] && echo PASS || echo FAIL) class=$d"
 r=$(timeout 700 cbl dispatch $A 'In one sentence, who are you?' 2>&1 | tr '\n' ' ')

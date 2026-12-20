@@ -85,13 +85,17 @@ fi
 if [ -z "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ]; then
   echo "kobo did not take the model in the settings ($SETUP_MODEL at $SETUP_ADDRESS): see its answer above. bento-check fails until it does; the next start tries again"
 elif [ -z "$ROOM_MODEL" ]; then echo "kobo has no model yet: open the room and it asks where yours is"; fi
-# The sample agent, for a box with a model in its settings: after that the marker keeps a deleted
+# The room's concierge persona, in every room's catalog: onigiri wears it, and anyone may give it to an agent.
+r=$(kc -o /dev/null -w '%{http_code}' -X POST $KOBO/api/personas -H 'Content-Type: application/json' \
+  -d @$KIT/overlays/kobo/concierge-persona.json)
+case $r in 201|409) ;; *) echo "kobo refused the Concierge persona (HTTP $r)"; exit 1 ;; esac
+# onigiri, the room's concierge, for a box with a model in its settings: after that the marker keeps a deleted
 # one deleted. A box whose model was given on the room's first page gets none: a later start
 # would otherwise add an agent nobody asked for.
 A=$SAMPLE_AGENT
 if [ -n "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ] && [ ! -e /state/sample-agent ] && ! kc -f $KOBO/api/agents/$A >/dev/null; then
   kc -X POST $KOBO/api/agents -H 'Content-Type: application/json' \
-    -d "{\"name\":\"$A\",\"persona\":\"helpful-generalist\",\"model\":\"$ROOM_MODEL\"}"; echo
+    -d "{\"name\":\"$A\",\"persona\":\"concierge\",\"model\":\"$ROOM_MODEL\"}"; echo
 fi
 # Gone, or a delete that was cut short: kobo drops the agent's folder first and its row last.
 GONE=
@@ -116,4 +120,44 @@ else
   for i in $(seq 1 100); do kubectl -n $A get deploy $A >/dev/null 2>&1 && break; sleep 3; done
   kubectl -n $A rollout status deploy/$A --timeout=300s
   touch /state/sample-agent
+  # Once per box: an onigiri from before the concierge changes persona, then onigiri reads the roster
+  # without calling other agents (roster-only). The marker leaves later changes made in kobo alone.
+  if [ ! -e /state/concierge ] && [ "$(kc $KOBO/api/agents/$A | jq -r .status)" = ready ]; then
+    put() { kc -o /dev/null -w '%{http_code}' -X PUT "$KOBO/api/agents/$A/$1" -H 'Content-Type: application/json' -d "$2"; }
+    cur=$(kc $KOBO/api/agents/$A | jq -r '"\(.persona) \(.colleague_mode)"')
+    case "${cur% *}" in
+      helpful-generalist|concierge)
+        rp=200; [ "${cur% *}" = concierge ] || rp=$(put persona '{"persona":"concierge"}')
+        # With guardrails on, an agent's rules live in its guardrails.md, and the persona PUT keeps
+        # only the persona's text. So the rules onigiri was born with as helpful-generalist are
+        # swapped for the Concierge's here; rules anyone added stay, in their order.
+        rg="not sent"
+        if [ "$rp" = 200 ]; then
+          g=$(kc $KOBO/api/agents/$A/guardrails)
+          # An error body has no rules either: only a list kobo actually read may count as "nothing to swap".
+          if [ -z "$(echo "$g" | jq -r '.sha // empty' 2>/dev/null)" ]; then rg="unread"
+          elif [ "$(echo "$g" | jq '[.rules[]? | select(.source.kind == "persona" and .source.ref == "helpful-generalist")] | length')" = 0 ]; then rg=200
+          else
+            body=$(jq -n --argjson g "$g" --slurpfile p $KIT/overlays/kobo/concierge-persona.json '{base_sha: $g.sha, rules:
+              ([$g.rules[] | select((.source.kind == "persona" and .source.ref == "helpful-generalist") | not)
+                | {text: .line, id, source_kind: .source.kind, source_ref: .source.ref}]
+               + [$p[0].rules[] | {text: ., source_kind: "persona", source_ref: "concierge"}])}')
+            rg=$(put guardrails "$body")
+          fi
+        fi
+        # A mode PUT for an unchanged mode still clones the room's repository: send it only when needed.
+        rm="not sent"; [ "$rg" != 200 ] || { rm=200; [ "${cur#* }" = roster-only ] || rm=$(put colleague-mode '{"mode":"roster-only"}'); }
+        echo "onigiri as concierge: persona HTTP $rp, rules HTTP $rg, colleague mode HTTP $rm"
+        if [ "$rp$rg$rm" = 200200200 ]; then
+          touch /state/concierge
+          # gojira-k8s's /reload restarts onigiri before kobo answers a PUT: the box is healthy only
+          # once that new pod is up, not the one waited for above.
+          [ "$cur" = "concierge roster-only" ] || kubectl -n $A rollout status deploy/$A --timeout=300s
+        else
+          echo "kobo did not finish making onigiri the concierge; the next start tries again"
+        fi ;;
+      *) echo "onigiri wears persona ${cur% *}, which bento did not give it; leaving it as it is"
+         touch /state/concierge ;;
+    esac
+  fi
 fi

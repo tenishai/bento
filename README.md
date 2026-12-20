@@ -76,7 +76,7 @@ Two things about a model server on this machine:
   there too and not only on `127.0.0.1`. For Ollama that is `OLLAMA_HOST=0.0.0.0`.
 
 To answer that page ahead of time, copy `.env.example` to `.env` and [set a model](#the-model) in it
-before the first start. bento then also makes a sample agent, `onigiri`.
+before the first start. bento then also makes `onigiri`, the room's concierge.
 
 ## Who can use it
 
@@ -104,7 +104,7 @@ To put an agent in your Slack workspace, see [Slack](docs/guide.md#slack) in the
 ## Say hello
 
 Open an agent in kobo and use its **Chat** tab. From a terminal, with the name of an agent you made
-(or `onigiri`, the sample agent a box started with a model in its settings has):
+(or `onigiri`, the concierge a box started with a model in its settings has):
 
 ```sh
 docker exec bento bento-cbl dispatch onigiri 'Who are you?'
