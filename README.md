@@ -133,15 +133,14 @@ Those two helpers have no model in a box started without this setting; your agen
 | The same server, with an API key | add `MODEL_API_KEY=<key>` |
 | Anthropic | `MODEL_ID=anthropic/<model>` `MODEL_API_KEY=<Console API key>` |
 | OpenRouter | `MODEL_ID=openrouter/<provider>/<model>` `MODEL_API_KEY=<key>` |
-| Gemini API | `MODEL_ID=gemini/<model>` `MODEL_API_KEY=<key>` |
 | OpenAI | `MODEL_ID=openai/<model>` `MODEL_API_KEY=<key>` |
 
 - `MODEL_BASE` is only for a self-hosted server. Leave it empty for the hosted ones. `<host>` is
   the server's address on your network, or `host.docker.internal` for this machine; `localhost`
   means the container itself.
-- Anthropic, OpenAI, OpenRouter and a self-hosted server answer kobo's first page for you. With
-  Gemini set here, cabal's helpers use it, and kobo still asks for a model of its own: kobo does
-  not take Gemini yet.
+- Anthropic, OpenAI, OpenRouter and a self-hosted server answer kobo's first page for you.
+  `gemini/` is refused at start, because kobo doesn't take Gemini; reach Gemini models through
+  OpenRouter.
 - `MODEL_ID` is a litellm model route. A name without one of the prefixes above
   (`gemma-4-26b-a4b`, `Qwen/Qwen3-8B`) is taken as a self-hosted server's and gets `openai/`.
   A self-hosted name that itself starts with `openai/` needs it twice: `openai/openai/gpt-oss-20b`.
