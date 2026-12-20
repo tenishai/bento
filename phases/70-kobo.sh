@@ -131,7 +131,9 @@ else
         rg="not sent"
         if [ "$rp" = 200 ]; then
           g=$(kc $KOBO/api/agents/$A/guardrails)
-          if [ "$(echo "$g" | jq '[.rules[]? | select(.source.kind == "persona" and .source.ref == "helpful-generalist")] | length')" = 0 ]; then rg=200
+          # An error body has no rules either: only a list kobo actually read may count as "nothing to swap".
+          if [ -z "$(echo "$g" | jq -r '.sha // empty' 2>/dev/null)" ]; then rg="unread"
+          elif [ "$(echo "$g" | jq '[.rules[]? | select(.source.kind == "persona" and .source.ref == "helpful-generalist")] | length')" = 0 ]; then rg=200
           else
             body=$(jq -n --argjson g "$g" --slurpfile p $KIT/overlays/kobo/concierge-persona.json '{base_sha: $g.sha, rules:
               ([$g.rules[] | select((.source.kind == "persona" and .source.ref == "helpful-generalist") | not)
@@ -140,7 +142,7 @@ else
             rg=$(put guardrails "$body")
           fi
         fi
-        # kobo commits and redeploys on every mode PUT, changed or not: send it only when needed.
+        # A mode PUT for an unchanged mode still clones the room's repository: send it only when needed.
         rm="not sent"; [ "$rg" != 200 ] || { rm=200; [ "${cur#* }" = roster-only ] || rm=$(put colleague-mode '{"mode":"roster-only"}'); }
         echo "onigiri as concierge: persona HTTP $rp, rules HTTP $rg, colleague mode HTTP $rm"
         if [ "$rp$rg$rm" = 200200200 ]; then
