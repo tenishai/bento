@@ -94,6 +94,9 @@ case $r in 201|409) ;; *) echo "kobo refused the Concierge persona (HTTP $r)"; e
 # would otherwise add an agent nobody asked for.
 A=$SAMPLE_AGENT
 if [ -n "$ROOM_MODEL" ] && [ -n "$SETUP_PLACE" ] && [ ! -e /state/sample-agent ] && ! kc -f $KOBO/api/agents/$A >/dev/null; then
+  # The agent's secrets go through sero and External Secrets, which the secrets lane is still
+  # installing beside this one on a first start: wait for that lane's own proof (phase 55).
+  for i in $(seq 1 100); do kubectl -n demo get secret demo-creds >/dev/null 2>&1 && break; sleep 3; done
   kc -X POST $KOBO/api/agents -H 'Content-Type: application/json' \
     -d "{\"name\":\"$A\",\"persona\":\"concierge\",\"model\":\"$ROOM_MODEL\"}"; echo
 fi
@@ -112,6 +115,12 @@ elif ! kc -f $KOBO/api/agents/$A >/dev/null; then
   elif [ -z "$ROOM_MODEL" ]; then echo "no sample agent: kobo has no model"
   else echo "kobo did not make the sample agent $A: see its answer above. The next start tries again"; fi
 else
+  # One that failed before it ever came up (a first start can lose a race with the box's own
+  # services) is tried again, here and at each later start, in place of staying failed for good.
+  if [ ! -e /state/sample-agent ] && [ "$(kc $KOBO/api/agents/$A | jq -r .status)" = failed ]; then
+    echo "sample agent $A failed on an earlier try; trying it again"
+    kc -o /dev/null -X POST $KOBO/api/agents/$A/retry; sleep 5
+  fi
   for i in $(seq 1 40); do s=$(kc $KOBO/api/agents/$A | jq -r .status); [ "$s" = ready ] || [ "$s" = failed ] && break; sleep 3; done
   kc $KOBO/api/agents/$A | jq -c '{status, steps: [.steps[] | "\(.name)=\(.status)"]}'
   # The box reports healthy when this Job ends: wait for the agent itself, not only kobo's record.
