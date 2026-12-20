@@ -6,6 +6,29 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Added
 
+- **bento starts with no settings.** `docker compose up -d` with no `.env` brings the box up, and kobo's
+  first page asks where your model is: an API key from Anthropic or OpenAI, or a model you run
+  yourself. It finds Ollama and LM Studio on the machine by itself (the box can now reach the
+  machine it runs on as `host.docker.internal`). A model in the settings still works and answers
+  that page for you; only then is the sample agent `onigiri` made.
+- **agentgateway is your agents' gateway to tools and models**, set up by kobo. Each agent has its own
+  key for models, with a monthly spend limit you set in kobo, and kobo's Usage page shows what each
+  one used. An MCP server you connect in kobo is reached through it, and an agent can use a tool only
+  after you grant it.
+- **Without sign-in, the person at the machine is kobo's admin.** The admin panel is there from the
+  first start: Integrations, Models, Skills, People, Usage.
+- **Each agent runs in a namespace of its own**, and destroying an agent in kobo removes everything
+  that ran it. An agent can't be named after a namespace the box already has (`sero`, `bab`, `kobo`,
+  `demo` and the like): its deploy is refused. Only kobo can reach gojira-k8s at all: deploy,
+  destroy and its health check.
+- Agents' secrets (the pass that lets agents talk to each other, each agent's model key) go through
+  sero, and access goes through bab, as in a full install.
+- The image grows by about 40 MB for agentgateway.
+- **Slack.** `SLACK_URL` is the https address Slack reaches the box at. With it, kobo makes an
+  agent's Slack app in one press, and on that address the box answers only the two paths Slack
+  calls. Without it, the agent's Slack tab takes an app you make at Slack yourself, which needs no
+  address. Before, the one-press button was always shown and could not work in a box with no
+  sign-in. The [guide](docs/guide.md#slack) has the steps.
 - Docker Compose: `compose.yaml` and `.env.example`.
 - A [user guide](docs/guide.md): what the first start does and how long it takes,
   settings, sign-in, where data is kept, upgrades, backups and troubleshooting. How the image is built moved to [docs/building.md](docs/building.md).
@@ -13,8 +36,21 @@ What changes for someone running bento. Images are tagged with the commit they w
 - The image can be built on an arm64 machine (Apple silicon, arm64 servers) and is then for arm64.
   No arm64 image is published yet.
 
+### Upgrading
+
+- A box made by an older image keeps its agents and their memories. On the first start each one moves
+  into a namespace of its own, taking its memory volume with it, and restarts once. Chat to them
+  works again about a minute after the box turns healthy, when kobo has told cabal where they now
+  are.
+- Agents made before the upgrade keep calling the model the way they did. The model you set in the
+  settings is connected in kobo for you, and new agents use it through the gateway. kobo's Models
+  page also lists the old entry as not available; it can stay.
+
 ### Changed
 
+- bab 0.4.37, kobo 0.3.111 and daedalus 0.16.1 (from 0.4.36, 0.3.107 and 0.15.0): the versions that
+  carry everything under Added above. kobo runs its database migrations when it starts after an
+  upgrade.
 - bab 0.4.36, kobo 0.3.107 and gojira 1.10.3 (from 0.4.35, 0.3.105 and 1.9.0). kobo runs one
   database migration when it starts after an upgrade. Its new trimming of long tasks stays off
   in bento for now: kobo reads the runtime's version from the image tag, and bento's runtime is

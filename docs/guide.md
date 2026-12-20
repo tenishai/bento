@@ -16,7 +16,7 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | Docker downloads and unpacks the image (1.6 GB) | | 49 s |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
-| · cabal (passes work between agents), liminal (the gateway to tools), sign-in if you set `ROOM_URL`, then kobo and the sample agent `onigiri` | `phase 30`, `40`, `65`, `70` | 2 min |
+| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, and the sample agent `onigiri` if the settings name a model | `phase 30`, `40`, `65`, `70` | 2 min |
 | · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
 | · bab, for permissions | `phase 60` | 1 min |
 | A last check that everything is running | `phase 90` | 1 s |
@@ -38,17 +38,19 @@ takes about 2 minutes to come back.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `MODEL_ID` | required | The model ([how to write it](../README.md#the-model)) |
+| `MODEL_ID` | none | The model ([how to write it](../README.md#the-model)). Without it, kobo asks on its first page |
 | `MODEL_BASE` | none | A self-hosted model server's address, ending in `/v1` |
 | `MODEL_API_KEY` | none | The key for a hosted model, or for a server that wants one |
 | `ROOM_URL` | none | The https address browsers use. Turns on sign-in and https |
 | `ADMIN_EMAIL` | `admin@tenish.ai` | The sign-in name, with `ROOM_URL`. No mail is sent to it |
 | `ADMIN_PASSWORD` | `k0b0` | Its password, with `ROOM_URL` |
+| `SLACK_URL` | none | The https address Slack reaches the box at ([Slack](#slack)) |
 | `PUID`, `PGID` | `1000` | Who owns the files in the `/config` folder |
 | `BENTO_LISTEN` | `127.0.0.1:8080:80` | Compose only: the published port, as `-p` takes it |
 | `BENTO_TAG` | `latest` | Compose only: the image tag |
 
-A new `MODEL_ID` applies to cabal's personas. An agent keeps the model it was made with.
+A new `MODEL_ID` applies to cabal's personas. An agent keeps the model it was made with, and kobo
+keeps the models it was given: change those in kobo under **Admin, Models**.
 
 ## Sign-in and https
 
@@ -70,7 +72,8 @@ docker run -d --name bento --privileged --restart unless-stopped -p 192.168.1.20
   -e MODEL_BASE=http://<host>:<port>/v1 -e MODEL_ID=<model name> ghcr.io/tenishai/bento:latest
 ```
 
-- Sign in as `admin@tenish.ai`, or your `ADMIN_EMAIL`. That account sees kobo's admin panel.
+- Sign in as `admin@tenish.ai`, or your `ADMIN_EMAIL`. That account is kobo's admin. (Without
+  sign-in, whoever opens kobo is.)
 - The address must work from inside the container too: a LAN address or a DNS name, not
   `localhost`.
 - The box makes its own certificate authority, so browsers warn until you trust it once. It is
@@ -79,6 +82,9 @@ docker run -d --name bento --privileged --restart unless-stopped -p 192.168.1.20
 - To turn sign-in off again, remove `ROOM_URL` and publish port 80 in place of 443.
 
 ## Make an agent
+
+The first time you open kobo it asks where your model is
+([Give it a model](../README.md#give-it-a-model)). After that:
 
 1. In kobo, press **New agent**, then **Build an agent**.
 2. Pick a persona, type a name, choose a group and the model, and press **Create agent**.
@@ -90,7 +96,44 @@ cluster, so some of what it describes isn't set up in bento.
 cabal also has personas of its own, which you reach from a terminal:
 `docker exec -it bento bento-cbl chat archivist`.
 
-Delete `onigiri` whenever you like. It stays deleted.
+A box that started with a model in its settings has a sample agent, `onigiri`. Delete it whenever
+you like. It stays deleted.
+
+## Slack
+
+An agent can live in your Slack workspace: you mention it in a channel and it answers in the
+thread. There are two ways to set that up, and the difference is whether Slack can reach the box.
+
+**With an address Slack can reach**, kobo makes each agent's Slack app in one press.
+
+1. Give the box a public https address that leads to its port. Any tunnel does, as long as the
+   request still names the public address when it arrives. With Tailscale Funnel on the machine
+   bento runs on, for a box on port 8080:
+
+   ```sh
+   tailscale funnel --bg --set-path /slack http://127.0.0.1:8080/slack
+   ```
+
+   The address is then `https://<machine>.<your tailnet>.ts.net`. Use one that stays the same:
+   each agent's Slack app is made with it.
+2. Put it in `.env` as `SLACK_URL=https://<that address>` and run `docker compose up -d` (with
+   `docker run`, `-e SLACK_URL=...`).
+3. At <https://api.slack.com/apps>, under **Your App Configuration Tokens**, generate a token
+   for your workspace. In kobo, open **Admin**, **Integrations**, **Slack**, and paste the access
+   token and the refresh token. kobo renews them from then on. A pair works in one kobo only.
+4. On an agent's **Access** tab, on the **Slack** row, press **Create Slack app**, then approve
+   it in Slack. You come back to the agent's page, and the agent restarts, usually in under a
+   minute.
+5. In Slack, invite the agent to a channel (`/invite @<agent>`) and mention it.
+
+On that address the box answers only the two paths Slack calls: the one events arrive on and the
+one an install returns to. Everything else asked of it is refused, so kobo's pages stay on your
+machine even if the tunnel carries the whole address. The exception is a box you browse at that
+same address (`ROOM_URL`), which has sign-in.
+
+**Without one**, leave `SLACK_URL` out. The agent's **Slack** tab then walks you through making
+the app at Slack yourself and pasting three values back; that app connects out from the box, so
+nothing has to reach it. Step 3 above is needed either way.
 
 ## Where your data is
 
@@ -102,7 +145,7 @@ Everything the services save is on the host, in two places, and survives restart
 | kobo's database and catalogs, and each agent's files | The `/config` folder: `kobo/`, with agents in `kobo/agents/<name>` |
 | Install logs (the last ten) and the CA certificate | The `/config` folder: `logs/`, `ca.crt` |
 | Each agent's memory | The `bento-data` volume |
-| cabal's and liminal's data, sero's secrets (OpenBao), bab's database (Postgres) | The `bento-data` volume |
+| cabal's and liminal's data, sero's secrets (OpenBao), bab's database (Postgres), the gateway's record of model calls | The `bento-data` volume |
 | k3s itself, and its unpacked copy of the images | The `bento-data` volume |
 
 - **The `/config` folder** is `./config` with Compose, or the folder you mount with

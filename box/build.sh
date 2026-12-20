@@ -5,8 +5,9 @@
 # The images are frozen from a seed boot: the suite is installed once with network, and
 # everything its pods pulled is exported from the seed's containerd, digests and names intact.
 set -eu
-: "${MODEL_ID:?}" "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
-export MODEL_BASE MODEL_API_KEY
+# The model is optional: the seed boot installs the suite either way, and a room with none asks for it.
+: "${MODEL_ID:=}" "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
+export MODEL_ID MODEL_BASE MODEL_API_KEY
 # The seed's key (if any) stays in the seed: bento:dev is made from a fresh container of the seed image.
 K=/w/kit; SEED=bento-seed
 # The image is for the processor of the Docker host that builds it (amd64 or arm64): the seed boot
@@ -19,10 +20,11 @@ INST=$(docker build -q -f $K/box/installer/Dockerfile -t bento-installer:dev $K)
 echo "== 2. the box without images"
 docker build -q -t bento:seed $K/box
 echo "== 3. seed boot"
-docker rm -f $SEED >/dev/null 2>&1 || true
+docker rm -f -v $SEED >/dev/null 2>&1 || true
 docker run -d --name $SEED --privileged --tmpfs /run --tmpfs /var/run -e MODEL_BASE -e MODEL_ID -e MODEL_API_KEY bento:seed >/dev/null
 until docker exec $SEED kubectl get nodes 2>/dev/null | grep -q ' Ready'; do sleep 3; done
-docker save bento-installer:dev liminal:bento cabal:bento daedalus-runtime:bento kobo:bento gojira-k8s:bento \
+RT=$(grep -o 'DAEDALUS_TAG=v[0-9.]*' $K/env.sh | cut -d= -f2)   # the runtime's version tag (phase 10)
+docker save bento-installer:dev liminal:bento cabal:bento daedalus-runtime:bento daedalus-runtime:$RT kobo:bento gojira-k8s:bento \
   | docker exec -i $SEED ctr -n k8s.io images import - >/dev/null
 # The seed boot has no ROOM_URL, so nothing pulls Dex (phase 65); pull it here to bake it in.
 docker exec $SEED ctr -n k8s.io images pull --platform $P "$(grep -o 'docker.io/dexidp/dex:[^ ]*' $K/overlays/dex/dex.yaml)" >/dev/null
@@ -43,5 +45,6 @@ docker rm -f bento-final >/dev/null 2>&1 || true
 docker create --name bento-final bento:seed >/dev/null
 docker cp $SEED:/opt/bento/images - | docker cp - bento-final:/opt/bento/
 docker commit bento-final bento:dev >/dev/null
-docker rm -f bento-final $SEED >/dev/null
+# -v: the seed's k3s data is an unnamed volume of about 7 GB, and without it every build leaves one behind.
+docker rm -f -v bento-final $SEED >/dev/null
 docker image ls bento:dev

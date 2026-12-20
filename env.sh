@@ -11,9 +11,18 @@ case $MODEL_PROVIDER in
   openai) MODEL_KEY_ENV=OPENAI_API_KEY ;; anthropic) MODEL_KEY_ENV=ANTHROPIC_API_KEY ;;
   openrouter) MODEL_KEY_ENV=OPENROUTER_API_KEY ;; gemini) MODEL_KEY_ENV=GEMINI_API_KEY ;;
 esac
-export MODEL_KEY_ENV
+export MODEL_KEY_ENV=${MODEL_KEY_ENV:-}
+# The same model as the room's setup form takes it (phase 70 answers the form with these):
+# the place, its address and the model's name. Empty SETUP_PLACE: the form is left for a person.
+SETUP_MODEL=${MODEL_ID#*/} SETUP_PLACE= SETUP_ADDRESS=
+case $MODEL_PROVIDER in
+  anthropic) SETUP_PLACE=anthropic SETUP_ADDRESS=https://api.anthropic.com ;;
+  openrouter) SETUP_PLACE=other SETUP_ADDRESS=https://openrouter.ai/api ;;
+  openai) if [ -n "$MODEL_BASE" ]; then SETUP_PLACE=other SETUP_ADDRESS=$MODEL_BASE; else SETUP_PLACE=openai SETUP_ADDRESS=https://api.openai.com; fi ;;
+esac
+export SETUP_MODEL SETUP_PLACE SETUP_ADDRESS
 model_check() {
-  [ -n "$MODEL_ID" ] || { echo "model: set MODEL_ID"; return 1; }
+  [ -n "$MODEL_ID" ] || { echo "model: none set; the room asks for it on its first page"; return 0; }
   [ "$MODEL_PROVIDER" = openai ] && [ -n "$MODEL_BASE$MODEL_API_KEY" ] && return 0
   [ "$MODEL_PROVIDER" != openai ] && [ -n "$MODEL_API_KEY" ] && return 0
   if [ "$MODEL_PROVIDER" = openai ]; then echo "model: $MODEL_ID needs MODEL_BASE (a self-hosted server) or MODEL_API_KEY (OpenAI)"
@@ -25,7 +34,7 @@ export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@tenish.ai}             # kobo's sign-in 
 export ADMIN_PASSWORD=${ADMIN_PASSWORD:-k0b0}                   # its password; set your own with -e ADMIN_PASSWORD on a shared network
 export CABAL_TAG=v0.7.1 LIMINAL_TAG=v0.12.0 TECHNE_TAG=v0.21.0 SERO_TAG=v0.1.5
 # cabal, liminal, techne, daedalus and gojira install from PyPI at these versions (suite/Dockerfile).
-export BAB_TAG=v0.4.36 KOBO_TAG=v0.3.107 DAEDALUS_TAG=v0.15.0 GOJIRA_TAG=v1.10.3
+export BAB_TAG=v0.4.37 KOBO_TAG=v0.3.111 DAEDALUS_TAG=v0.16.1 GOJIRA_TAG=v1.10.3
 export OPENBAO_CHART=0.28.4 HELM_VERSION=v3.19.0
 export PATH=/opt/helm3:/root/.local/bin:$PATH
 export GIT_TERMINAL_PROMPT=0

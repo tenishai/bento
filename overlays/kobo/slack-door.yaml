@@ -1,0 +1,35 @@
+# What the box answers on its Slack address (SLACK_URL), applied by phase 70 when it is set:
+# the two paths Slack calls, and nothing else. A tunnel can then carry the whole address and
+# the room's pages still stay on the machine.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: {name: slack-door-https, namespace: kobo}
+spec:
+  # kobo answers Slack's paths over https only. The tunnel ends https outside the box and hands
+  # the request to port 80, so this says what the caller spoke.
+  headers:
+    customRequestHeaders: {X-Forwarded-Proto: https}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: {name: slack-door-closed, namespace: kobo}
+spec:
+  # No caller has this address: everything else asked of the Slack address is refused.
+  ipAllowList: {sourceRange: ["127.0.0.255/32"]}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: {name: slack-door, namespace: kobo}
+spec:
+  entryPoints: [web, websecure]
+  routes:
+    - kind: Rule
+      match: Host(`@SLACK_HOST@`) && (PathPrefix(`/slack/relay/`) || Path(`/slack/oauth/callback`))
+      priority: 200
+      middlewares: [{name: slack-door-https}]
+      services: [{name: kobo, port: 80}]
+    - kind: Rule
+      match: Host(`@SLACK_HOST@`)
+      priority: 100
+      middlewares: [{name: slack-door-closed}]
+      services: [{name: kobo, port: 80}]

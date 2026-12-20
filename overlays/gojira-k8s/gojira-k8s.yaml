@@ -1,27 +1,43 @@
 # gojira's `kubernetes` target, prototype. Runs beside kobo because it reads kobo's
-# folder PVC; it may only manage the agent objects in this one namespace.
+# folder PVC. Each agent gets a namespace named after it (GK8S_NAMESPACE_PER_AGENT), as
+# gojira's GKE target and kobo expect, so this may make namespaces and manage the agent
+# objects in them. An agent's bundle is mounted from the node (GK8S_ROOMS_HOSTPATH).
 apiVersion: v1
 kind: ServiceAccount
 metadata: {name: gojira-k8s, namespace: kobo}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata: {name: gojira-k8s, namespace: kobo}
+kind: ClusterRole
+metadata: {name: gojira-k8s}
 rules:
-  - apiGroups: ["apps"]
-    resources: [deployments]
+  - apiGroups: [""]
+    resources: [namespaces]
     verbs: [get, list, create, patch, update, delete]
   - apiGroups: [""]
-    resources: [services, serviceaccounts, persistentvolumeclaims]
+    resources: [secrets]
     verbs: [get, list, create, patch, update, delete]
+  - apiGroups: ["apps"]
+    resources: [deployments]
+    verbs: [get, list, watch, create, patch, update, delete]
+  - apiGroups: [""]
+    resources: [services, serviceaccounts]
+    verbs: [get, list, create, patch, update, delete]
+  # watch: kubectl wait and delete --wait follow the claim and the old deployment.
+  - apiGroups: [""]
+    resources: [persistentvolumeclaims]
+    verbs: [get, list, watch, create, patch, update, delete]
   - apiGroups: ["networking.k8s.io"]
     resources: [networkpolicies]
     verbs: [get, list, create, patch, update, delete]
+  # An agent's memory volume, kept when its claim moves from the shared namespace to the agent's.
+  - apiGroups: [""]
+    resources: [persistentvolumes]
+    verbs: [get, list, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata: {name: gojira-k8s, namespace: kobo}
-roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: gojira-k8s}
+kind: ClusterRoleBinding
+metadata: {name: gojira-k8s}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: gojira-k8s}
 subjects: [{kind: ServiceAccount, name: gojira-k8s, namespace: kobo}]
 ---
 apiVersion: apps/v1
@@ -42,7 +58,12 @@ spec:
             - {name: GK8S_NAMESPACE, value: kobo}
             - {name: GK8S_ROOMS_PVC, value: kobo-data}
             - {name: GK8S_ROOMS_ROOT, value: /data}
-            - {name: GK8S_RUNTIME_IMAGE, value: "docker.io/library/daedalus-runtime:bento"}
+            - {name: GK8S_NAMESPACE_PER_AGENT, value: "1"}
+            # Each agent's own token for the tool gateway (agentgateway).
+            - {name: GK8S_TOOL_GATEWAY_AUDIENCE, value: agentgateway}
+            # Where kobo's data is on the node (phase 75 fills it in).
+            - {name: GK8S_ROOMS_HOSTPATH, value: "@ROOMS_HOSTPATH@"}
+            - {name: GK8S_RUNTIME_IMAGE, value: "docker.io/library/daedalus-runtime:DAEDALUS_TAG"}
             # The model endpoint (phase 75); the key comes from the model-key Secret.
             - {name: GK8S_AGENT_ENV, value: '@AGENT_ENV@'}
             - {name: GK8S_AGENT_SECRETS, value: '["model-key"]'}
@@ -60,3 +81,14 @@ metadata: {name: gojira-k8s, namespace: kobo}
 spec:
   selector: {app.kubernetes.io/name: gojira-k8s}
   ports: [{name: http, port: 8080, targetPort: http}]
+---
+# The hook has no sign-in of its own and can make and remove namespaces: kobo alone may call it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: gojira-k8s, namespace: kobo}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: gojira-k8s}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: kobo}}}]
+      ports: [{protocol: TCP, port: 8080}]

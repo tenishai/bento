@@ -1,5 +1,7 @@
 # config/example.yaml is GCP-flavoured. A one-person home config.
 deployment:
+  # Which cluster this is: the machine lane sets up a new application's own secret store by it.
+  cluster: bento
   environment: dev
   kv_mount: kv
   openbao:
@@ -23,3 +25,19 @@ teams:
     namespace: home
     environments: [dev]
     access: readwrite
+
+# The room and the permission service write through the machine lane as themselves: each
+# presents its own service-account token, signed by this cluster, for an audience of its own.
+service_callers:
+  - name: kobo
+    issuer: https://kubernetes.default.svc.cluster.local
+    jwks_url: https://kubernetes.default.svc.cluster.local/openid/v1/jwks
+    audience: sero-kobo
+    subject: system:serviceaccount:kobo:kobo
+    namespaces: [home]
+  - name: bab
+    issuer: https://kubernetes.default.svc.cluster.local
+    jwks_url: https://kubernetes.default.svc.cluster.local/openid/v1/jwks
+    audience: sero-bab
+    subject: system:serviceaccount:bab:bab
+    namespaces: [home]

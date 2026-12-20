@@ -23,9 +23,28 @@ spec:
             - {name: BAB_GATEWAY_SERVICE_ACCOUNT, value: liminal/liminal}
             - {name: BAB_ADMIN_TEAM, value: home-admins}
             - {name: BAB_SECURITY_TEAM, value: home-security}
+            # No directory here: the room says who is on those two teams (its operators).
+            - {name: BAB_REVIEWERS_FROM_ROOM, value: "1"}
+            # The tool gateway forwards an agent's own token (audience agentgateway) with each
+            # call to a connected MCP server; bab carries the call and adds the credential.
+            - {name: BAB_PROXY_TOKEN_AUDIENCE, value: agentgateway}
+            # Where bab keeps a connection's credential: the secrets service, as itself.
+            - {name: BAB_SERO_URL, value: "http://sero.sero.svc.cluster.local:8000"}
+            - {name: BAB_SERO_AUDIENCE, value: sero-bab}
+            - {name: BAB_SERO_NAMESPACE, value: home}
+            - {name: BAB_SERO_ACTING_EMAIL, value: HOME_EMAIL}
+            - {name: BAB_AWS_WEB_IDENTITY_TOKEN_FILE, value: /var/run/secrets/sero/token}
           envFrom: [{secretRef: {name: bab-secrets}}]
           readinessProbe: {httpGet: {path: /healthz, port: http}}
           resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+          volumeMounts:
+            - {name: sero-token, mountPath: /var/run/secrets/sero, readOnly: true}
+            - {name: connections, mountPath: /etc/bab/connections, readOnly: true}
+      volumes:
+        - name: sero-token
+          projected: {sources: [{serviceAccountToken: {audience: sero-bab, expirationSeconds: 600, path: token}}]}
+        # What bab keeps comes back from the secrets service as this Secret; absent until the first connection.
+        - {name: connections, secret: {secretName: bab-connections, optional: true}}
 ---
 apiVersion: v1
 kind: Service

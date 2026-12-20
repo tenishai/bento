@@ -1,15 +1,31 @@
 #!/bin/sh
 # Render the boot manifests from the environment, then run k3s as the cluster's one node.
 set -eu
-: "${MODEL_ID:?set MODEL_ID: the name a self-hosted server serves, or a route such as anthropic/<model>}"
-: "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
-[ -n "$MODEL_BASE$MODEL_API_KEY" ] || { echo "set MODEL_BASE (a self-hosted OpenAI-style server) or MODEL_API_KEY (a hosted model)" >&2; exit 1; }
+# The model is optional here: with none, the room asks for it on its first page.
+: "${MODEL_ID:=}" "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
+[ -z "$MODEL_ID" ] || [ -n "$MODEL_BASE$MODEL_API_KEY" ] || { echo "MODEL_ID is set: also set MODEL_BASE (a self-hosted OpenAI-style server) or MODEL_API_KEY (a hosted model)" >&2; exit 1; }
 # k3s will not start without a default route (its air-gap docs say add a dummy one). A
 # network with no way out, such as a Docker --internal network, has none.
 ip route | grep -q "^default" || ip route add default dev eth0
 M=/var/lib/rancher/k3s/server/manifests
 mkdir -p "$M"
 rm -f "$M"/bento-*.yaml
+# The machine the box runs on, by name, inside the cluster: pods do not see Docker's own
+# name for it. The address is Docker's when it gives one, else the way out of the box.
+HOSTIP=$(nslookup host.docker.internal 2>/dev/null | awk '/^Address/ && !/:53$/ && $NF !~ /:/ {a=$NF} END {print a}')
+[ -n "$HOSTIP" ] || HOSTIP=$(ip route | awk '/^default/ {print $3; exit}')
+cat > "$M/bento-host.yaml" <<Y
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: coredns-custom, namespace: kube-system}
+data:
+  host.server: |
+    host.docker.internal:53 {
+        hosts {
+            $HOSTIP host.docker.internal
+        }
+    }
+Y
 BOOT=$(date +%s); echo "$BOOT" > /run/bento-boot
 # Every image the suite runs is baked in; k3s imports what it finds in agent/images.
 mkdir -p /var/lib/rancher/k3s/agent/images
@@ -28,12 +44,13 @@ fi
 # instead of running the old one still tagged :dev (the seed has no .ref and uses the tag).
 INSTALLER=$(cat /opt/bento/images/installer.ref 2>/dev/null || echo docker.io/library/bento-installer:dev)
 # ROOM_URL (optional): the box's https address as a browser reaches it; it turns on kobo's sign-in.
-: "${ROOM_URL:=}" "${ADMIN_EMAIL:=}" "${ADMIN_PASSWORD:=}"
+# SLACK_URL (optional): the https address Slack reaches the box at (phase 70).
+: "${ROOM_URL:=}" "${ADMIN_EMAIL:=}" "${ADMIN_PASSWORD:=}" "${SLACK_URL:=}"
 # The password goes into a single-quoted YAML string through sed: double any ' and escape sed's # & \.
 yq1() { printf '%s' "$1" | sed -e "s/'/''/g" -e 's/[#&\\]/\\&/g'; }
 PW=$(yq1 "$ADMIN_PASSWORD")
 for f in /opt/bento/manifests/*.yaml; do
-  sed -e "s#@ROOM_URL@#$ROOM_URL#g" -e "s#@ADMIN_EMAIL@#$ADMIN_EMAIL#g" -e "s#@ADMIN_PASSWORD@#$PW#g" -e "s#@MODEL_BASE@#$MODEL_BASE#g" -e "s#@MODEL_ID@#$MODEL_ID#g" -e "s#@BOOT@#$BOOT#g" -e "s#@INSTALLER@#$INSTALLER#g" -e "s#@CONFIG@#$CONFIG#g" -e "s#@CONFIG_DIR@#$CONFIG_DIR#g" -e "s#@PUID@#$PUID#g" -e "s#@PGID@#$PGID#g" "$f" > "$M/$(basename "$f")"
+  sed -e "s#@ROOM_URL@#$ROOM_URL#g" -e "s#@SLACK_URL@#$SLACK_URL#g" -e "s#@ADMIN_EMAIL@#$ADMIN_EMAIL#g" -e "s#@ADMIN_PASSWORD@#$PW#g" -e "s#@MODEL_BASE@#$MODEL_BASE#g" -e "s#@MODEL_ID@#$MODEL_ID#g" -e "s#@BOOT@#$BOOT#g" -e "s#@INSTALLER@#$INSTALLER#g" -e "s#@CONFIG@#$CONFIG#g" -e "s#@CONFIG_DIR@#$CONFIG_DIR#g" -e "s#@PUID@#$PUID#g" -e "s#@PGID@#$PGID#g" "$f" > "$M/$(basename "$f")"
 done
 # The model key, as a Secret the boot Job reads (env.sh); never in a ConfigMap or plain env.
 # k3s keeps its manifests and its Secrets in the same volume, so this file adds no exposure.
