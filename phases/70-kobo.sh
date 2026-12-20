@@ -89,7 +89,7 @@ elif [ -z "$ROOM_MODEL" ]; then echo "kobo has no model yet: open the room and i
 r=$(kc -o /dev/null -w '%{http_code}' -X POST $KOBO/api/personas -H 'Content-Type: application/json' \
   -d @$KIT/overlays/kobo/concierge-persona.json)
 case $r in 201|409) ;; *) echo "kobo refused the Concierge persona (HTTP $r)"; exit 1 ;; esac
-# onigiri, the room's concierge, for a box with a model in its settings: after that the marker keeps a deleted
+# onigiri, the room's concierge, for a box whose settings name a model kobo takes: after that the marker keeps a deleted
 # one deleted. A box whose model was given on the room's first page gets none: a later start
 # would otherwise add an agent nobody asked for.
 A=$SAMPLE_AGENT

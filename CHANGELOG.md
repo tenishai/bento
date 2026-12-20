@@ -57,6 +57,10 @@ What changes for someone running bento. Images are tagged with the commit they w
 - **`gemini/` models are refused at start.** kobo doesn't take Gemini, so a Gemini box got no
   `onigiri` and no message saying why, and a build with one failed. The box now stops with a reason;
   reach Gemini models through OpenRouter (`openrouter/google/<model>`).
+- **A build that ends without `onigiri` says what to do.** With a real model, the failure message
+  says to fix the model settings or build with no `MODEL_ID`. With the stand-in, it says the cause is
+  in bento, kobo or `box/stub-model.py`. Either way it says to ignore phase 70's "the next start
+  tries again" in the log tail above it, which is advice for a running box. `docs/building.md` says a real model fails the build the same way.
 - bab 0.4.37, kobo 0.3.111 and daedalus 0.16.1 (from 0.4.36, 0.3.107 and 0.15.0): the versions that
   carry everything under Added above. kobo runs its database migrations when it starts after an
   upgrade.
