@@ -1,15 +1,16 @@
 # Settings for a home install. Everything else is derived.
 # The model. MODEL_ID is a litellm route, provider/model: openai/<name> for a self-hosted
 # OpenAI-style server at MODEL_BASE (llama.cpp, vLLM, Ollama /v1), or anthropic/<model>,
-# openrouter/<model>, gemini/<model> with MODEL_API_KEY. A name without one of those four
-# prefixes (gemma-4-26b-a4b, Qwen/Qwen3-8B) is a self-hosted server's: openai/ is added.
+# openrouter/<model> with MODEL_API_KEY. A name without one of those prefixes
+# (gemma-4-26b-a4b, Qwen/Qwen3-8B) is a self-hosted server's: openai/ is added. gemini/ is
+# recognized only to be refused (model_check): kobo doesn't take Gemini.
 export MODEL_ID=${MODEL_ID:-} MODEL_BASE=${MODEL_BASE:-} MODEL_API_KEY=${MODEL_API_KEY:-}
 case ${MODEL_ID%%/*} in ""|openai|anthropic|openrouter|gemini) ;; *) MODEL_ID=openai/$MODEL_ID ;; esac
 export MODEL_PROVIDER=${MODEL_ID%%/*}
 # The variable litellm reads the key from, in the agents (daedalus calls litellm with no key).
 case $MODEL_PROVIDER in
   openai) MODEL_KEY_ENV=OPENAI_API_KEY ;; anthropic) MODEL_KEY_ENV=ANTHROPIC_API_KEY ;;
-  openrouter) MODEL_KEY_ENV=OPENROUTER_API_KEY ;; gemini) MODEL_KEY_ENV=GEMINI_API_KEY ;;
+  openrouter) MODEL_KEY_ENV=OPENROUTER_API_KEY ;;
 esac
 export MODEL_KEY_ENV=${MODEL_KEY_ENV:-}
 # The same model as the room's setup form takes it (phase 70 answers the form with these):
@@ -23,6 +24,7 @@ esac
 export SETUP_MODEL SETUP_PLACE SETUP_ADDRESS
 model_check() {
   [ -n "$MODEL_ID" ] || { echo "model: none set; the room asks for it on its first page"; return 0; }
+  [ "$MODEL_PROVIDER" != gemini ] || { echo "model: $MODEL_ID isn't supported: kobo doesn't take Gemini. Use it through OpenRouter (openrouter/google/<model>)"; return 1; }
   [ "$MODEL_PROVIDER" = openai ] && [ -n "$MODEL_BASE$MODEL_API_KEY" ] && return 0
   [ "$MODEL_PROVIDER" != openai ] && [ -n "$MODEL_API_KEY" ] && return 0
   if [ "$MODEL_PROVIDER" = openai ]; then echo "model: $MODEL_ID needs MODEL_BASE (a self-hosted server) or MODEL_API_KEY (OpenAI)"

@@ -54,6 +54,9 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Changed
 
+- **`gemini/` models are refused at start.** kobo doesn't take Gemini, so a Gemini box got no
+  `onigiri` and no message saying why, and a build with one failed. The box now stops with a reason;
+  reach Gemini models through OpenRouter (`openrouter/google/<model>`).
 - bab 0.4.37, kobo 0.3.111 and daedalus 0.16.1 (from 0.4.36, 0.3.107 and 0.15.0): the versions that
   carry everything under Added above. kobo runs its database migrations when it starts after an
   upgrade.
