@@ -5,7 +5,7 @@
 # The images are frozen from a seed boot: the suite is installed once with network, and
 # everything its pods pulled is exported from the seed's containerd, digests and names intact.
 set -eu
-# The model is optional: the seed boot installs the suite either way, and a room with none asks for it.
+# The model is optional: with none, the seed boot uses a stand-in (step 3), and the image is the same.
 : "${MODEL_ID:=}" "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
 export MODEL_ID MODEL_BASE MODEL_API_KEY
 # The seed's key (if any) stays in the seed: bento:dev is made from a fresh container of the seed image.
@@ -21,6 +21,16 @@ echo "== 2. the box without images"
 docker build -q -t bento:seed $K/box
 echo "== 3. seed boot"
 docker rm -f -v $SEED >/dev/null 2>&1 || true
+# With no model given, the seed talks to a stand-in (box/stub-model.py) on the build machine, so the
+# install still makes and starts onigiri and the whole agent path is exercised. It ships nothing:
+# the image is made from a fresh container of the seed image, so it carries no model setting.
+STUB=bento-stub-model
+docker rm -f $STUB >/dev/null 2>&1 || true
+if [ -z "$MODEL_ID" ]; then
+  docker run -d --name $STUB --entrypoint python3 bento-base:dev -c "$(cat $K/box/stub-model.py)" >/dev/null
+  MODEL_BASE=http://$(docker inspect -f '{{.NetworkSettings.IPAddress}}' $STUB):8000/v1 MODEL_ID=openai/bento-stub
+  echo "no model given: the seed uses the stand-in at $MODEL_BASE"
+fi
 docker run -d --name $SEED --privileged --tmpfs /run --tmpfs /var/run -e MODEL_BASE -e MODEL_ID -e MODEL_API_KEY bento:seed >/dev/null
 until docker exec $SEED kubectl get nodes 2>/dev/null | grep -q ' Ready'; do sleep 3; done
 RT=$(grep -o 'DAEDALUS_TAG=v[0-9.]*' $K/env.sh | cut -d= -f2)   # the runtime's version tag (phase 10)
@@ -30,6 +40,8 @@ docker save bento-installer:dev liminal:bento cabal:bento daedalus-runtime:bento
 docker exec $SEED ctr -n k8s.io images pull --platform $P "$(grep -o 'docker.io/dexidp/dex:[^ ]*' $K/overlays/dex/dex.yaml)" >/dev/null
 B=$(docker exec $SEED cat /run/bento-boot)
 until docker exec $SEED kubectl -n bento get job bootstrap-$B -o jsonpath='{.status.conditions[*].type}' 2>/dev/null | grep -q -E 'Complete|Failed'; do sleep 10; done
+# What the install asked the stand-in for, if it was used.
+if docker inspect $STUB >/dev/null 2>&1; then docker logs $STUB 2>&1 | sort | uniq -c | sort -rn | head -20; docker rm -f $STUB >/dev/null; fi
 docker exec $SEED kubectl -n bento get job bootstrap-$B -o jsonpath='{.status.conditions[*].type}' | grep -q Complete \
   || { docker exec $SEED kubectl -n bento logs job/bootstrap-$B --tail=40; echo "seed bootstrap failed"; exit 1; }
 echo "== 4. freeze every image the seed holds"
