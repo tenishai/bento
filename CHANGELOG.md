@@ -14,6 +14,19 @@ What changes for someone running bento. Images are tagged with the commit they w
   host kernel directly. It's for pods that run untrusted code, such as an agent's test runner;
   bento's own services stay on the default runtime. `bento-check` starts one such pod and checks
   its kernel. The image grows by about 190 MB.
+- **Your own assistant can connect to the room.** kobo 0.3.120 serves its MCP server in every
+  box with nothing to set up: a box with no sign-in answers it on its own machine only
+  (`claude mcp add --transport http kobo http://127.0.0.1:8080/mcp`), and a box with sign-in asks
+  you to press Allow on a page of the room. The guide has a new section, "Connect your assistant".
+- **The skills pages open at once, and Activity lists tool calls.** With kobo 0.3.120 an agent's
+  Skills tab and the admin Skills page open from what the room holds, and with bab 0.4.45 an
+  agent's Activity tab lists the calls it makes through the gateway and how each ended.
+- **Cloud tools come from the access service.** bab can serve the tools for AWS, Google Cloud and
+  the workloads in a Google Cloud project's clusters itself, and the box turns all three on
+  (`BAB_TOOLS=aws,gcp,k8s`). Once an account or a project is connected under **Admin**,
+  **Integrations**, kobo puts that cloud's tools on the box's gateway, and an agent with a
+  permission on the connection reaches them on a short-lived session of its own. Until a connection
+  of that cloud exists, nothing is added to the gateway and nothing is offered to an agent.
 - **`onigiri` is the room's concierge.** It wears a new Concierge persona, in every room's catalog,
   and kobo's roster-only colleague mode: it knows which agents are in the room and points people to
   them, and it doesn't call them on anyone's behalf. An `onigiri` from before is switched once, at
@@ -76,6 +89,9 @@ What changes for someone running bento. Images are tagged with the commit they w
   in bento, kobo or `box/stub-model.py`. Either way it says to ignore phase 70's "the next start
   tries again" in the log tail above it, which is advice for a running box. `docs/building.md` says
   a real model fails the build the same way.
+- bab 0.4.45 and kobo 0.3.120 (from 0.4.37 and 0.3.111): the versions that carry the assistant
+  connection, the skills pages and Activity, and the cloud tools above. kobo runs its database
+  migrations when it starts after an upgrade.
 - bab 0.4.37, kobo 0.3.111 and daedalus 0.16.1 (from 0.4.36, 0.3.107 and 0.15.0): the versions that
   carry everything under Added above. kobo runs its database migrations when it starts after an
   upgrade.

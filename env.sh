@@ -36,7 +36,7 @@ export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@tenish.ai}             # kobo's sign-in 
 export ADMIN_PASSWORD=${ADMIN_PASSWORD:-k0b0}                   # its password; set your own with -e ADMIN_PASSWORD on a shared network
 export CABAL_TAG=v0.7.1 LIMINAL_TAG=v0.12.0 TECHNE_TAG=v0.21.0 SERO_TAG=v0.1.5
 # cabal, liminal, techne, daedalus and gojira install from PyPI at these versions (suite/Dockerfile).
-export BAB_TAG=v0.4.37 KOBO_TAG=v0.3.111 DAEDALUS_TAG=v0.18.0 GOJIRA_TAG=v1.10.3
+export BAB_TAG=v0.4.45 KOBO_TAG=v0.3.120 DAEDALUS_TAG=v0.18.0 GOJIRA_TAG=v1.10.3
 export OPENBAO_CHART=0.28.4 HELM_VERSION=v3.19.0
 export PATH=/opt/helm3:/root/.local/bin:$PATH
 export GIT_TERMINAL_PROMPT=0

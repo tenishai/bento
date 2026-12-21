@@ -103,6 +103,29 @@ the room's roster but doesn't call other agents for you (kobo's roster-only coll
 that call would run as onigiri rather than as you. An `onigiri` from before the concierge is switched
 to it once, at the next start. Delete it whenever you like. It stays deleted.
 
+## Connect your assistant
+
+kobo serves an MCP server, so your own assistant can work in the room for you: list agents, make
+one, talk to it, ask for access. The room's **Getting started** page shows the address and the
+command under **Connect your assistant**.
+
+**A box with no sign-in** answers its MCP server on the machine it runs on, and nowhere else. On
+that machine, for a box on port 8080:
+
+```sh
+claude mcp add --transport http kobo http://127.0.0.1:8080/mcp
+```
+
+There is nothing to sign in to. The assistant acts as the box's one person. In any other
+assistant, add a remote MCP server with that address.
+
+**A box with sign-in** (`ROOM_URL`) serves it at `<ROOM_URL>/mcp`. Your assistant opens a page of
+the room in your browser: sign in if it asks, check what is asking to connect, and press
+**Allow**. The assistant then acts as you. The box's certificate is its own, so the machine your
+assistant runs on has to trust `config/ca.crt` first.
+
+To turn the server off, set `mcp: {enabled: false}` in kobo's config.
+
 ## Slack
 
 An agent can live in your Slack workspace: you mention it in a channel and it answers in the

@@ -28,6 +28,10 @@ spec:
             # The tool gateway forwards an agent's own token (audience agentgateway) with each
             # call to a connected MCP server; bab carries the call and adds the credential.
             - {name: BAB_PROXY_TOKEN_AUDIENCE, value: agentgateway}
+            # The cloud tools bab serves itself, reached through the same gateway with the
+            # agent's own token. kobo reads the list and puts each on the gateway once a
+            # connection of that cloud exists.
+            - {name: BAB_TOOLS, value: "aws,gcp,k8s"}
             # Where bab keeps a connection's credential: the secrets service, as itself.
             - {name: BAB_SERO_URL, value: "http://sero.sero.svc.cluster.local:8000"}
             - {name: BAB_SERO_AUDIENCE, value: sero-bab}
