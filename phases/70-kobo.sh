@@ -97,11 +97,18 @@ make_agent() {
   # kobo hands the agent its Secret through External Secrets, which installs beside this phase
   # (phase 55). kobo's wiring step fails if External Secrets' webhook can't yet check a
   # ClusterSecretStore, so wait until it checks one: a server dry run, which creates nothing.
+  accepted= probe=
   for i in $(seq 1 100); do
-    printf '%s\n' 'apiVersion: external-secrets.io/v1' 'kind: ClusterSecretStore' \
+    probe=$(printf '%s\n' 'apiVersion: external-secrets.io/v1' 'kind: ClusterSecretStore' \
       'metadata: {name: bento-webhook-probe}' 'spec: {provider: {fake: {data: []}}}' \
-      | kubectl apply --dry-run=server -f - >/dev/null 2>&1 && break; sleep 3
+      | kubectl apply --dry-run=server -f - 2>&1) && { accepted=1; break; }
+    sleep 3
   done
+  # Say so here, not later at onigiri's rollout, where the log would never name External Secrets.
+  if [ -z "$accepted" ]; then
+    echo "External Secrets' webhook did not accept a ClusterSecretStore: $(echo "$probe" | tail -3)"
+    exit 1
+  fi
   kc -X POST $KOBO/api/agents -H 'Content-Type: application/json' \
     -d "{\"name\":\"$A\",\"persona\":\"concierge\",\"model\":\"$ROOM_MODEL\"}"; echo
 }

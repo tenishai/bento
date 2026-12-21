@@ -35,6 +35,9 @@ class Stub(BaseHTTPRequestHandler):
         except ValueError:
             self.send_json(400, {"error": {"message": "the body is not JSON"}})
             return
+        if not isinstance(body, dict):
+            self.send_json(400, {"error": {"message": "the body is not a JSON object"}})
+            return
         if not self.path.rstrip("/").endswith("/chat/completions"):
             self.send_json(404, {"error": {"message": f"the stub has no {self.path}"}})
             return
