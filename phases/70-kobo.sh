@@ -206,3 +206,26 @@ else
     esac
   fi
 fi
+# Agents made before bento tagged the runtime with its version (issue 8) still name
+# daedalus-runtime:bento. kobo reads the runtime's version from that tag, finds none, and keeps
+# long-task trimming, memory in conversation and ask.person off for them. :bento and
+# :$DAEDALUS_TAG are the same build, so move each one that follows the room onto the room's tag:
+# kobo's own "update every agent" skips folder agents, which every bento agent is. One that
+# isn't ready, or that holds a runtime of its own, is left alone; the next start tries again.
+OLD=docker.io/library/daedalus-runtime:bento
+for n in $(kc $KOBO/api/agents | jq -r '.agents[]? | select(.status == "ready") | .name'); do
+  a=$(kc $KOBO/api/agents/$n)
+  [ "$(echo "$a" | jq -r '.built_runtime_image // empty')" = $OLD ] || continue
+  [ "$(echo "$a" | jq -r .runtime_pinned)" = false ] || { echo "$n holds $OLD by choice; leaving it"; continue; }
+  room=$(echo "$a" | jq -r '.room_runtime_image // empty')
+  case $room in *:v[0-9]*) ;; *) echo "kobo's room runtime is '$room', not a version tag; not moving $n"; continue ;; esac
+  r=$(kc -o /tmp/runtime-move -w '%{http_code}' -X PATCH $KOBO/api/agents/$n/runtime \
+    -H 'Content-Type: application/json' -d "{\"runtime_image\":\"$room\"}")
+  if [ "$r" = 200 ]; then
+    echo "$n moved from $OLD to $room"
+    # gojira-k8s restarts the agent with the new commit: wait for it, as for the concierge above.
+    kubectl -n $n rollout status deploy/$n --timeout=300s || echo "$n did not come back after its runtime move"
+  else
+    echo "kobo did not move $n to $room (HTTP $r: $(head -c 300 /tmp/runtime-move)); the next start tries again"
+  fi
+done
