@@ -16,7 +16,8 @@ What changes for someone running bento. Images are tagged with the commit they w
   first page asks where your model is: an API key from Anthropic or OpenAI, or a model you run
   yourself. It finds Ollama and LM Studio on the machine by itself (the box can now reach the
   machine it runs on as `host.docker.internal`). A model in the settings still works and answers
-  that page for you; only then is the sample agent `onigiri` made.
+  that page for you; only then, and only if kobo takes that model, is the sample agent `onigiri`
+  made.
 - **agentgateway is your agents' gateway to tools and models**, set up by kobo. Each agent has its own
   key for models, with a monthly spend limit you set in kobo, and kobo's Usage page shows what each
   one used. An MCP server you connect in kobo is reached through it, and an agent can use a tool only
@@ -82,7 +83,8 @@ What changes for someone running bento. Images are tagged with the commit they w
   300 s without a word and fail later, at `onigiri`'s rollout. It now stops there with the webhook's
   last error (issue 15).
 - The build's stand-in model answers 400 to a body that is JSON but not an object, instead of
-  dropping the connection with nothing logged (issue 21).
+  dropping the connection with only a Python traceback in the build log and no request line
+  (issue 21).
 - A first start with a model in the settings could fail for good: `onigiri` was made while
   External Secrets was still installing, kobo couldn't hand it its Secret, and every later start
   waited on an agent that could never come up. bento now waits for External Secrets before making
