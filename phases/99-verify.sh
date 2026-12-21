@@ -30,7 +30,7 @@ A=$SAMPLE_AGENT
 r=$(kc $KOBO/api/org/status | jq -r '[.wired, ([.checks[] | select(.ok|not) | .id] - ["skills-index"] | join(","))] | join(" ")')
 ok "kobo: room wired (Create dialog)" "$([ "$r" = "true " ] && echo PASS || echo FAIL) wired/failing=$r"
 ROOM_MODEL=$(kc $KOBO/api/catalog/models | jq -r '.default // empty')
-# Settings that name a model promise a room with that model and a sample agent: their absence fails.
+# Settings that name a model expect kobo to take it and make the sample agent: either one missing fails.
 NEVER_MADE=
 if [ -n "$SETUP_PLACE" ] && [ -z "$ROOM_MODEL" ]; then
   ok "kobo: the settings' model" "FAIL kobo did not take $SETUP_MODEL; phase 70 in the install log has its answer"

@@ -76,7 +76,7 @@ Two things about a model server on this machine:
   there too and not only on `127.0.0.1`. For Ollama that is `OLLAMA_HOST=0.0.0.0`.
 
 To answer that page ahead of time, copy `.env.example` to `.env` and [set a model](#the-model) in it
-before the first start. bento then also makes `onigiri`, the room's concierge.
+before the first start. If kobo takes that model, bento also makes `onigiri`, the room's concierge.
 
 ## Who can use it
 
