@@ -79,5 +79,34 @@ if [ -z "${NODE_NAME:-}" ]; then
   else NODE_NAME=bento; fi
 fi
 echo "$NODE_NAME" > $K/bento-node-name
+# A copy of every volume before a new image first starts on this data. Each volume lives in
+# $K/storage (local-path, reclaim Delete), so an upgrade that deletes one by mistake takes the
+# data with it. k3s isn't running yet, so the files are at rest. The last two copies are kept
+# in $K/bento-volume-copies; BENTO_SKIP_VOLUME_COPY=1 starts without one.
+V=$(stat -L -c '%n %s %Y' /opt/bento/images/* 2>/dev/null | sha256sum | cut -c1-12)
+OLD=$(cat $K/bento-image-version 2>/dev/null || echo unknown)
+if [ "$V" != "$OLD" ]; then
+  if [ -d $K/storage ] && [ -n "$(ls -A $K/storage)" ] && [ "${BENTO_SKIP_VOLUME_COPY:-}" != 1 ]; then
+    C=$K/bento-volume-copies; D=$C/$(date -u +%Y%m%dT%H%M%SZ)-$OLD
+    NEED=$(du -sk $K/storage | cut -f1); FREE=$(df -Pk $K | awk 'NR==2 {print $4}')
+    if [ "$FREE" -lt $((NEED + 1048576)) ]; then
+      echo "a new image: copying the volumes first needs $((NEED / 1024)) MB plus 1 GB free in the data volume, and $((FREE / 1024)) MB is free. Free space (older copies in bento-volume-copies count), or set BENTO_SKIP_VOLUME_COPY=1 for this one start." >&2
+      exit 1
+    fi
+    # A copy cut short by a crash is left as *.partial and removed here. Each step is its own
+    # statement so set -e stops on a failed one; nothing is pruned or recorded until the copy is whole.
+    mkdir -p $C
+    rm -rf $C/*.partial
+    if ! cp -a $K/storage "$D.partial"; then
+      rm -rf "$D.partial"
+      echo "a new image: copying the volumes to $D failed; nothing was changed. Free space, or set BENTO_SKIP_VOLUME_COPY=1 for this one start." >&2
+      exit 1
+    fi
+    mv "$D.partial" "$D"
+    echo "a new image: copied the volumes ($((NEED / 1024)) MB) to $D"
+    ls -1 $C | sort | head -n -2 | while read -r d; do rm -rf "${C:?}/$d"; done
+  fi
+  echo "$V" > $K/bento-image-version
+fi
 # sero's OIDC lane reads the service-account issuer anonymously.
 exec /bin/k3s server --node-name="$NODE_NAME" --kube-apiserver-arg=anonymous-auth=true "$@"

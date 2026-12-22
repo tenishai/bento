@@ -27,6 +27,7 @@ services:
       SLACK_URL: ${SLACK_URL:-}
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
+      BENTO_SKIP_VOLUME_COPY: ${BENTO_SKIP_VOLUME_COPY:-}
 volumes:
   bento-data:
     name: bento-data   # the same volume the docker run commands use

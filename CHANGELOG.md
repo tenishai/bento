@@ -6,6 +6,9 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Added
 
+- The first start on a new image copies every volume aside (`bento-volume-copies` in the data
+  volume, last two kept) before k3s starts, and stops if there isn't room. `BENTO_SKIP_VOLUME_COPY=1`
+  skips it. The guide says how to put a volume back. (issue 26)
 - **A `gvisor` RuntimeClass.** A pod that sets `runtimeClassName: gvisor` runs on gVisor's own
   kernel (release 20261222.0, baked in) instead of the host's, so code it runs doesn't reach the
   host kernel directly. It's for pods that run untrusted code, such as an agent's test runner;
