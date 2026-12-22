@@ -61,6 +61,10 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Changed
 
+- daedalus 0.18.0 (from 0.16.1). It carries the pi engine and an allowlisted environment for the
+  claude-code and pi engines (0.17.0), and on the litellm engine a system prompt whose fixed part
+  comes first, with three prompt-cache markers per request (0.18.0). No bundle or config change;
+  litellm stays at 1.104.2.
 - **`gemini/` models are refused at start.** kobo doesn't take Gemini, so a Gemini box got no
   `onigiri` and no message saying why, and a build with one failed. The box now stops with a reason;
   reach Gemini models through OpenRouter (`openrouter/google/<model>`).
