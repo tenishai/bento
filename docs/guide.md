@@ -176,6 +176,24 @@ With `docker run`: `docker pull ghcr.io/tenishai/bento:latest`, `docker rm -f be
 Each image tag other than `latest` is the commit it was built from; set `BENTO_TAG` to stay on one.
 Going back to an older image on newer data is untested.
 
+The first start on a new image copies every volume (agents' memories, cabal, sero, bab's
+database) into the `bento-data` volume, at `bento-volume-copies/<date>-<old version>`, before
+anything runs. The last two copies are kept. It's a safety net, not a backup: it's in the same
+volume. If there isn't room for it plus 1 GB, the box stops and says so; free some space, or set
+`BENTO_SKIP_VOLUME_COPY=1` to start without the copy.
+
+To put one volume back, stop the box and copy its folder over the current one. Folders are named
+`pvc-<id>_<namespace>_<name>`; a volume that was deleted and made again has a new `<id>`, so match
+on the namespace and name:
+
+```sh
+docker compose stop
+docker run --rm -v bento-data:/d alpine sh -c 'ls /d/bento-volume-copies/*/ && ls /d/storage'
+docker run --rm -v bento-data:/d alpine sh -c \
+  'cp -a /d/bento-volume-copies/<copy>/<old folder>/. /d/storage/<current folder>/'
+docker compose start
+```
+
 ## Back up and restore
 
 Stop the box, copy the volume and the folder, start it again. The services' images are left out of
@@ -184,7 +202,7 @@ the copy, because the box unpacks them again:
 ```sh
 docker compose stop
 docker run --rm -v bento-data:/b/data -v "$PWD/config:/b/config" -v "$PWD:/out" alpine \
-  tar -czf /out/bento-backup.tgz -C /b --exclude=data/agent/containerd data config
+  tar -czf /out/bento-backup.tgz -C /b --exclude=data/agent/containerd --exclude=data/bento-volume-copies data config
 docker compose start
 ```
 
