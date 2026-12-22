@@ -37,6 +37,8 @@ What changes for someone running bento. Images are tagged with the commit they w
   address. Before, the one-press button was always shown and could not work in a box with no
   sign-in. The [guide](docs/guide.md#slack) has the steps.
 - Docker Compose: `compose.yaml` and `.env.example`.
+- [How bento fits together](docs/architecture.md): what each service in the box does, how an
+  agent's work moves between them, what happens at boot, and where to change what.
 - A [user guide](docs/guide.md): what the first start does and how long it takes,
   settings, sign-in, where data is kept, upgrades, backups and troubleshooting. How the image is
   built moved to [docs/building.md](docs/building.md).

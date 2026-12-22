@@ -1,6 +1,7 @@
 # Building bento
 
-How the image is made, for people changing bento. To run it, see the [README](../README.md).
+How the image is made, for people changing bento. To run it, see the [README](../README.md). For what
+each service does and how they connect, see [How bento fits together](architecture.md).
 
 ## Build
 
