@@ -46,6 +46,7 @@ takes about 2 minutes to come back.
 | `ADMIN_PASSWORD` | `k0b0` | Its password, with `ROOM_URL` |
 | `SLACK_URL` | none | The https address Slack reaches the box at ([Slack](#slack)) |
 | `PUID`, `PGID` | `1000` | Who owns the files in the `/config` folder |
+| `BENTO_SKIP_VOLUME_COPY` | none | `1`: start a new image without first copying the volumes ([Upgrade](#upgrade)). Remove it afterwards |
 | `BENTO_LISTEN` | `127.0.0.1:8080:80` | Compose only: the published port, as `-p` takes it |
 | `BENTO_TAG` | `latest` | Compose only: the image tag |
 
@@ -179,10 +180,14 @@ Going back to an older image on newer data is untested.
 The first start on a new image copies every volume (agents' memories, cabal, sero, bab's
 database) into the `bento-data` volume, at `bento-volume-copies/<date>-<old version>`, before
 anything runs. The last two copies are kept. It's a safety net, not a backup: it's in the same
-volume. If there isn't room for it plus 1 GB, the box stops and says so; free some space, or set
-`BENTO_SKIP_VOLUME_COPY=1` to start without the copy.
+volume. If there isn't room for it plus 1 GB, or the copy fails, the box stops and says so. Free
+some space (deleting an older folder in `bento-volume-copies` counts), or set
+`BENTO_SKIP_VOLUME_COPY=1` for that one start and remove it afterwards: while it's set, every
+upgrade skips the copy. The copies keep whatever a volume held at the time, including data you
+later delete or keys you later rotate, until two more upgrades have replaced them.
 
-To put one volume back, stop the box and copy its folder over the current one. Folders are named
+To put one volume back, stop the box and replace the current folder's contents with the copy's.
+Folders are named
 `pvc-<id>_<namespace>_<name>`; a volume that was deleted and made again has a new `<id>`, so match
 on the namespace and name:
 
@@ -190,7 +195,8 @@ on the namespace and name:
 docker compose stop
 docker run --rm -v bento-data:/d alpine sh -c 'ls /d/bento-volume-copies/*/ && ls /d/storage'
 docker run --rm -v bento-data:/d alpine sh -c \
-  'cp -a /d/bento-volume-copies/<copy>/<old folder>/. /d/storage/<current folder>/'
+  'find /d/storage/<current folder> -mindepth 1 -delete &&
+   cp -a /d/bento-volume-copies/<copy>/<old folder>/. /d/storage/<current folder>/'
 docker compose start
 ```
 

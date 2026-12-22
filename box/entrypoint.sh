@@ -90,11 +90,19 @@ if [ "$V" != "$OLD" ]; then
     C=$K/bento-volume-copies; D=$C/$(date -u +%Y%m%dT%H%M%SZ)-$OLD
     NEED=$(du -sk $K/storage | cut -f1); FREE=$(df -Pk $K | awk 'NR==2 {print $4}')
     if [ "$FREE" -lt $((NEED + 1048576)) ]; then
-      echo "a new image: copying the volumes first needs $((NEED / 1024)) MB plus 1 GB free in the data volume, and $((FREE / 1024)) MB is free. Free space, or set BENTO_SKIP_VOLUME_COPY=1 to start without a copy." >&2
+      echo "a new image: copying the volumes first needs $((NEED / 1024)) MB plus 1 GB free in the data volume, and $((FREE / 1024)) MB is free. Free space (older copies in bento-volume-copies count), or set BENTO_SKIP_VOLUME_COPY=1 for this one start." >&2
       exit 1
     fi
-    # A copy cut short by a crash is left as *.partial and removed here.
-    mkdir -p $C && rm -rf $C/*.partial && cp -a $K/storage "$D.partial" && mv "$D.partial" "$D"
+    # A copy cut short by a crash is left as *.partial and removed here. Each step is its own
+    # statement so set -e stops on a failed one; nothing is pruned or recorded until the copy is whole.
+    mkdir -p $C
+    rm -rf $C/*.partial
+    if ! cp -a $K/storage "$D.partial"; then
+      rm -rf "$D.partial"
+      echo "a new image: copying the volumes to $D failed; nothing was changed. Free space, or set BENTO_SKIP_VOLUME_COPY=1 for this one start." >&2
+      exit 1
+    fi
+    mv "$D.partial" "$D"
     echo "a new image: copied the volumes ($((NEED / 1024)) MB) to $D"
     ls -1 $C | sort | head -n -2 | while read -r d; do rm -rf "${C:?}/$d"; done
   fi
