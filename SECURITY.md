@@ -19,7 +19,10 @@ belongs in that project's own repository. Send it to the same address if you're 
 
 bento is for trying the suite on a machine and network you trust.
 
-- The container runs `--privileged`, so root inside it is effectively root on the host.
+- The container runs `--privileged`, so root inside it is effectively root on the host. A pod that
+  escapes its container on the default runtime (runc) gets that root. Pods that run untrusted code
+  can ask for `runtimeClassName: gvisor`, which puts gVisor's own kernel between them and the host's;
+  bento's own services don't use it. gVisor's kernel itself runs inside the privileged container.
 - Without `ROOM_URL`, kobo has no sign-in: anyone who can reach the published port is an admin.
 - With `ROOM_URL`, the admin password is `k0b0` until you set `ADMIN_PASSWORD`.
 - With `SLACK_URL`, the box tells that address apart by the name a request asks for. A tunnel that

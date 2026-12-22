@@ -33,7 +33,8 @@ stays in the seed container, which is deleted; the image doesn't carry it.
 The versions are pinned in `env.sh`: k3s v1.36.3, cabal v0.7.1, liminal v0.12.0,
 techne v0.21.0, sero v0.1.5, bab v0.4.37, kobo v0.3.111, daedalus v0.16.1, gojira v1.10.3,
 OpenBao chart 0.28.4, External Secrets chart 2.6.0, helm v3.19.0. agentgateway v1.8.1 is pinned in
-`overlays/agentgateway/agentgateway.yaml`.
+`overlays/agentgateway/agentgateway.yaml`. gVisor release 20261222.0 is pinned in `box/Dockerfile`, with
+the checksum of each processor's download.
 
 ## What the build does
 
@@ -82,10 +83,11 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 
 | File | What it does |
 |---|---|
-| `Dockerfile` | `rancher/k3s` plus the manifests, entrypoint and the two helper commands |
-| `entrypoint.sh` | Renders the manifests from the environment, links the baked images in, starts k3s |
+| `Dockerfile` | `rancher/k3s` plus gVisor's `runsc`, the manifests, entrypoint and the two helper commands |
+| `entrypoint.sh` | Renders the manifests from the environment, links the baked images in, adds gVisor to containerd, starts k3s |
 | `manifests/bento-bootstrap.yaml` | Namespace, cluster-admin service account, state PVC, the per-boot bootstrap Job, and the kobo token-renew CronJob |
 | `manifests/bento-frontdoor.yaml` | Traefik ingress: port 80 to kobo |
+| `manifests/bento-gvisor.yaml` | RuntimeClass `gvisor`, for pods that run untrusted code |
 | `installer/Dockerfile` | The Job's image: kubectl, helm 3, `cbl`, the repos at the kit's tags, the OpenBao and External Secrets charts |
 | `bootstrap.sh` | Runs phases 30-70, in three lanes side by side, then 90, against a persistent `/state` |
 | `bento-check` | Runs phase 99 as a Job and prints the table |
@@ -109,6 +111,8 @@ Box-only behaviour:
   checks before it creates, so a finished install only unseals OpenBao.
 - The entrypoint adds a dummy default route when there is none (k3s refuses to start
   without one) and passes `--kube-apiserver-arg=anonymous-auth=true`.
+- The entrypoint writes `agent/etc/containerd/config-v3.toml.tmpl`, which adds gVisor's `runsc` to
+  containerd for RuntimeClass `gvisor`. k3s doesn't detect gVisor by itself.
 - The `kobo-token-renew` CronJob renews kobo's 24 h cabal token every 12 h.
 
 ## Publish

@@ -6,6 +6,11 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Added
 
+- **A `gvisor` RuntimeClass.** A pod that sets `runtimeClassName: gvisor` runs on gVisor's own
+  kernel (release 20261222.0, baked in) instead of the host's, so code it runs doesn't reach the
+  host kernel directly. It's for pods that run untrusted code, such as an agent's test runner;
+  bento's own services stay on the default runtime. `bento-check` starts one such pod and checks
+  its kernel. The image grows by about 190 MB.
 - **`onigiri` is the room's concierge.** It wears a new Concierge persona, in every room's catalog,
   and kobo's roster-only colleague mode: it knows which agents are in the room and points people to
   them, and it doesn't call them on anyone's behalf. An `onigiri` from before is switched once, at

@@ -1,0 +1,10 @@
+# Pods that run untrusted code (an agent's tests, say) ask for runtimeClassName: gvisor and get
+# gVisor's own kernel instead of the host's. entrypoint.sh adds the runsc runtime to containerd.
+# overhead: what each gVisor pod costs beyond its containers, so scheduling and quotas count it.
+# Measured 2026-12-22: an idle pod's cgroup held 21 MiB on gVisor against 4 MiB on runc; 64Mi
+# leaves room for gVisor's kernel to grow under load.
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata: {name: gvisor}
+handler: runsc
+overhead: {podFixed: {memory: 64Mi, cpu: 100m}}
