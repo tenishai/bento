@@ -8,6 +8,7 @@ The container image also contains third-party software, each under its own licen
 
   k3s, with containerd and the Kubernetes components it bundles   Apache-2.0
     https://github.com/k3s-io/k3s
+  gVisor                   Apache-2.0   https://github.com/google/gvisor
   kubectl                  Apache-2.0   https://github.com/kubernetes/kubernetes
   Helm                     Apache-2.0   https://github.com/helm/helm
   Traefik                  MIT          https://github.com/traefik/traefik

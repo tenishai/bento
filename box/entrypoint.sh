@@ -59,6 +59,17 @@ KEY=$(printf '%s' "$MODEL_API_KEY" | tr -d '\r\n' | sed "s/'/''/g")
 chmod 600 "$M/bento-bootstrap.yaml"
 printf -- "---\napiVersion: v1\nkind: Secret\nmetadata: {name: model-key, namespace: bento}\nstringData: {key: '%s'}\n" "$KEY" >> "$M/bento-bootstrap.yaml"
 unset KEY
+# gVisor (runsc, baked in by the Dockerfile) as a containerd runtime for RuntimeClass gvisor
+# (bento-gvisor.yaml). k3s does not find runsc by itself; it reads this template at each start.
+# Quote the plugin name: unquoted, its dots split it into nested tables, the file still parses,
+# and runsc silently goes missing (only bento-check would notice).
+mkdir -p /var/lib/rancher/k3s/agent/etc/containerd
+cat > /var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.tmpl <<'T'
+{{ template "base" . }}
+
+[plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runsc]
+  runtime_type = "io.containerd.runsc.v1"
+T
 # A fixed node name: k3s defaults to the hostname, which changes when the container is
 # recreated, stranding every volume on the old node. The name is recorded in the volume;
 # NODE_NAME overrides it.
