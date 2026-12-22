@@ -112,7 +112,8 @@ Box-only behaviour:
 - The entrypoint adds a dummy default route when there is none (k3s refuses to start
   without one) and passes `--kube-apiserver-arg=anonymous-auth=true`.
 - The entrypoint writes `agent/etc/containerd/config-v3.toml.tmpl`, which adds gVisor's `runsc` to
-  containerd for RuntimeClass `gvisor`. k3s doesn't detect gVisor by itself.
+  containerd for RuntimeClass `gvisor`. k3s doesn't detect gVisor by itself. It replaces any template
+  already in the data volume, on every boot.
 - The `kobo-token-renew` CronJob renews kobo's 24 h cabal token every 12 h.
 
 ## Publish

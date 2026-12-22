@@ -62,8 +62,10 @@ fi
 # RuntimeClass gvisor: a pod that asks for it must run on gVisor's kernel, not the host's.
 # It runs this check's own image, which is baked in, so the box needs no network for it.
 IMG=$(kubectl -n bento get pod "$HOSTNAME" -o jsonpath='{.spec.containers[0].image}')
-r=$(timeout 180 kubectl -n bento run "gvisor-check-$$" --rm -i --restart=Never --quiet --image="$IMG" --image-pull-policy=Never \
+P=gvisor-check-$(date +%s)   # a fresh name: a pod an interrupted check left behind can't block this one
+r=$(timeout 180 kubectl -n bento run "$P" --rm -i --restart=Never --quiet --image="$IMG" --image-pull-policy=Never \
   --overrides='{"spec":{"runtimeClassName":"gvisor","automountServiceAccountToken":false}}' --command -- uname -r 2>&1 | tail -1)
+kubectl -n bento delete pod "$P" --ignore-not-found --wait=false >/dev/null 2>&1   # if the timeout cut --rm short
 ok "gvisor: runtime class" "$(echo "$r" | grep -q -- '-gvisor$' && echo PASS || echo FAIL) kernel=${r:0:60}"
 kubectl top nodes --no-headers | awk '{print "node memory: " $4 " (" $5 ")"}'
 kubectl get pods -A --no-headers | awk '$4!="Running" && $4!="Completed" {print "not running:", $1"/"$2, $4}'

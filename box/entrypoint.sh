@@ -61,7 +61,8 @@ printf -- "---\napiVersion: v1\nkind: Secret\nmetadata: {name: model-key, namesp
 unset KEY
 # gVisor (runsc, baked in by the Dockerfile) as a containerd runtime for RuntimeClass gvisor
 # (bento-gvisor.yaml). k3s does not find runsc by itself; it reads this template at each start.
-# The keys must be double-quoted: k3s will not start on a template it cannot parse.
+# Quote the plugin name: unquoted, its dots split it into nested tables, the file still parses,
+# and runsc silently goes missing (only bento-check would notice).
 mkdir -p /var/lib/rancher/k3s/agent/etc/containerd
 cat > /var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.tmpl <<'T'
 {{ template "base" . }}
