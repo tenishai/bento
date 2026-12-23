@@ -93,7 +93,7 @@ What changes for someone running bento. Images are tagged with the commit they w
   connection, the skills pages and Activity, and the cloud tools above. kobo runs its database
   migrations when it starts after an upgrade.
 - bab 0.4.37, kobo 0.3.111 and daedalus 0.16.1 (from 0.4.36, 0.3.107 and 0.15.0): the versions that
-  carry everything under Added above. kobo runs its database migrations when it starts after an
+  carry the rest of Added above. kobo runs its database migrations when it starts after an
   upgrade.
 - bab 0.4.36, kobo 0.3.107 and gojira 1.10.3 (from 0.4.35, 0.3.105 and 1.9.0). kobo runs one
   database migration when it starts after an upgrade. Its new trimming of long tasks stays off
