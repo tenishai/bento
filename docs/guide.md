@@ -187,7 +187,8 @@ start, so an edit to it doesn't last.
 
 Chat is [Open WebUI](https://github.com/open-webui/open-webui) running beside kobo, for working with
 your agents by talking: "make me an agent that reviews pull requests", "ask onigiri who can help
-with this". kobo's sidebar has a **Chat** link that opens it in a new tab. The link is there only
+with this". You talk to **onigiri**, who knows the room and does the work with kobo's tools. The first
+time, on a box with no model, onigiri sends you to the room's first page to give it one. kobo's sidebar has a **Chat** link that opens it in a new tab. The link is there only
 when Chat is on.
 
 **A box with no sign-in** started with Compose has Chat at http://127.0.0.1:8081. It answers on the
@@ -210,6 +211,12 @@ of Chat too. Logging out of Chat leaves you signed in to kobo.
 - **Models.** Chat offers the models the room has, a model you add later included. Its calls go
   straight to the model's server, so an agent's spend limit and kobo's Usage page don't count them.
   Models on Bedrock and Vertex aren't offered. The model has to be able to call tools.
+- **onigiri** in Chat uses the first model in that list. Pick another name in Chat's model menu to talk
+  to a model directly. The agent called `onigiri` in kobo is a separate one, and the two don't
+  share what they remember.
+- **Keys and tokens.** Don't paste them in Chat. If you do, bento takes out the common kinds (GitHub,
+  GitLab, Anthropic, OpenAI, Slack, AWS, Google and private keys) before a model sees them, but
+  Chat's own history keeps what you typed, so revoke it.
 - **Tools.** Chat starts with ten of kobo's tools, because all 49 are too much for a small model.
   Change the list in Chat under **Admin Settings**.
 - **Files** you attach are given to the model whole; there is no search over documents, and web

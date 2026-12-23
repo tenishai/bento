@@ -5,6 +5,12 @@ them in the Secret `agentgateway-room`, and a new box gets its first model on th
 page, after Chat has started: reading the Secret per request means nothing has to restart.
 Calls go straight to the model's server, so the room's per-agent spend limits don't count them.
 
+The first name in the list is `onigiri`: the room's first model with onigiri.md in front of the
+conversation. It is listed on a box with no model too, and says where to give it one.
+
+Keys and tokens in a conversation are blanked before any model sees them. Chat's own database
+still has what the person typed.
+
 /mcp (only with LOCAL_MCP=1, a box with no sign-in) is kobo's MCP server. With no sign-in kobo
 answers it to this machine alone, by the Host a caller names; Chat is held to this machine too
 (its route takes 127.0.0.1 and localhost only), so the door names it.
@@ -13,12 +19,14 @@ import base64
 import http.client
 import json
 import os
+import re
 import ssl
 import sys
 import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlsplit
 
 SA = "/var/run/secrets/kubernetes.io/serviceaccount"
@@ -26,7 +34,32 @@ STATE = "https://kubernetes.default.svc/api/v1/namespaces/agentgateway/secrets/a
 KOBO = os.environ.get("KOBO_ADDRESS", "http://kobo.kobo.svc.cluster.local")
 NO_KEY = {"", "none", "no-auth", "sk-no-auth", "EMPTY"}   # kobo's marks for a server that takes no key
 MAX_BODY = 64 * 1024 * 1024   # a chat with pictures in it
+ONIGIRI = "onigiri"
+# Shapes that are keys and nothing else, so ordinary writing is left alone.
+SECRET = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)"
+    r"|\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|glpat-[\w-]{20,}|sk-[\w-]{20,}|xox[a-z]-[\w-]{10,}"
+    r"|xapp-[\w-]{10,}|AKIA[0-9A-Z]{16}|AIza[\w-]{35})", re.S)
 _seen: tuple[float, dict] = (0.0, {})
+
+
+def blank_keys(value):
+    """The same messages with every key in them replaced. Pictures (data: addresses) are left alone."""
+    if isinstance(value, str):
+        return value if value.startswith("data:") else SECRET.sub("[a key was removed here]", value)
+    if isinstance(value, list):
+        return [blank_keys(v) for v in value]
+    if isinstance(value, dict):
+        return {k: blank_keys(v) for k, v in value.items()}
+    return value
+
+
+def as_onigiri(messages: list) -> list:
+    """onigiri.md first, joined with a system message already there: some models take only one."""
+    text = (Path(__file__).parent / "onigiri.md").read_text().strip()
+    if messages and messages[0].get("role") == "system" and isinstance(messages[0].get("content"), str):
+        return [{**messages[0], "content": f"{text}\n\n{messages[0]['content']}"}, *messages[1:]]
+    return [{"role": "system", "content": text}, *messages]
 
 
 def models_from(state: dict) -> dict[str, dict]:
@@ -84,6 +117,23 @@ class Door(BaseHTTPRequestHandler):
     def _error(self, code: int, message: str) -> None:
         self._json(code, {"error": {"message": message}})
 
+    def _no_model(self, stream: bool) -> None:
+        """onigiri's one answer on a box that has been given no model."""
+        text = ("I'm onigiri, and I need a model before I can talk. Open "
+                f"{os.environ.get('ROOM') or 'the room'} and it asks for one: a key from Anthropic or OpenAI, or the "
+                "address of a model you run. Then come back and say hello again.")
+        reply = {"id": "no-model", "created": int(time.time()), "model": ONIGIRI}
+        if not stream:
+            return self._json(200, {**reply, "object": "chat.completion", "choices": [
+                {"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}]})
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        for delta, end in (({"role": "assistant", "content": text}, None), ({}, "stop")):
+            piece = {**reply, "object": "chat.completion.chunk", "choices": [{"index": 0, "delta": delta, "finish_reason": end}]}
+            self.wfile.write(f"data: {json.dumps(piece)}\n\n".encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+
     def _pass(self, url: str, body: bytes | None, headers: dict[str, str]) -> None:
         """Send the request on and stream the answer back as it comes."""
         to = urlsplit(url)
@@ -127,13 +177,20 @@ class Door(BaseHTTPRequestHandler):
             return self._error(502, f"the room's models could not be read: {e}")
         if path == "/v1/models" and self.command == "GET":
             return self._json(200, {"object": "list", "data": [
-                {"id": name, "name": m["label"], "object": "model", "owned_by": "room"} for name, m in known.items()]})
+                {"id": ONIGIRI, "name": ONIGIRI, "object": "model", "owned_by": "room"}, *(
+                {"id": name, "name": m["label"], "object": "model", "owned_by": "room"} for name, m in known.items() if name != ONIGIRI)]})
         if path == "/v1/chat/completions" and self.command == "POST":
             try:
                 asked = json.loads(body or b"{}")
-                model = known.get(asked.get("model"))
+                onigiri = asked.get("model") == ONIGIRI
+                model = next(iter(known.values()), None) if onigiri else known.get(asked.get("model"))
+                asked["messages"] = blank_keys(asked.get("messages") or [])
+                if onigiri:
+                    asked["messages"] = as_onigiri(asked["messages"])
             except (ValueError, AttributeError, TypeError):
                 return self._error(400, "not a chat request")
+            if model is None and onigiri:
+                return self._no_model(bool(asked.get("stream")))
             if model is None:
                 return self._error(404, "the room has no such model")
             headers = {"Content-Type": "application/json", "Accept": self.headers.get("Accept") or "*/*"}

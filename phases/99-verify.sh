@@ -73,7 +73,8 @@ import json, os, sqlite3, urllib.request as u
 door = json.load(u.urlopen("http://127.0.0.1:9099/v1/models", timeout=20))["data"]
 row = sqlite3.connect("file:/app/backend/data/webui.db?mode=ro", uri=True).execute("select value from config where key = ?", ("tool_server.connections",)).fetchone()
 kobo = [c["auth_type"] for c in json.loads(row[0] if row else "[]") if (c.get("info") or {}).get("id") == "kobo"]
-print("up models=%d kobo=%s" % (len(door), (kobo or ["removed"])[0]))' 2>&1 | tail -1)
+assert door[0]["id"] == "onigiri", door
+print("up models=%d kobo=%s" % (len(door) - 1, (kobo or ["removed"])[0]))' 2>&1 | tail -1)
 ok "chat: models and kobo's tools" "$(echo "$r" | grep -q '^up' && echo PASS || echo FAIL) ${r:0:90}"
 else ok "chat" "SKIP it is off (CHAT_URL)"; fi
 kubectl top nodes --no-headers | awk '{print "node memory: " $4 " (" $5 ")"}'
