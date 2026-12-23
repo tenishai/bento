@@ -19,11 +19,12 @@ and network you trust: see the [known limits](SECURITY.md#known-limits).
 
 ## Start it
 
-You need Linux on x86_64, Docker that allows `--privileged`, about 3 GiB of memory, about 11 GB
-of disk (the image plus its data), and a model: an API key from Anthropic or OpenAI, or a model
-server you run (Ollama, LM Studio, llama.cpp, vLLM). The published image is for x86_64 only. An arm64
-one, for Apple silicon Macs and arm64 servers, is being tested; until it is published you can
-[build it](docs/building.md#build) on an arm64 machine. Docker Desktop and Podman are untested.
+You need a Mac or Linux machine, Docker that allows `--privileged`, about 3 GiB of memory, about
+11 GB of disk (the image plus its data), and a model: an API key from Anthropic or OpenAI, or a model
+server you run (Ollama, LM Studio, llama.cpp, vLLM). The published image runs on x86_64 and arm64,
+so Apple silicon Macs and arm64 servers pull the right one on their own. On a Mac it's tested with
+colima; give its VM at least 3 GiB of memory (`colima start --memory 4`). Docker Desktop and Podman
+are untested.
 
 With Docker Compose:
 
