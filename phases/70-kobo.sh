@@ -4,12 +4,21 @@ O=/root/kobo/k8s/overlays/home; rm -rf $O; cp -r $KIT/overlays/kobo $O
 sed -i "s/KOBO_TAG/$KOBO_TAG/" $O/kustomization.yaml
 sed -i "s/DAEDALUS_TAG/$DAEDALUS_TAG/" $O/config.yaml $O/org.yaml
 sed -i "s/HOME_EMAIL/$HOME_EMAIL/" $O/config.yaml
+# The room's links to the other apps this box runs: one entry for each that is on, none otherwise.
+LINKS= MCP= END=
+if chat_on; then LINKS="{label: Chat, url: \"$CHAT_URL/\", icon: chat}"; fi
 if [ -n "${ROOM_URL:-}" ]; then
   # Sign-in (phase 65): Dex's one account is the room's operator, and the admin panel is theirs.
   ROOM_URL=${ROOM_URL%/}
   sed -i '/^allow_unauthenticated:/d' $O/config.yaml
+  if [ -n "$LINKS" ]; then
+    # Logging out of kobo ends Dex's session, and with it Chat's. Chat's connection to kobo's MCP
+    # server comes back to Chat's address; claude.ai's is the one kobo allows when none are listed.
+    END="end_provider_session: true, "
+    MCP="redirect_hosts: [\"claude.ai/api/mcp/auth_callback\", \"$(echo "${CHAT_URL#https://}" | tr A-Z a-z)\"]"
+  fi
   cat >> $O/config.yaml <<Y
-sign_in: {issuer: "$ROOM_URL/dex", client_id: kobo, room_url: "$ROOM_URL", provider: tenish}
+sign_in: {${END}issuer: "$ROOM_URL/dex", client_id: kobo, room_url: "$ROOM_URL", provider: tenish}
 operators: ["$ADMIN_EMAIL"]
 Y
   cat $O/patch-sign-in.yaml >> $O/kustomization.yaml
@@ -40,7 +49,7 @@ slack_host() { local h=${1#https://}; h=${h%%/*}; echo "${h%%:*}"; }
 case ${SLACK_URL:-} in
   https://?*)
     SLACK_URL=${SLACK_URL%/}
-    echo "mcp: {issuer_base_url: \"$SLACK_URL\"}" >> $O/config.yaml
+    MCP="${MCP:+$MCP, }issuer_base_url: \"$SLACK_URL\""
     if [ "$(slack_host "$SLACK_URL")" = "$(slack_host "${ROOM_URL:-}")" ]; then
       kubectl -n kobo delete ingressroute/slack-door middleware/slack-door-https middleware/slack-door-closed --ignore-not-found >/dev/null
     else
@@ -51,6 +60,8 @@ case ${SLACK_URL:-} in
     sed -i '/^slack_relay:/d' $O/config.yaml
     kubectl -n kobo delete ingressroute/slack-door middleware/slack-door-https middleware/slack-door-closed --ignore-not-found >/dev/null ;;
 esac
+[ -z "$LINKS" ] || echo "sidebar_links: [$LINKS]" >> $O/config.yaml
+[ -z "$MCP" ] || echo "mcp: {$MCP}" >> $O/config.yaml
 kubectl apply -f /root/kobo/k8s/cluster/rbac.yaml | grep -v unchanged || true
 [ -s /root/.cabal/token ] || { echo "no cbl login; run phase 30 first"; exit 1; }
 if [ "$(kubectl -n kobo get secret kobo-cabal -o jsonpath='{.data.CABAL_OPERATOR_TOKEN}' 2>/dev/null | base64 -d)" != "$(cat /root/.cabal/token)" ]; then

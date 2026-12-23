@@ -52,6 +52,27 @@ if [ -d /charts ]; then
 else
   OPENBAO_REF=openbao/openbao; ESO_REF=external-secrets/external-secrets; helm_repo() { helm repo add "$1" "$2" >/dev/null 2>&1; helm repo update >/dev/null; }
 fi
+# Chat (phase 80) is on when CHAT_URL is an address it can have: with sign-in, https on ROOM_URL's own
+# host (the box's certificate names that one); with none, this machine by name, as kobo's MCP server.
+# Says why when it isn't; the room starts either way.
+chat_on() {
+  CHAT_URL=${CHAT_URL:-}; CHAT_URL=${CHAT_URL%/}
+  [ -n "$CHAT_URL" ] || return 1
+  local why= h=${CHAT_URL#*://} r=${ROOM_URL:-}; r=${r#*://}; r=${r%/}
+  if [ -n "$r" ]; then
+    case $CHAT_URL in https://*) ;; *) why="must start with https:// when ROOM_URL is set" ;; esac
+    [ "${h%%:*}" = "${r%%:*}" ] || why=${why:-"must have the host ROOM_URL has, ${r%%:*}"}
+    [ "$h" != "$r" ] || why="is ROOM_URL itself; Chat needs a port of its own"
+  else case $CHAT_URL in http://127.0.0.1:*|http://localhost:*) ;; *) why="must be http://127.0.0.1:<port> without ROOM_URL" ;; esac; fi
+  case $h in *[!A-Za-z0-9.:-]*) why="must be an address and a port, nothing after it" ;; *:*[0-9]) ;; *) why=${why:-"needs a port"} ;; esac
+  [ -z "$why" ] || { echo "Chat is off: CHAT_URL ($CHAT_URL) $why"; return 1; }
+}
+# Made once: Chat's own key, its secret at Dex, and the key Dex seals its session cookie with.
+chat_keys() {
+  kubectl create ns open-webui --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  kubectl -n open-webui get secret chat-keys >/dev/null 2>&1 || kubectl -n open-webui create secret generic chat-keys \
+    --from-literal=WEBUI_SECRET_KEY="$(rand)" --from-literal=OAUTH_CLIENT_SECRET="$(rand)" --from-literal=DEX_COOKIE_KEY="$(openssl rand -hex 16)" >/dev/null
+}
 # kobo's API for the phases. With sign-in (phase 65 stored ROOM_URL) the calls go through Traefik
 # at the box's address with a session from Dex's password form; without it, a port-forward.
 kobo_api() {

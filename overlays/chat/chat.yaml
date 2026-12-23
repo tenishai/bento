@@ -1,0 +1,92 @@
+# Chat (phase 80): Open WebUI beside kobo, on an address of its own because it can't be served
+# under a path. Its settings are the Secret chat-env, rendered per boot.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: chat, namespace: open-webui}
+---
+# The door reads the room's models, keys included, and nothing else.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: chat-room-models, namespace: agentgateway}
+rules: [{apiGroups: [""], resources: [secrets], resourceNames: [agentgateway-room], verbs: [get]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: chat-room-models, namespace: agentgateway}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: chat-room-models}
+subjects: [{kind: ServiceAccount, name: chat, namespace: open-webui}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: chat-data, namespace: open-webui}
+spec: {accessModes: [ReadWriteOnce], storageClassName: local-path, resources: {requests: {storage: 1Gi}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: chat, namespace: open-webui}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: chat}}
+  template:
+    metadata: {labels: {app: chat}, annotations: {bento/settings: "@SETTINGS@"}}
+    spec:
+      serviceAccountName: chat
+      # Chat runs tools its admin writes in Python: only the door gets the cluster token.
+      automountServiceAccountToken: false
+      containers:
+        - name: open-webui
+          image: ghcr.io/open-webui/open-webui:v0.13.5-slim
+          imagePullPolicy: IfNotPresent
+          envFrom: [{secretRef: {name: chat-env}}]
+          ports: [{containerPort: 8080}]
+          startupProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 3, failureThreshold: 100}
+          readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 10}
+          resources: {requests: {memory: 512Mi}, limits: {memory: 2Gi}}
+          volumeMounts:
+            - {name: data, mountPath: /app/backend/data, subPath: open-webui}
+            - {name: ca, mountPath: /ca, readOnly: true}
+        # Which sign-ins were ended from kobo: Open WebUI keeps that list only in Redis.
+        - name: valkey
+          image: docker.io/valkey/valkey:8.1.13-alpine
+          imagePullPolicy: IfNotPresent
+          args: [valkey-server, --bind, 127.0.0.1, --port, "6379", --appendonly, "yes"]
+          resources: {requests: {memory: 16Mi}, limits: {memory: 128Mi}}
+          volumeMounts: [{name: data, mountPath: /data, subPath: valkey}]
+        - name: door
+          image: docker.io/library/gojira-k8s:bento   # for its Python
+          imagePullPolicy: IfNotPresent
+          command: [python, -u, /door/door.py]
+          env: [{name: LOCAL_MCP, value: "@LOCAL_MCP@"}]
+          resources: {requests: {memory: 32Mi}, limits: {memory: 256Mi}}
+          volumeMounts:
+            - {name: door, mountPath: /door, readOnly: true}
+            - {name: token, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true}
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: chat-data}}
+        - {name: door, configMap: {name: chat-door}}
+        - {name: ca, configMap: {name: bento-ca, optional: true}}
+        - name: token
+          projected:
+            sources:
+              - {serviceAccountToken: {path: token, expirationSeconds: 3600}}
+              - {configMap: {name: kube-root-ca.crt, items: [{key: ca.crt, path: ca.crt}]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: chat, namespace: open-webui}
+spec:
+  selector: {app: chat}
+  ports: [{port: 80, targetPort: 8080}]
+---
+# Only Traefik reaches Chat. With no sign-in Traefik says who is there (chat-person), so a pod
+# that could call Chat directly could be anyone, with kobo's tools in hand.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: chat, namespace: open-webui}
+spec:
+  podSelector: {matchLabels: {app: chat}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}}]
+      ports: [{protocol: TCP, port: 8080}]

@@ -35,13 +35,13 @@ sequenceDiagram
     K->>K: write the bundle, key and grants (sero, bab)
     K->>G: deploy
     G->>A: namespace, pod, bundle mounted
-    U->>K: Chat tab
+    U->>K: the agent's Chat tab in kobo
     K->>C: task for the agent
     C->>A: A2A task, with a token minted for this hop
     A->>W: model and tool calls, with the agent's own key
     W->>M: forwarded, metered against the agent's limit
     A-->>C: reply
-    C-->>K: reply shown in Chat
+    C-->>K: reply shown in that tab
 ```
 
 - **kobo is where agents are defined.** It writes each agent's bundle into the `/config` folder
@@ -56,7 +56,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   E["entrypoint.sh: render the manifests from the settings, link the baked images, start k3s"] --> J["bootstrap Job, named for this boot"]
-  J --> A["rooms lane: 30 cabal, 40 liminal, 45 agentgateway, 65 sign-in, 70 kobo (which runs 75 gojira-k8s)"]
+  J --> A["rooms lane: 30 cabal, 40 liminal, 45 agentgateway, 65 sign-in, 70 kobo (which runs 75 gojira-k8s), 80 Chat"]
   J --> B["secrets lane: 50 sero, 55 sero OIDC"]
   J --> C["permissions lane: 60 bab"]
   A & B & C --> F["90: restart what an upgrade changed"]

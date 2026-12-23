@@ -17,10 +17,14 @@ spec:
           imagePullPolicy: IfNotPresent
           args: [dex, serve, /etc/dex/config.yaml]
           ports: [{containerPort: 5556}]
+          env:
+            - {name: DEX_SESSIONS_ENABLED, value: "@SESSIONS@"}   # on with Chat (phase 65)
+            - {name: SSL_CERT_FILE, value: /box-ca/bundle.pem}    # it calls Chat over https at log out
           readinessProbe: {httpGet: {path: /dex/healthz, port: 5556}, periodSeconds: 5}
           resources: {requests: {memory: 32Mi}, limits: {memory: 128Mi}}
           volumeMounts:
             - {name: config, mountPath: /etc/dex, readOnly: true}
+            - {name: box-ca, mountPath: /box-ca, readOnly: true}
             - {name: web, mountPath: /srv/dex/web/templates/header.html, subPath: header.html}
             - {name: web, mountPath: /srv/dex/web/templates/footer.html, subPath: footer.html}
             - {name: web, mountPath: /srv/dex/web/templates/password.html, subPath: password.html}
@@ -30,6 +34,7 @@ spec:
       volumes:
         - {name: config, secret: {secretName: dex-config}}
         - {name: web, configMap: {name: dex-web}}
+        - {name: box-ca, configMap: {name: bento-ca}}
 ---
 apiVersion: v1
 kind: Service

@@ -12,6 +12,7 @@ Without Docker Compose, this `docker run` does the same as `docker compose up -d
 
 ```sh
 docker run -d --name bento --privileged --restart unless-stopped -p 127.0.0.1:8080:80 \
+  -p 127.0.0.1:8081:8081 -e CHAT_URL=http://127.0.0.1:8081 \
   --add-host host.docker.internal:host-gateway \
   -v bento-data:/var/lib/rancher/k3s -v "$PWD/config:/config" \
   ghcr.io/tenishai/bento:latest
@@ -29,7 +30,7 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | Docker downloads and unpacks the image (1.6 GB) | | 49 s |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
-| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, and the concierge `onigiri` if the settings name a model kobo takes | `phase 30`, `40`, `45`, `65`, `70` | 2 min |
+| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and [Chat](#chat) if you set `CHAT_URL` | `phase 30`, `40`, `45`, `65`, `70`, `80` | 2 min |
 | · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
 | · bab, for permissions | `phase 60` | 1 min |
 | A last check that everything is running | `phase 90` | 1 s |
@@ -58,9 +59,11 @@ takes about 2 minutes to come back.
 | `ADMIN_EMAIL` | `admin@tenish.ai` | The sign-in name, with `ROOM_URL`. No mail is sent to it |
 | `ADMIN_PASSWORD` | `k0b0` | Its password, with `ROOM_URL` |
 | `SLACK_URL` | none | The https address Slack reaches the box at ([Slack](#slack)) |
+| `CHAT_URL` | none; with Compose `http://127.0.0.1:8081` | Chat's address as a browser reaches it. Turns [Chat](#chat) on |
 | `PUID`, `PGID` | `1000` | Who owns the files in the `/config` folder |
 | `BENTO_SKIP_VOLUME_COPY` | none | `1`: start a new image without first copying the volumes ([Upgrade](#upgrade)). Remove it afterwards |
 | `BENTO_LISTEN` | `127.0.0.1:8080:80` | Compose only: the published port, as `-p` takes it |
+| `CHAT_LISTEN` | `127.0.0.1:8081:8081` | Compose only: Chat's published port |
 | `BENTO_TAG` | `latest` | Compose only: the image tag |
 
 A new `MODEL_ID` applies to cabal's personas. An agent keeps the model it was made with, and kobo
@@ -180,6 +183,39 @@ assistant runs on has to trust `config/ca.crt` first.
 bento has no setting to turn the server off yet: kobo's config is rebuilt from the image at every
 start, so an edit to it doesn't last.
 
+## Chat
+
+Chat is [Open WebUI](https://github.com/open-webui/open-webui) running beside kobo, for working with
+your agents by talking: "make me an agent that reviews pull requests", "ask onigiri who can help
+with this". kobo's sidebar has a **Chat** link that opens it in a new tab. The link is there only
+when Chat is on.
+
+**A box with no sign-in** started with Compose has Chat at http://127.0.0.1:8081. It answers on the
+machine the box runs on, and nowhere else. If something else uses port 8081, set both `CHAT_LISTEN`
+and `CHAT_URL` to another port. With `docker run`, add
+`-p 127.0.0.1:8081:8081 -e CHAT_URL=http://127.0.0.1:8081`.
+
+**A box with sign-in** (`ROOM_URL`) needs an address for Chat: the same host as `ROOM_URL`, https,
+and a port of its own. Until you give it one, Chat is off. In `.env`:
+
+```sh
+CHAT_LISTEN=192.168.1.20:8444:8081
+CHAT_URL=https://192.168.1.20:8444
+```
+
+You sign in once for both. The first time Chat uses a kobo tool it opens a page of the room: press
+**Allow**, and what Chat does in kobo is recorded as done by you. Logging out of kobo logs you out
+of Chat too. Logging out of Chat leaves you signed in to kobo.
+
+- **Models.** Chat offers the models the room has, a model you add later included. Its calls go
+  straight to the model's server, so an agent's spend limit and kobo's Usage page don't count them.
+  Models on Bedrock and Vertex aren't offered. The model has to be able to call tools.
+- **Tools.** Chat starts with ten of kobo's tools, because all 49 are too much for a small model.
+  Change the list in Chat under **Admin Settings**.
+- **Files** you attach are given to the model whole; there is no search over documents, and web
+  search is off until you set it up in Chat.
+- **To turn Chat off**, set `CHAT_URL=` in `.env`. Its conversations stay in the `bento-data` volume.
+
 ## Slack
 
 An agent can live in your Slack workspace: you mention it in a channel and it answers in the
@@ -227,6 +263,7 @@ Everything the services save is on the host, in two places, and survives restart
 | Install logs (the last ten) and the CA certificate | The `/config` folder: `logs/`, `ca.crt` |
 | Each agent's memory | The `bento-data` volume |
 | cabal's and liminal's data, sero's secrets (OpenBao), bab's database (Postgres), the gateway's record of model calls | The `bento-data` volume |
+| Chat's conversations and settings | The `bento-data` volume |
 | k3s itself, and its unpacked copy of the images | The `bento-data` volume |
 
 - **The `/config` folder** is `./config` with Compose, or the folder you mount with

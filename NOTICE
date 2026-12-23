@@ -17,6 +17,8 @@ The container image also contains third-party software, each under its own licen
   agentgateway             Apache-2.0   https://github.com/agentgateway/agentgateway
   External Secrets         Apache-2.0   https://github.com/external-secrets/external-secrets
   Dex                      Apache-2.0   https://github.com/dexidp/dex
+  Open WebUI               Open WebUI License   https://github.com/open-webui/open-webui
+  Valkey                   BSD-3-Clause https://github.com/valkey-io/valkey
   Litestream               Apache-2.0   https://github.com/benbjohnson/litestream
   tini                     MIT          https://github.com/krallin/tini
   PostgreSQL               PostgreSQL License   https://www.postgresql.org
@@ -24,8 +26,9 @@ The container image also contains third-party software, each under its own licen
   certifi                  MPL-2.0      https://github.com/certifi/python-certifi
 
 It also contains Python, the Python packages the services depend on, and Debian and Alpine
-packages. bento includes all of these unmodified. The source of the projects listed above is at
-their addresses. For the rest:
+packages. bento includes all of these unmodified. Open WebUI's licence is copied
+in licenses/open-webui.txt. The source of the projects listed above is at their addresses. For the
+rest:
 
   Python packages   Licence in each package's dist-info folder; source at https://pypi.org
   Debian packages   Licence texts under /usr/share/doc; source at https://sources.debian.org

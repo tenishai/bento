@@ -37,6 +37,13 @@ OpenBao chart 0.28.4, External Secrets chart 2.6.0, helm v3.19.0. agentgateway v
 `overlays/agentgateway/agentgateway.yaml`. gVisor release 20261222.0 is pinned in `box/Dockerfile`, with
 the checksum of each processor's download.
 
+Chat's images, Open WebUI v0.13.5 (slim) and valkey 8.1.13, are pinned in `overlays/chat/chat.yaml`.
+
+kobo is built with one change of ours, `patches/kobo-sidebar-links.patch`: `sidebar_links` in its
+config (the links phase 70 writes for the apps this box runs) and a log out that ends the sign-in
+page's session too. The build stops if the patch doesn't fit `KOBO_TAG`, and CI checks that. When
+it doesn't, apply it to the new version with `git apply --3way` and write the patch again.
+
 ## What the build does
 
 `build.sh` builds our images (phase 10) and the installer, boots a seed copy that installs
@@ -73,8 +80,9 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 |---|---|
 | `compose.yaml`, `.env.example` | The Docker Compose setup |
 | `box/` | The container: Dockerfile, entrypoint, the boot Job's manifests, the build |
-| `phases/` | The install steps the boot Job runs (30 cabal, 40 liminal, 45 agentgateway, 50/55 sero, 60 bab, 65 sign-in, 70 kobo, 75 gojira-k8s, 90 restarts after an upgrade), and 99, the checks `bento-check` runs |
+| `phases/` | The install steps the boot Job runs (30 cabal, 40 liminal, 45 agentgateway, 50/55 sero, 60 bab, 65 sign-in, 70 kobo, 75 gojira-k8s, 80 Chat, 90 restarts after an upgrade), and 99, the checks `bento-check` runs |
 | `overlays/` | Our patches and manifests for each service |
+| `patches/` | Our change to kobo, applied to its source before it is built |
 | `env.sh` | Versions of every service, and the model settings |
 | `suite/` | One Python base image with cabal, liminal, techne, daedalus and gojira from PyPI |
 | `gojira-k8s/` | A prototype of gojira's `kubernetes` target: deploys the agents kobo composes |
@@ -88,9 +96,10 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 | `entrypoint.sh` | Renders the manifests from the environment, links the baked images in, adds gVisor to containerd, starts k3s |
 | `manifests/bento-bootstrap.yaml` | Namespace, cluster-admin service account, state PVC, the per-boot bootstrap Job, and the kobo token-renew CronJob |
 | `manifests/bento-frontdoor.yaml` | Traefik ingress: port 80 to kobo |
+| `manifests/bento-chat-port.yaml` | Traefik's port 8081, for Chat |
 | `manifests/bento-gvisor.yaml` | RuntimeClass `gvisor`, for pods that run untrusted code |
 | `installer/Dockerfile` | The Job's image: kubectl, helm 3, `cbl`, the repos at the kit's tags, the OpenBao and External Secrets charts |
-| `bootstrap.sh` | Runs phases 30-70, in three lanes side by side, then 90, against a persistent `/state` |
+| `bootstrap.sh` | Runs phases 30-80, in three lanes side by side, then 90, against a persistent `/state` |
 | `bento-check` | Runs phase 99 as a Job and prints the table |
 | `bento-cbl` | cabal's CLI inside cabal-core, with kobo's operator token |
 | `healthy` | The Docker health check: this boot's bootstrap Job completed |

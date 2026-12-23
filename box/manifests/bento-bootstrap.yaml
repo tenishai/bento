@@ -42,6 +42,7 @@ spec:
             - {name: MODEL_API_KEY, valueFrom: {secretKeyRef: {name: model-key, key: key}}}
             - {name: ROOM_URL, value: "@ROOM_URL@"}
             - {name: SLACK_URL, value: "@SLACK_URL@"}
+            - {name: CHAT_URL, value: "@CHAT_URL@"}
             - {name: ADMIN_EMAIL, value: "@ADMIN_EMAIL@"}
             - {name: ADMIN_PASSWORD, value: '@ADMIN_PASSWORD@'}
             - {name: CONFIG, value: "@CONFIG@"}
