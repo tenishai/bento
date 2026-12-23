@@ -36,7 +36,7 @@ tail -f config/logs/install-*.log     # watch the install; appears after about a
 ```
 
 The first start takes about 4 minutes. When `docker ps` shows `healthy`, open
-<http://localhost:8080>. Later starts take about 2 minutes.
+<http://localhost:8080>. A restart takes 1 to 1.5 minutes.
 
 Prefer `docker run`? The [guide](docs/guide.md#what-happens-on-the-first-start) has the command
 and what each install step does.
