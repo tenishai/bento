@@ -63,7 +63,7 @@ flowchart TD
   F --> H["healthy: this boot's Job completed"]
 ```
 
-- **Every boot runs every phase**, and each checks before it creates, so a box that is already
+- **Every boot runs every install phase**, and each checks before it creates, so a box that is already
   installed only unseals OpenBao and moves on. A phase must never undo what someone changed or
   deleted (see [AGENTS.md](../AGENTS.md)).
 - **The lanes run side by side.** The rooms lane waits on the other two at two points: phase 70
