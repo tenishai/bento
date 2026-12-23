@@ -66,12 +66,22 @@ enablePasswordDB: true
 staticPasswords:
   - {email: "$(g ADMIN_EMAIL)", hash: "$HASH", username: admin, userID: 0d1e5c6a-7b2f-4e8a-9c3d-5f6a7b8c9d01}
 staticClients:
-  - {id: kobo, name: kobo, secret: "$(g KOBO_SIGN_IN_CLIENT_SECRET)", redirectURIs: ["$ROOM_URL/auth/callback"]}
+  - {id: kobo, name: kobo, secret: "$(g KOBO_SIGN_IN_CLIENT_SECRET)", redirectURIs: ["$ROOM_URL/auth/callback"], postLogoutRedirectURIs: ["$ROOM_URL/auth/signed-out"]}
 Y
+# With Chat, one sign-in opens both: Dex keeps a session, and tells Chat when kobo ends it.
+SESSIONS=false
+if chat_on; then
+  SESSIONS=true; chat_keys
+  ck() { kubectl -n open-webui get secret chat-keys -o jsonpath="{.data.$1}" | base64 -d; }
+  cat >> /tmp/dex.yaml <<Y
+  - {id: open-webui, name: Chat, secret: "$(ck OAUTH_CLIENT_SECRET)", redirectURIs: ["$CHAT_URL/oauth/oidc/callback", "$CHAT_URL/oauth/oidc/login/callback"], postLogoutRedirectURIs: ["$CHAT_URL/"], backchannelLogoutURI: "$CHAT_URL/oauth/backchannel-logout"}
+sessions: {absoluteLifetime: 168h, validIfNotUsedFor: 168h, ssoSharedWithDefault: all, cookieEncryptionKey: "$(ck DEX_COOKIE_KEY)"}
+Y
+fi
 kubectl -n kobo create secret generic dex-config --from-file=config.yaml=/tmp/dex.yaml --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 rm -f /tmp/dex.yaml
 kubectl -n kobo create configmap dex-web --from-file=$KIT/overlays/dex/web --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-kubectl apply -f $KIT/overlays/dex/dex.yaml | grep -v unchanged || true
+sed "s/@SESSIONS@/$SESSIONS/" $KIT/overlays/dex/dex.yaml | kubectl apply -f - | grep -v unchanged || true
 kubectl -n kobo rollout restart deploy/dex >/dev/null
 kubectl -n kobo rollout status deploy/dex --timeout=180s
 if [ -n "${CONFIG:-}" ]; then cp $S/ca.crt /config/ca.crt && chown "$PUID:$PGID" /config/ca.crt; fi

@@ -41,6 +41,9 @@ The first start takes about 4 minutes. When `docker ps` shows `healthy`, open
 Prefer `docker run`? The [guide](docs/guide.md#what-happens-on-the-first-start) has the command
 and what each install step does.
 
+The **Chat** link in kobo's sidebar opens [Chat](docs/guide.md#chat), at http://127.0.0.1:8081, where
+you can make agents and work with them by talking.
+
 ## Give it a model
 
 kobo's first page asks. Paste an Anthropic or OpenAI key, or pick a model server: kobo finds

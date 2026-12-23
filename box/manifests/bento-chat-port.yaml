@@ -1,0 +1,12 @@
+# Chat's door: port 8081 of the container, http or https as phase 80's route asks. It stays shut
+# (404) without Chat. asDefault keeps kobo's and Dex's routes on 80 and 443: without it Traefik
+# would serve them on every port.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata: {name: traefik, namespace: kube-system}
+spec:
+  valuesContent: |-
+    ports:
+      web: {asDefault: true}
+      websecure: {asDefault: true}
+      chat: {port: 8081, exposedPort: 8081, protocol: TCP, expose: {default: true}}

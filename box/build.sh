@@ -34,7 +34,8 @@ if [ -z "$MODEL_ID" ]; then
   MODEL_BASE=http://$IP:8000/v1 MODEL_ID=openai/bento-stub STANDIN=1
   echo "no model given: the seed uses the stand-in at $MODEL_BASE"
 fi
-docker run -d --name $SEED --privileged --tmpfs /run --tmpfs /var/run -e MODEL_BASE -e MODEL_ID -e MODEL_API_KEY bento:seed >/dev/null
+# CHAT_URL: Chat is installed too, which is what pulls its images.
+docker run -d --name $SEED --privileged --tmpfs /run --tmpfs /var/run -e MODEL_BASE -e MODEL_ID -e MODEL_API_KEY -e CHAT_URL=http://127.0.0.1:8081 bento:seed >/dev/null
 until docker exec $SEED kubectl get nodes 2>/dev/null | grep -q ' Ready'; do sleep 3; done
 RT=$(grep -o 'DAEDALUS_TAG=v[0-9.]*' $K/env.sh | cut -d= -f2)   # the runtime's version tag (phase 10)
 docker save bento-installer:dev liminal:bento cabal:bento daedalus-runtime:bento daedalus-runtime:$RT kobo:bento gojira-k8s:bento \

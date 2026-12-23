@@ -6,6 +6,11 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Added
 
+- **Chat: make and run agents by talking.** Open WebUI 0.13.5 runs beside kobo, connected to kobo's
+  tools and offering the room's models, with a **Chat** link in kobo's sidebar. With Compose it is on
+  at http://127.0.0.1:8081. A box with sign-in needs `CHAT_LISTEN` and `CHAT_URL`; one sign-in then
+  covers both, and logging out of kobo logs out of Chat. `CHAT_URL=` turns it off. The guide has a
+  new section, "Chat". Compose now publishes port 8081 of this machine as well as 8080.
 - The first start on a new image copies every volume aside (`bento-volume-copies` in the data
   volume, last two kept) before k3s starts, and stops if there isn't room. `BENTO_SKIP_VOLUME_COPY=1`
   skips it. The guide says how to put a volume back. (issue 26)
