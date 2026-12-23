@@ -109,7 +109,8 @@ kobo serves an MCP server, so your own assistant can work in the room for you: l
 one, talk to it, ask for access. The room's **Getting started** page shows the address and the
 command under **Connect your assistant**.
 
-**A box with no sign-in** answers its MCP server on the machine it runs on, and nowhere else. On
+**A box with no sign-in** answers its MCP server on the machine it runs on, and nowhere else (kobo
+refuses requests addressed to any other host, even with `BENTO_LISTEN` on a LAN address). On
 that machine, for a box on port 8080:
 
 ```sh
@@ -124,7 +125,8 @@ the room in your browser: sign in if it asks, check what is asking to connect, a
 **Allow**. The assistant then acts as you. The box's certificate is its own, so the machine your
 assistant runs on has to trust `config/ca.crt` first.
 
-To turn the server off, set `mcp: {enabled: false}` in kobo's config.
+bento has no setting to turn the server off yet: kobo's config is rebuilt from the image at every
+start, so an edit to it doesn't last.
 
 ## Slack
 
