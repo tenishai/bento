@@ -7,7 +7,7 @@ each service does and how they connect, see [How bento fits together](architectu
 
 You need Docker (BuildKit) on an x86_64 or arm64 machine that allows `--privileged`, about 25 GB free,
 and network access to GitHub, PyPI, Docker Hub, ghcr.io, quay.io, cr.agentgateway.dev and the Helm chart
-repos. A model ([settings](../README.md#the-model)) is optional. Without one, the install that runs
+repos. A model ([settings](guide.md#the-model)) is optional. Without one, the install that runs
 during the build talks to a stand-in (`box/stub-model.py`) that lists one model and answers every chat
 with the same line, so the install still makes and starts `onigiri`; the build log ends that step with
 what the install asked it for. With or without a model, the build fails if `onigiri` is not running at the end
