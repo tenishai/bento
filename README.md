@@ -101,6 +101,7 @@ container too, so not `localhost`. Without `ADMIN_PASSWORD` the password is `k0b
 on any network you share.
 
 To put an agent in your Slack workspace, see [Slack](docs/guide.md#slack) in the guide.
+To let your own assistant work in the room, see [Connect your assistant](docs/guide.md#connect-your-assistant).
 
 ## Say hello
 
