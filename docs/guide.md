@@ -16,7 +16,7 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | Docker downloads and unpacks the image (1.6 GB) | | 49 s |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
-| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, and the concierge `onigiri` if the settings name a model kobo takes | `phase 30`, `40`, `65`, `70` | 2 min |
+| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, and the concierge `onigiri` if the settings name a model kobo takes | `phase 30`, `40`, `45`, `65`, `70` | 2 min |
 | · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
 | · bab, for permissions | `phase 60` | 1 min |
 | A last check that everything is running | `phase 90` | 1 s |
