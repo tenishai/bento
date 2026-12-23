@@ -8,6 +8,19 @@
 
 ## What happens on the first start
 
+Without Docker Compose, this `docker run` does the same as `docker compose up -d`:
+
+```sh
+docker run -d --name bento --privileged --restart unless-stopped -p 127.0.0.1:8080:80 \
+  --add-host host.docker.internal:host-gateway \
+  -v bento-data:/var/lib/rancher/k3s -v "$PWD/config:/config" \
+  ghcr.io/tenishai/bento:latest
+```
+
+Neither needs any settings. The command returns once the 1.6 GB image is downloaded, and the
+install carries on in the background. Until it finishes, `docker ps` shows `health: starting` and
+the web page may not load. Docker Desktop and Podman are untested.
+
 Measured on a 12-core server with 61 GB of memory. The same server limited to 2 processors and 4 GB
 took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minutes.
 
@@ -38,7 +51,7 @@ takes about 2 minutes to come back.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `MODEL_ID` | none | The model ([how to write it](../README.md#the-model)). Without it, kobo asks on its first page |
+| `MODEL_ID` | none | The model ([how to write it](#the-model)). Without it, kobo asks on its first page |
 | `MODEL_BASE` | none | A self-hosted model server's address, ending in `/v1` |
 | `MODEL_API_KEY` | none | The key for a hosted model, or for a server that wants one |
 | `ROOM_URL` | none | The https address browsers use. Turns on sign-in and https |
@@ -52,6 +65,45 @@ takes about 2 minutes to come back.
 
 A new `MODEL_ID` applies to cabal's personas. An agent keeps the model it was made with, and kobo
 keeps the models it was given: change those in kobo under **Admin, Models**.
+
+### The model
+
+This section is for setting the model in `.env` or with `-e`, ahead of the first start.
+A model in the settings is optional. Without one, kobo asks on its first page and your agents use
+what you give it there; more models are added in kobo under **Admin, Models**. With one, bento
+answers that page for you, and cabal's own helpers (the archivist and the librarian) use it too.
+Those two helpers have no model in a box started without this setting; your agents do not need them.
+
+| Model | Settings |
+|---|---|
+| Self-hosted, OpenAI-style (llama.cpp, vLLM, Ollama `/v1`) | `MODEL_BASE=http://<host>:<port>/v1` `MODEL_ID=<the name it serves>` |
+| The same server, with an API key | add `MODEL_API_KEY=<key>` |
+| Anthropic | `MODEL_ID=anthropic/<model>` `MODEL_API_KEY=<Console API key>` |
+| OpenRouter | `MODEL_ID=openrouter/<provider>/<model>` `MODEL_API_KEY=<key>` |
+| OpenAI | `MODEL_ID=openai/<model>` `MODEL_API_KEY=<key>` |
+
+- `MODEL_BASE` is only for a self-hosted server. Leave it empty for the hosted ones. `<host>` is
+  the server's address on your network, or `host.docker.internal` for this machine; `localhost`
+  means the container itself.
+- Anthropic, OpenAI, OpenRouter and a self-hosted server answer kobo's first page for you.
+  `gemini/` is refused at start, because kobo doesn't take Gemini; reach Gemini models through
+  OpenRouter.
+- `MODEL_ID` is a litellm model route. A name without one of the prefixes above
+  (`gemma-4-26b-a4b`, `Qwen/Qwen3-8B`) is taken as a self-hosted server's and gets `openai/`.
+  A self-hosted name that itself starts with `openai/` needs it twice: `openai/openai/gpt-oss-20b`.
+- The key is kept in Kubernetes Secrets: one that cabal's helpers read, and kobo's own, from which
+  the gateway is set up. It is not written to a ConfigMap or the image. An agent never holds
+  it: each agent calls the gateway with a key of its own, which you can limit in kobo.
+- Tested with `gemma-4-26b-a4b` and `Qwen4-35B-A3B` on llama.cpp, and Claude Haiku 5.5 through
+  OpenRouter (`openrouter/anthropic/claude-haiku-5.5`). kobo's first page is tested with an
+  Anthropic key and with Ollama. A small model may fail the persona checks, and may not manage
+  to use tools.
+
+#### A model server on this machine
+
+- From inside the box, this machine is `host.docker.internal`, not `localhost`.
+- On Linux the box reaches this machine over Docker's own network, so the server has to listen
+  there too and not only on `127.0.0.1`. For Ollama that is `OLLAMA_HOST=0.0.0.0`.
 
 ## Sign-in and https
 
@@ -275,6 +327,10 @@ about 300 tokens a second and writes 15, a short reply takes 10 to 30 seconds. A
 handles one request at a time makes agents wait for each other.
 
 ## Troubleshooting
+
+`docker exec bento bento-check` checks every service and has an agent answer. When the settings
+name a model it also checks cabal's own helpers; one of those checks fetches `example.com`, so
+that one fails on a box with no internet.
 
 Start with `docker exec bento bento-check`, which tests each service, and the install log: the
 newest file in `config/logs/`.
