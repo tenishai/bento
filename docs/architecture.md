@@ -10,7 +10,6 @@ moves between them, and what happens at boot. To run bento, see the [README](../
 |---|---|
 | [kobo](https://github.com/tenishai/kobo) | The web page: compose, deploy, teach and chat with agents, and the admin panel (Integrations, Models, Skills, People, Usage) |
 | [cabal](https://github.com/tenishai/cabal) | Passes work between agents and issues their short-lived tokens. Its own helpers (the archivist and the librarian) use the model in the settings, if one is set |
-| [liminal](https://github.com/tenishai/liminal) | The tool gateway for cabal's own helpers |
 | [agentgateway](https://agentgateway.dev) | Each agent's gateway to models and MCP tools, set up by kobo. Each agent calls it with its own key, which has a monthly spend limit |
 | [sero](https://github.com/tenishai/sero) and OpenBao | Secrets: each agent's model key and the pass that lets agents talk to each other |
 | [bab](https://github.com/tenishai/bab), OpenFGA and Postgres | One allow, approve or deny check per tool call |
@@ -56,7 +55,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   E["entrypoint.sh: render the manifests from the settings, link the baked images, start k3s"] --> J["bootstrap Job, named for this boot"]
-  J --> A["rooms lane: 30 cabal, 40 liminal, 45 agentgateway, 65 sign-in, 70 kobo (which runs 75 gojira-k8s), 80 Chat"]
+  J --> A["rooms lane: 30 cabal, 45 agentgateway, 65 sign-in, 70 kobo (which runs 75 gojira-k8s), 80 Chat"]
   J --> B["secrets lane: 50 sero, 55 sero OIDC"]
   J --> C["permissions lane: 60 bab"]
   A & B & C --> F["90: restart what an upgrade changed"]

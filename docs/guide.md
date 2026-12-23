@@ -30,7 +30,7 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | Docker downloads and unpacks the image (1.6 GB) | | 49 s |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
-| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and [Chat](#chat) if you set `CHAT_URL` | `phase 30`, `40`, `45`, `65`, `70`, `80` | 2 min |
+| · cabal (passes work between agents), agentgateway (the gateway to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and [Chat](#chat) if you set `CHAT_URL` | `phase 30`, `45`, `65`, `70`, `80` | 2 min |
 | · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
 | · bab, for permissions | `phase 60` | 1 min |
 | A last check that everything is running | `phase 90` | 1 s |
@@ -262,7 +262,7 @@ Everything the services save is on the host, in two places, and survives restart
 | kobo's database and catalogs, and each agent's files | The `/config` folder: `kobo/`, with agents in `kobo/agents/<name>` |
 | Install logs (the last ten) and the CA certificate | The `/config` folder: `logs/`, `ca.crt` |
 | Each agent's memory | The `bento-data` volume |
-| cabal's and liminal's data, sero's secrets (OpenBao), bab's database (Postgres), the gateway's record of model calls | The `bento-data` volume |
+| cabal's data, sero's secrets (OpenBao), bab's database (Postgres), the gateway's record of model calls | The `bento-data` volume |
 | Chat's conversations and settings | The `bento-data` volume |
 | k3s itself, and its unpacked copy of the images | The `bento-data` volume |
 

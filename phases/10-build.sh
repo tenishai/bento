@@ -12,11 +12,11 @@ if git -C kobo apply --check $P 2>/tmp/patch.err; then git -C kobo apply $P
 elif ! git -C kobo apply --check --reverse $P 2>/dev/null; then   # not already in this checkout either
   cat /tmp/patch.err; echo "patches/kobo-sidebar-links.patch does not apply to kobo $KOBO_TAG: remake it for that version"; exit 1
 fi
-# One Python base from PyPI (cabal with liminal inside, liminal, techne, daedalus without the
+# One Python base from PyPI (cabal, techne, daedalus without the
 # Claude Agent SDK or Vertex, gojira); each service is a thin image on it (suite/Dockerfile).
 v() { echo "${1#v}"; }
-B="--build-arg CABAL=$(v $CABAL_TAG) --build-arg LIMINAL=$(v $LIMINAL_TAG) --build-arg TECHNE=$(v $TECHNE_TAG) --build-arg DAEDALUS=$(v $DAEDALUS_TAG) --build-arg GOJIRA=$(v $GOJIRA_TAG)"
-for t in base:bento-base:dev cabal:cabal:bento liminal:liminal:bento daedalus:daedalus-runtime:bento gojira-k8s:gojira-k8s:bento; do
+B="--build-arg CABAL=$(v $CABAL_TAG) --build-arg TECHNE=$(v $TECHNE_TAG) --build-arg DAEDALUS=$(v $DAEDALUS_TAG) --build-arg GOJIRA=$(v $GOJIRA_TAG)"
+for t in base:bento-base:dev cabal:cabal:bento daedalus:daedalus-runtime:bento gojira-k8s:gojira-k8s:bento; do
   target=${t%%:*}; tag=${t#*:}
   docker buildx build --progress=plain --load $B --build-context daedalus-src=/w/daedalus --target $target -t $tag -f /w/kit/suite/Dockerfile /w/kit 2>&1 | grep -E '^#[0-9]+ (ERROR|DONE)|cabal [0-9]|error' | tail -3
 done
@@ -27,4 +27,4 @@ kb --build-arg GCLOUD= -t kobo-base:bento kobo/docker/base
 kb --build-arg BASE_IMAGE=kobo-base:bento -t kobo:bento kobo
 # kobo reads what the runtime carries from its tag, so it is also tagged with its version (issue 8).
 docker tag daedalus-runtime:bento daedalus-runtime:$DAEDALUS_TAG
-for i in bento-base:dev liminal:bento cabal:bento daedalus-runtime:bento gojira-k8s:bento kobo:bento; do docker image inspect $i >/dev/null || { echo "missing $i"; exit 1; }; done
+for i in bento-base:dev cabal:bento daedalus-runtime:bento gojira-k8s:bento kobo:bento; do docker image inspect $i >/dev/null || { echo "missing $i"; exit 1; }; done

@@ -21,6 +21,7 @@ if [ -n "$MODEL_ID" ]; then python3 $KIT/overlays/cabal/set-model.py k8s | tee /
   sed -i '/^  - litellm\.yaml$/d' k8s/kustomization.yaml
 fi
 grep -q 'set-model: changed' /tmp/set-model.out && RESTART=1
+if grep -q '^    \[liminal\]' k8s/configmap.yaml; then python3 $KIT/overlays/cabal/drop-liminal.py k8s; RESTART=1; fi
 kubectl apply -k k8s/ 2>&1 | grep -v unchanged || true
 # The key reaches cabal-core as MODEL_API_KEY ("none" for a server that takes no key).
 OLD=$(kubectl -n cabal get secret model-key -o jsonpath='{.data.key}' 2>/dev/null || true)
@@ -48,4 +49,12 @@ if [ ! -s /root/.cabal/token ]; then
   CODE=$(kubectl -n cabal logs deploy/cabal-core -c cabal-core | grep 'cabal.bootstrap_code' | tail -1 | sed -E 's/.*code=([A-Za-z0-9_-]+).*/\1/')
   cbl login --code "$CODE" >/dev/null 2>&1 && echo "cbl login: ok" || { echo "cbl login: FAILED"; exit 1; }
   unset CODE
+fi
+# An install from before liminal was dropped still runs it. Its token reads the secrets cabal keeps
+# and lasts a year, so cabal is told to refuse it first; if that fails, the next start tries again.
+if kubectl get ns liminal >/dev/null 2>&1; then
+  if printf 'Authorization: Bearer %s' "$(cat /root/.cabal/token)" | curl -fsS -o /dev/null -H @- -H 'Content-Type: application/json' \
+    -d '{"sub": "service:liminal"}' $CABAL_URL/admin/token/revoke; then
+    kubectl delete ns liminal --wait=false >/dev/null; echo "liminal removed, and its cabal token revoked"
+  else echo "liminal's cabal token could not be revoked; liminal stays until the next start"; fi
 fi

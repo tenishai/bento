@@ -30,7 +30,7 @@ jobs:
       - name: The suite's packages install together
         run: |
           eval "$(sed -n 's/^ARG \(CABAL=.*\)/\1/p' suite/Dockerfile)"
-          pip install -q "tenish-cabal[mcp]==$CABAL" "tenish-liminal[aws]==$LIMINAL" "tenish-techne[vectors]==$TECHNE" \
+          pip install -q "tenish-cabal==$CABAL" "tenish-techne[vectors]==$TECHNE" \
             "tenish-daedalus[a2a,slack,aws]==$DAEDALUS" "tenish-gojira==$GOJIRA"
           pip check
       - name: gojira-k8s against the pinned gojira

@@ -84,6 +84,10 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Changed
 
+- **liminal is gone from the box.** Only cabal's librarian used it, to fetch web pages and keep notes,
+  and the only calls we found on a running box were `bento-check`'s own. The librarian still answers,
+  without those two tools. Your agents' tools are not affected: they come through agentgateway. The
+  first start on this image removes liminal, its data and its namespace, and cancels its cabal token.
 - daedalus 0.18.0 (from 0.16.1). It carries the pi engine and an allowlisted environment for the
   claude-code and pi engines (0.17.0), and on the litellm engine a system prompt whose fixed part
   comes first, with three prompt-cache markers per request (0.18.0). No bundle or config change;
