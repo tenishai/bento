@@ -4,7 +4,10 @@
 N=open-webui
 if ! chat_on; then
   if kubectl -n $N get deploy chat >/dev/null 2>&1; then
-    kubectl -n $N delete deploy/chat svc/chat ingressroute/chat secret/chat-env --ignore-not-found >/dev/null
+    # First its right to read the room's models and their keys: once the Deployment is gone, no
+    # later start comes back here.
+    kubectl -n agentgateway delete rolebinding/chat-room-models role/chat-room-models --ignore-not-found >/dev/null
+    kubectl -n $N delete deploy/chat svc/chat ingressroute/chat middleware/chat-person secret/chat-env --ignore-not-found >/dev/null
     echo "Chat turned off; its conversations are kept"
   fi
   exit 0
