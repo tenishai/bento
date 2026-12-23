@@ -1,6 +1,7 @@
 # Building bento
 
-How the image is made, for people changing bento. To run it, see the [README](../README.md).
+How the image is made, for people changing bento. To run it, see the [README](../README.md). For what
+each service does and how they connect, see [How bento fits together](architecture.md).
 
 ## Build
 
@@ -72,7 +73,7 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 |---|---|
 | `compose.yaml`, `.env.example` | The Docker Compose setup |
 | `box/` | The container: Dockerfile, entrypoint, the boot Job's manifests, the build |
-| `phases/` | The install steps the boot Job runs (30 cabal, 40 liminal, 50/55 sero, 60 bab, 65 sign-in, 70 kobo, 75 gojira-k8s, 90 restarts after an upgrade), and 99, the checks `bento-check` runs |
+| `phases/` | The install steps the boot Job runs (30 cabal, 40 liminal, 45 agentgateway, 50/55 sero, 60 bab, 65 sign-in, 70 kobo, 75 gojira-k8s, 90 restarts after an upgrade), and 99, the checks `bento-check` runs |
 | `overlays/` | Our patches and manifests for each service |
 | `env.sh` | Versions of every service, and the model settings |
 | `suite/` | One Python base image with cabal, liminal, techne, daedalus and gojira from PyPI |

@@ -164,4 +164,4 @@ logs and dashboards).
 MIT. Copyright (c) 2026 tenish and the bento contributors. See [LICENSE](LICENSE). The image
 also contains third-party software under its own licenses, listed in [NOTICE](NOTICE).
 
-[User guide](docs/guide.md) · [Building the image](docs/building.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Getting help](SUPPORT.md) · [Security](SECURITY.md)
+[User guide](docs/guide.md) · [How it fits together](docs/architecture.md) · [Building the image](docs/building.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Getting help](SUPPORT.md) · [Security](SECURITY.md)
