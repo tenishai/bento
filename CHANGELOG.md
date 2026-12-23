@@ -46,8 +46,8 @@ What changes for someone running bento. Images are tagged with the commit they w
   settings, sign-in, where data is kept, upgrades, backups and troubleshooting. How the image is
   built moved to [docs/building.md](docs/building.md).
 - The licences of the software in the image, in [NOTICE](NOTICE).
-- The image can be built on an arm64 machine (Apple silicon, arm64 servers) and is then for arm64.
-  No arm64 image is published yet.
+- The image is published for amd64 and arm64 (Apple silicon, arm64 servers), and Docker pulls the
+  right one. It can also be built on an arm64 machine.
 
 ### Upgrading
 
