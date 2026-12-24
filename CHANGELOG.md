@@ -94,6 +94,12 @@ and a release's image with its version too.
 - Agents made before the upgrade keep calling the model the way they did. The model you set in the
   settings is connected in kobo for you, and new agents use it through the gateway. kobo's Models
   page also lists the old entry as not available; it can stay.
+- Agents made before bento tagged its runtime with a version still name `daedalus-runtime:bento`,
+  so kobo reads no version and keeps long-task trimming, memory in conversation and ask.person
+  off for them ([issue 8](https://github.com/tenishai/bento/issues/8)). On each start, every
+  ready agent that follows the room and still has the old name is moved to the room's version
+  tag, which restarts it (after the move into its own namespace, on a box that needs both). One
+  that holds a runtime of its own is left on it; one that isn't ready is moved on a later start.
 
 ### Changed
 
@@ -126,9 +132,9 @@ and a release's image with its version too.
   carry the rest of Added above. kobo runs its database migrations when it starts after an
   upgrade.
 - bab 0.4.36, kobo 0.3.107 and gojira 1.10.3 (from 0.4.35, 0.3.105 and 1.9.0). kobo runs one
-  database migration when it starts after an upgrade. Its new trimming of long tasks stays off
-  in bento for now: kobo reads the runtime's version from the image tag, and bento's runtime is
-  tagged `bento` ([issue 8](https://github.com/tenishai/bento/issues/8)). gojira's pages and
+  database migration when it starts after an upgrade. kobo reads the runtime's version from the
+  image tag to turn on its trimming of long tasks; bento tags the runtime with its version (see
+  Upgrading for agents made before that). gojira's pages and
   messages are in plainer words and its apps list no longer runs it out of memory. A bab
   connection check can pass with a warning.
 - The first install takes about 3 minutes instead of 5 to 6: the secrets and permissions services
