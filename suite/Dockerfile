@@ -60,7 +60,7 @@ RUN pip install --no-cache-dir --no-deps "${ERGON_FROM:-tenish-ergon==${ERGON}}"
 USER 10001
 WORKDIR /state
 EXPOSE 8090
-CMD ["ergon", "setup", "serve"]
+CMD ["ergon", "setup", "serve", "--listen", "0.0.0.0:8090"]
 
 FROM base AS gojira-k8s
 COPY gojira-k8s/gojira_k8s.py /app/gojira_k8s.py
