@@ -5,12 +5,19 @@ and a release's image with its version too.
 
 ## Unreleased
 
+The first numbered version. Before it, images had only a commit for a tag. If you ran one of those, read Upgrading,
+Changed and Fixed too.
+
 ### Added
 
-- **In Chat you talk to onigiri.** It is the default in Chat's model menu: the room's first model, with
-  instructions for helping people use the room. On a box with no model it says where to give it one.
-  Common kinds of keys and tokens pasted in Chat are taken out before a model sees them; the guide
-  lists them. Chat's suggested follow-ups and tags are off.
+- **Chat: make and run agents by talking.** Open WebUI 0.13.5 runs beside kobo, connected to kobo's
+  tools and offering the room's models, with a **Chat** link in kobo's sidebar. You talk to onigiri:
+  the room's first model, with instructions for helping people use the room. On a box with no model it
+  says where to give it one. Common kinds of keys and tokens pasted in Chat are taken out before a
+  model sees them; the guide lists them. Chat's suggested follow-ups and tags are off. With Compose it is on at http://127.0.0.1:8081, so Compose
+  now publishes port 8081 of this machine as well as 8080. A box with sign-in needs `CHAT_LISTEN` and
+  `CHAT_URL`; one sign-in then covers both, and logging out of kobo logs out of Chat. `CHAT_URL=`
+  turns Chat off and takes away its access to the model keys. The guide has a new section, "Chat".
 - **Install with Claude Code**, a new page: what to say to Claude, the steps it follows, and the parts
   you do yourself.
 - **Set up ergon by asking for it in Chat.** ergon adds developers for a GitHub repo and reviewers for its
@@ -19,11 +26,6 @@ and a release's image with its version too.
   leaves it out.
 - **A Work link in kobo's sidebar.** It opens the box's own `/work`: ergon's page, or its setup page until
   ergon is installed. `WORK_URL` points it somewhere else.
-- **Chat: make and run agents by talking.** Open WebUI 0.13.5 runs beside kobo, connected to kobo's
-  tools and offering the room's models, with a **Chat** link in kobo's sidebar. With Compose it is on
-  at http://127.0.0.1:8081. A box with sign-in needs `CHAT_LISTEN` and `CHAT_URL`; one sign-in then
-  covers both, and logging out of kobo logs out of Chat. `CHAT_URL=` turns it off. The guide has a
-  new section, "Chat". Compose now publishes port 8081 of this machine as well as 8080.
 - The first start on a new image copies every volume aside (`bento-volume-copies` in the data
   volume, last two kept) before k3s starts, and stops if there isn't room. `BENTO_SKIP_VOLUME_COPY=1`
   skips it. The guide says how to put a volume back. (issue 26)
@@ -31,13 +33,13 @@ and a release's image with its version too.
   kernel (release 20261222.0, baked in) instead of the host's, so code it runs doesn't reach the
   host kernel directly. It's for pods that run untrusted code, such as an agent's test runner;
   bento's own services stay on the default runtime. `bento-check` starts one such pod and checks
-  its kernel. The image grows by about 190 MB.
-- **Your own assistant can connect to the room.** kobo 0.3.120 serves its MCP server in every
+  its kernel.
+- **Your own assistant can connect to the room.** kobo serves its MCP server in every
   box with nothing to set up: a box with no sign-in answers it on its own machine only
   (`claude mcp add --transport http kobo http://127.0.0.1:8080/mcp`), and a box with sign-in asks
   you to press Allow on a page of the room. The guide has a new section, "Connect your assistant".
-- **The skills pages open at once, and Activity lists tool calls.** With kobo 0.3.120 an agent's
-  Skills tab and the admin Skills page open from what the room holds, and with bab 0.4.45 an
+- **The skills pages open at once, and Activity lists tool calls.** An agent's
+  Skills tab and the admin Skills page open from what the room holds, and an
   agent's Activity tab lists the calls it makes through the gateway and how each ended.
 - **Cloud tools come from the access service.** bab can serve the tools for AWS, Google Cloud and
   the workloads in a Google Cloud project's clusters itself, and the box turns all three on
@@ -48,8 +50,7 @@ and a release's image with its version too.
 - **`onigiri` is the room's concierge.** It wears a new Concierge persona, in every room's catalog,
   and kobo's roster-only colleague mode: it knows which agents are in the room and points people to
   them, and it doesn't call them on anyone's behalf. An `onigiri` from before is switched once, at
-  the next start, its rules included (kobo 0.3.108 can edit a folder agent's persona, guardrails and
-  colleague mode). An `onigiri` wearing a persona bento didn't give it is left as it is, and so are
+  the next start, its rules included. An `onigiri` wearing a persona bento didn't give it is left as it is, and so are
   later changes made in kobo.
 - **bento starts with no settings.** `docker compose up -d` with no `.env` brings the box up, and kobo's
   first page asks where your model is: an API key from Anthropic or OpenAI, or a model you run
@@ -69,7 +70,6 @@ and a release's image with its version too.
   destroy and its health check.
 - Agents' secrets (the pass that lets agents talk to each other, each agent's model key) go through
   sero, and access goes through bab, as in a full install.
-- The image grows by about 40 MB for agentgateway.
 - **Slack.** `SLACK_URL` is the https address Slack reaches the box at. With it, kobo makes an
   agent's Slack app in one press, and on that address the box answers only the two paths Slack
   calls. Without it, the agent's Slack tab takes an app you make at Slack yourself, which needs no
@@ -108,10 +108,6 @@ and a release's image with its version too.
   without those two tools. Your agents' tools are not affected: they come through agentgateway. The
   first start on this image cancels liminal's cabal token, then removes liminal, its data and its
   namespace. If cabal can't cancel the token, liminal stays and the next start tries again.
-- daedalus 0.18.0 (from 0.16.1). It carries the pi engine and an allowlisted environment for the
-  claude-code and pi engines (0.17.0), and on the litellm engine a system prompt whose fixed part
-  comes first, with three prompt-cache markers per request (0.18.0). No bundle or config change;
-  litellm stays at 1.104.2.
 - **`gemini/` models are refused at start.** kobo doesn't take Gemini, so a Gemini box got no
   `onigiri` and no message saying why, and a build with one failed. The box now stops with a reason;
   reach Gemini models through OpenRouter (`openrouter/google/<model>`).
@@ -120,29 +116,15 @@ and a release's image with its version too.
   in bento, kobo or `box/stub-model.py`. Either way it says to ignore phase 70's "the next start
   tries again" in the log tail above it, which is advice for a running box. `docs/building.md` says
   a real model fails the build the same way.
-- kobo 0.3.137, bab 0.4.56, daedalus 0.19.1, gojira 1.10.6 and sero 0.1.6 (from 0.3.120, 0.4.45,
-  0.18.0, 1.10.3 and 0.1.5). kobo now checks agent bundles against daedalus 0.19.1's schema, so
-  the runtime moves with it. In kobo: each connection on an agent's Access tab offers Off or Full
-  read, and Full read waits for a reviewer; write access and any other permission are asked for
-  through your assistant and reviewed; a waiting request can be taken back; an agent with access
-  to many services opens their tools on demand; and a folder agent's runtime can be moved without
-  the database locking.
-  `BAB_TOOLS` stays `aws,gcp,k8s`: bab's new Azure toolset reads through bab's own Google
-  identity, which a box doesn't have. kobo runs its database migrations when it starts after an
-  upgrade.
-- bab 0.4.45 and kobo 0.3.120 (from 0.4.37 and 0.3.111): the versions that carry the assistant
-  connection, the skills pages and Activity, and the cloud tools above. kobo runs its database
-  migrations when it starts after an upgrade.
-- bab 0.4.37, kobo 0.3.111 and daedalus 0.16.1 (from 0.4.36, 0.3.107 and 0.15.0): the versions that
-  carry the rest of Added above. kobo runs its database migrations when it starts after an
-  upgrade.
-- bab 0.4.36, kobo 0.3.107 and gojira 1.10.3 (from 0.4.35, 0.3.105 and 1.9.0). kobo runs one
-  database migration when it starts after an upgrade. kobo reads the runtime's version from the
-  image tag to turn on its trimming of long tasks; bento tags the runtime with its version (see
-  Upgrading for agents made before that). gojira's pages and
-  messages are in plainer words and its apps list no longer runs it out of memory. A bab
-  connection check can pass with a warning.
-- The first install takes about 3 minutes instead of 5 to 6: the secrets and permissions services
+- **Newer services:** kobo 0.3.137, bab 0.4.56, daedalus 0.19.1, gojira 1.10.6 and sero 0.1.6. In kobo,
+  each connection on an agent's Access tab offers Off or Full read, and Full read waits for a reviewer.
+  Write access and any other permission are asked for through your assistant and reviewed, and a waiting
+  request can be taken back. An agent with access to many services opens their tools on demand. gojira's
+  pages and messages are in plainer words, and its apps list no longer runs it out of memory. A bab
+  connection check can pass with a warning; bab's new Azure tools aren't offered here, because they need a
+  Google identity a box doesn't have. daedalus puts the fixed part of an agent's prompt first, so a
+  provider can cache it. kobo runs its database migrations when it first starts after an upgrade.
+- The first install is at least 2 minutes faster: the secrets and permissions services
   now install beside kobo, not before it. The install log marks which phase each
   line came from.
 

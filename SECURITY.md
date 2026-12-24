@@ -12,7 +12,7 @@ tested, and how to reproduce it. A clear description is enough to start.
 We acknowledge reports within 14 days, fix confirmed problems in the next image, and credit
 you unless you'd rather we didn't. Only the latest image gets fixes.
 
-A problem in one of the services (cabal, sero, bab, kobo, daedalus, techne, gojira)
+A problem in one of the services (cabal, sero, bab, kobo, daedalus, techne, gojira, ergon)
 belongs in that project's own repository. Send it to the same address if you're not sure.
 
 ## Known limits
