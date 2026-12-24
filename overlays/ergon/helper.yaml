@@ -1,0 +1,128 @@
+# ergon's setup helper (phase 85): it plans, and once a person approves on its page, installs ergon and
+# changes its workers. Its rights stop at ergon's two namespaces: nothing cluster-wide, nothing in kobo's.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: ergon-setup, namespace: ergon-setup}
+---
+# What the helper may do in the set's namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: ergon-setup, namespace: ergon}
+rules:
+- apiGroups: [""]
+  resources: [configmaps, services, serviceaccounts, secrets, persistentvolumeclaims, pods]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [""]
+  resources: [pods/exec, pods/log]
+  verbs: [get, create]
+- apiGroups: [apps]
+  resources: [deployments]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [batch]
+  resources: [jobs]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [networking.k8s.io]
+  resources: [networkpolicies]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [rbac.authorization.k8s.io]
+  resources: [roles, rolebindings]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [external-secrets.io]
+  resources: [externalsecrets]
+  verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: ergon-setup, namespace: ergon}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ergon-setup}
+subjects: [{kind: ServiceAccount, name: ergon-setup, namespace: ergon-setup}]
+---
+# In the runner namespace: enough to make the runner Role and its binding, which needs
+# every right that Role grants.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: ergon-setup, namespace: ergon-runners}
+rules:
+- apiGroups: [""]
+  resources: [pods]
+  verbs: [get, list, watch, create, delete]
+- apiGroups: [""]
+  resources: [pods/exec]
+  verbs: [get, create]
+- apiGroups: [networking.k8s.io]
+  resources: [networkpolicies]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [rbac.authorization.k8s.io]
+  resources: [roles, rolebindings]
+  verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: ergon-setup, namespace: ergon-runners}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ergon-setup}
+subjects: [{kind: ServiceAccount, name: ergon-setup, namespace: ergon-setup}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: ergon-setup-state, namespace: ergon-setup}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 100Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: ergon-setup, namespace: ergon-setup}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}   # one writer for its plans
+  selector: {matchLabels: {app: ergon-setup}}
+  template:
+    metadata:
+      labels: {app: ergon-setup}
+      annotations: {bento/settings: "@SETTINGS@"}
+    spec:
+      serviceAccountName: ergon-setup
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: ergon-setup
+          image: ergon-setup:bento
+          imagePullPolicy: Never
+          envFrom: [{secretRef: {name: ergon-setup-env}}]
+          ports: [{containerPort: 8090}]
+          readinessProbe: {httpGet: {path: /work/setup/healthz, port: 8090}, periodSeconds: 5}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {requests: {memory: 64Mi}, limits: {memory: 256Mi}}
+          volumeMounts:
+            - {name: state, mountPath: /state}
+            - {name: tmp, mountPath: /tmp}
+            - {name: oidc, mountPath: /oidc, readOnly: true}
+            - {name: keys, mountPath: /keys, readOnly: true}
+            - {name: sero, mountPath: /sero, readOnly: true}
+      volumes:
+        - {name: state, persistentVolumeClaim: {claimName: ergon-setup-state}}
+        - {name: tmp, emptyDir: {}}
+        - {name: oidc, secret: {secretName: ergon-setup-oidc, optional: true}}
+        - {name: keys, secret: {secretName: ergon-setup-keys, items: [{key: model, path: model}]}}
+        # Who it is to sero, which takes a token up to 15 minutes old.
+        - {name: sero, projected: {sources: [{serviceAccountToken: {audience: sero-ergon, expirationSeconds: 600, path: token}}]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: ergon-setup, namespace: ergon-setup}
+spec:
+  selector: {app: ergon-setup}
+  ports: [{port: 8090, targetPort: 8090}]
+---
+# Who may reach the helper: Traefik, for its page, and Chat, for its tools.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ergon-setup, namespace: ergon-setup}
+spec:
+  podSelector: {matchLabels: {app: ergon-setup}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - {namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}}
+        - {namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: open-webui}}}
+      ports: [{port: 8090}]

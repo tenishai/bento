@@ -14,8 +14,11 @@ if [ -z "${ROOM_URL:-}" ]; then
   fi
   echo "ROOM_URL unset: kobo runs with no sign-in"; exit 0
 fi
-case "$ROOM_URL" in https://*) ;; *) echo "ROOM_URL must start with https://"; exit 1;; esac
-ROOM_URL=${ROOM_URL%/}; H=$(echo "$ROOM_URL" | sed -E 's#^https://([^/:]+).*#\1#')
+# A bad one stops here: going on without it would leave the room open.
+ROOM_URL=${ROOM_URL%/}
+case $ROOM_URL in https://*[!A-Za-z0-9.:-]*) false ;; https://*) ;; *) false ;; esac || {
+  echo "ROOM_URL ($ROOM_URL) must be https:// and an address, with a port if it has one and nothing after that"; exit 1; }
+H=$(echo "$ROOM_URL" | sed -E 's#^https://([^/:]+).*#\1#')
 S=/state/tls; mkdir -p $S
 # 1. The CA is made once and kept; the serving certificate is re-made when the address changes.
 [ -s $S/ca.key ] || openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
@@ -77,6 +80,12 @@ if chat_on; then
   - {id: open-webui, name: Chat, secret: "$(ck OAUTH_CLIENT_SECRET)", redirectURIs: ["$CHAT_URL/oauth/oidc/callback", "$CHAT_URL/oauth/oidc/login/callback"], postLogoutRedirectURIs: ["$CHAT_URL/"], backchannelLogoutURI: "$CHAT_URL/oauth/backchannel-logout"}
 sessions: {absoluteLifetime: 168h, validIfNotUsedFor: 168h, ssoSharedWithDefault: all, cookieEncryptionKey: "$(ck DEX_COOKIE_KEY)"}
 Y
+fi
+# ergon's Work page and its setup helper share one client. Dex's redirect list is exact.
+if setup_on || ergon_in; then
+  ergon_keys
+  OS=$(kubectl -n ergon-setup get secret ergon-setup-oidc -o jsonpath='{.data.client-secret}' | base64 -d)
+  sed -i "/^staticClients:/a\\  - {id: ergon, name: Work, secret: \"$OS\", redirectURIs: [\"$ROOM_URL/work/auth/callback\", \"$ROOM_URL/work/setup/auth/callback\"]}" /tmp/dex.yaml
 fi
 kubectl -n kobo create secret generic dex-config --from-file=config.yaml=/tmp/dex.yaml --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 rm -f /tmp/dex.yaml

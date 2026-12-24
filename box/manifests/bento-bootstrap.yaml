@@ -37,17 +37,20 @@ spec:
           image: "@INSTALLER@"
           imagePullPolicy: Never
           env:
-            - {name: MODEL_BASE, value: "@MODEL_BASE@"}
-            - {name: MODEL_ID, value: "@MODEL_ID@"}
+            - {name: MODEL_BASE, value: '@MODEL_BASE@'}
+            - {name: MODEL_ID, value: '@MODEL_ID@'}
             - {name: MODEL_API_KEY, valueFrom: {secretKeyRef: {name: model-key, key: key}}}
-            - {name: ROOM_URL, value: "@ROOM_URL@"}
-            - {name: SLACK_URL, value: "@SLACK_URL@"}
-            - {name: CHAT_URL, value: "@CHAT_URL@"}
-            - {name: ADMIN_EMAIL, value: "@ADMIN_EMAIL@"}
+            - {name: ROOM_URL, value: '@ROOM_URL@'}
+            - {name: SLACK_URL, value: '@SLACK_URL@'}
+            - {name: CHAT_URL, value: '@CHAT_URL@'}
+            - {name: WORK_URL, value: '@WORK_URL@'}
+            - {name: ERGON_SETUP, value: '@ERGON_SETUP@'}
+            - {name: BENTO_LISTEN, value: '@BENTO_LISTEN@'}
+            - {name: ADMIN_EMAIL, value: '@ADMIN_EMAIL@'}
             - {name: ADMIN_PASSWORD, value: '@ADMIN_PASSWORD@'}
             - {name: CONFIG, value: "@CONFIG@"}
-            - {name: PUID, value: "@PUID@"}
-            - {name: PGID, value: "@PGID@"}
+            - {name: PUID, value: '@PUID@'}
+            - {name: PGID, value: '@PGID@'}
           volumeMounts: [{name: state, mountPath: /state}, {name: config, mountPath: /config}]
       volumes:
         - {name: state, persistentVolumeClaim: {claimName: bootstrap-state}}

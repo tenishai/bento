@@ -8,22 +8,22 @@ The container image also contains third-party software, each under its own licen
 
   k3s, with containerd and the Kubernetes components it bundles   Apache-2.0
     https://github.com/k3s-io/k3s
-  gVisor                   Apache-2.0   https://github.com/google/gvisor
-  kubectl                  Apache-2.0   https://github.com/kubernetes/kubernetes
-  Helm                     Apache-2.0   https://github.com/helm/helm
-  Traefik                  MIT          https://github.com/traefik/traefik
-  OpenBao                  MPL-2.0      https://github.com/openbao/openbao
-  OpenFGA                  Apache-2.0   https://github.com/openfga/openfga
-  agentgateway             Apache-2.0   https://github.com/agentgateway/agentgateway
-  External Secrets         Apache-2.0   https://github.com/external-secrets/external-secrets
-  Dex                      Apache-2.0   https://github.com/dexidp/dex
-  Open WebUI               Open WebUI License   https://github.com/open-webui/open-webui
-  Valkey                   BSD-3-Clause https://github.com/valkey-io/valkey
-  Litestream               Apache-2.0   https://github.com/benbjohnson/litestream
-  tini                     MIT          https://github.com/krallin/tini
-  PostgreSQL               PostgreSQL License   https://www.postgresql.org
-  psycopg2                 LGPL-3.0 with exceptions   https://github.com/psycopg/psycopg2
-  certifi                  MPL-2.0      https://github.com/certifi/python-certifi
+  gVisor                   Apache-2.0                    https://github.com/google/gvisor
+  kubectl                  Apache-2.0                    https://github.com/kubernetes/kubernetes
+  Helm                     Apache-2.0                    https://github.com/helm/helm
+  Traefik                  MIT                           https://github.com/traefik/traefik
+  OpenBao                  MPL-2.0                       https://github.com/openbao/openbao
+  OpenFGA                  Apache-2.0                    https://github.com/openfga/openfga
+  agentgateway             Apache-2.0                    https://github.com/agentgateway/agentgateway
+  External Secrets         Apache-2.0                    https://github.com/external-secrets/external-secrets
+  Dex                      Apache-2.0                    https://github.com/dexidp/dex
+  Open WebUI               Open WebUI License            https://github.com/open-webui/open-webui
+  Valkey                   BSD-3-Clause                  https://github.com/valkey-io/valkey
+  Litestream               Apache-2.0                    https://github.com/benbjohnson/litestream
+  tini                     MIT                           https://github.com/krallin/tini
+  PostgreSQL               PostgreSQL License            https://www.postgresql.org
+  psycopg2                 LGPL-3.0 with exceptions      https://github.com/psycopg/psycopg2
+  certifi                  MPL-2.0                       https://github.com/certifi/python-certifi
 
 It also contains Python, the Python packages the services depend on, and Debian and Alpine
 packages. bento includes all of these unmodified. Open WebUI's licence is copied

@@ -1,6 +1,6 @@
 # Build bento:dev on a Docker host. Run in docker:27-cli with the Docker socket, the kit
 # at /w/kit (the root of tenishai/bento), and the model settings in the environment:
-#   tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_BASE -e MODEL_ID \
+#   tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_BASE -e MODEL_ID -e ERGON_FROM \
 #     docker:27-cli sh -c 'mkdir -p /w/kit && tar -x -C /w/kit && sh /w/kit/box/build.sh'
 # The images are frozen from a seed boot: the suite is installed once with network, and
 # everything its pods pulled is exported from the seed's containerd, digests and names intact.
@@ -38,7 +38,7 @@ fi
 docker run -d --name $SEED --privileged --tmpfs /run --tmpfs /var/run -e MODEL_BASE -e MODEL_ID -e MODEL_API_KEY -e CHAT_URL=http://127.0.0.1:8081 bento:seed >/dev/null
 until docker exec $SEED kubectl get nodes 2>/dev/null | grep -q ' Ready'; do sleep 3; done
 RT=$(grep -o 'DAEDALUS_TAG=v[0-9.]*' $K/env.sh | cut -d= -f2)   # the runtime's version tag (phase 10)
-docker save bento-installer:dev liminal:bento cabal:bento daedalus-runtime:bento daedalus-runtime:$RT kobo:bento gojira-k8s:bento \
+docker save bento-installer:dev liminal:bento cabal:bento daedalus-runtime:bento daedalus-runtime:$RT kobo:bento gojira-k8s:bento ergon-setup:bento \
   | docker exec -i $SEED ctr -n k8s.io images import - >/dev/null
 # The seed boot has no ROOM_URL, so nothing pulls Dex (phase 65); pull it here to bake it in.
 docker exec $SEED ctr -n k8s.io images pull --platform $P "$(grep -o 'docker.io/dexidp/dex:[^ ]*' $K/overlays/dex/dex.yaml)" >/dev/null
