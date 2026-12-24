@@ -258,8 +258,9 @@ page. On a box with no sign-in, both answer only on the machine the box runs on.
 
 ## Cloud tools
 
-An agent can read AWS, Google Cloud, and the workloads in a Google Cloud project's clusters. bab
-serves the tools, and the box has all three turned on.
+An agent can work with AWS, Google Cloud, and the workloads in a Google Cloud project's clusters.
+bab serves the tools, and the box has all three turned on. The Google Cloud and cluster tools only
+read. In AWS, an agent can change something only when its permission is above read access.
 
 1. In kobo, open **Admin**, **Integrations**, and connect the account or the project.
 2. kobo then puts that cloud's tools on the box's gateway.
