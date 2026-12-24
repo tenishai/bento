@@ -15,6 +15,8 @@ fi
 chat_keys
 k() { kubectl -n $N get secret chat-keys -o jsonpath="{.data.$1}" | base64 -d; }
 # 1. Settings. What a person changes in Chat's own admin pages is kept in its database and wins.
+# Follow-up suggestions and tags are off: each is one more call to the model after every answer, and
+# on a small model that takes one at a time the next answer waits for them.
 {
   cat <<Y
 WEBUI_URL=$CHAT_URL
@@ -26,6 +28,8 @@ OPENAI_API_KEYS=door
 ENABLE_OLLAMA_API=false
 REDIS_URL=redis://127.0.0.1:6379/0
 DEFAULT_MODELS=onigiri
+ENABLE_FOLLOW_UP_GENERATION=false
+ENABLE_TAGS_GENERATION=false
 DEFAULT_PROMPT_SUGGESTIONS=[{"title": ["What can you do", "in this room?"], "content": "What can you do in this room?"}, {"title": ["Who is here", "and what are they for?"], "content": "Which agents are in the room, and what is each one for?"}, {"title": ["Make me an agent", "for a job I have"], "content": "I'd like a new agent. Help me set it up."}]
 DEFAULT_MODEL_METADATA={"toolIds": ["server:mcp:kobo"]}
 DEFAULT_MODEL_PARAMS={"function_calling": "native"}
@@ -72,7 +76,7 @@ if [ -n "${ROOM_URL:-}" ]; then
 else LOCAL=1 MCP=http://127.0.0.1:9099/mcp AUTH=none; fi
 # 2. The app. The hash restarts it when a setting, the door or the box's certificate changes.
 SUM=$(cat /tmp/chat.env $KIT/overlays/chat/door.py $KIT/overlays/chat/onigiri.md $([ $LOCAL = 1 ] || echo /state/tls/bundle.pem) | sha256sum | cut -c1-16); rm -f /tmp/chat.env
-sed -e "s/@SETTINGS@/$SUM/" -e "s/@LOCAL_MCP@/$LOCAL/" -e "s|@ROOM@|${ROOM_URL:-http://127.0.0.1:8080}|" $KIT/overlays/chat/chat.yaml | kubectl apply -f - | grep -v unchanged || true
+sed -e "s/@SETTINGS@/$SUM/" -e "s/@LOCAL_MCP@/$LOCAL/" -e "s|@ROOM@|${ROOM_URL:-kobo (http://127.0.0.1:8080 unless you changed the port)}|" $KIT/overlays/chat/chat.yaml | kubectl apply -f - | grep -v unchanged || true
 # 3. Its route. With no sign-in it answers this machine's names only, as kobo's MCP server does.
 if [ $LOCAL = 1 ]; then
   kubectl apply -f - <<Y | grep -v unchanged || true

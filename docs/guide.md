@@ -219,6 +219,8 @@ of Chat too. Logging out of Chat leaves you signed in to kobo.
   Chat's own history keeps what you typed, so revoke it.
 - **Tools.** Chat starts with ten of kobo's tools, because all 49 are too much for a small model.
   Change the list in Chat under **Admin Settings**.
+- **Suggested follow-ups and tags** are off, because each is one more call to the model after every
+  answer. Turn them on in Chat under **Admin Settings**.
 - **Files** you attach are given to the model whole; there is no search over documents, and web
   search is off until you set it up in Chat.
 - **To turn Chat off**, set `CHAT_URL=` in `.env`. Its conversations stay in the `bento-data` volume.
