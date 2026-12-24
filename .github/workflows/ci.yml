@@ -17,6 +17,7 @@ jobs:
       - name: Shell scripts
         run: |
           git ls-files '*.sh' | xargs shellcheck --severity=error --shell=bash
+          sh -n env.sh   # the image build reads it with a plain sh
           shellcheck --severity=error box/bento-cbl box/bento-check box/healthy overlays/kobo/gh
       - name: Versions agree
         run: tests/check-versions.sh

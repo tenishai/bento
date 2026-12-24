@@ -90,7 +90,7 @@ setup_on() { [ "${ERGON_SETUP:-on}" != off ] && chat_on >/dev/null; }
 # ergon is installed here. Turning its setup page off leaves it its sign-in, its address and its tools in Chat.
 ergon_in() { kubectl -n ergon get svc ergon-serve >/dev/null 2>&1; }
 # kubectl apply that prints only what changed, and fails when kubectl does.
-applied() { local out; out=$(kubectl apply "$@") || return 1; grep -v unchanged <<<"$out" || true; }
+applied() { local out; out=$(kubectl apply "$@") || return 1; printf '%s\n' "$out" | grep -v unchanged || true; }
 # Made once: ergon's secret at Dex, the helper's keys, and the token ergon's own page and tools take.
 ergon_keys() {
   local n; for n in ergon-setup ergon; do kubectl create ns $n --dry-run=client -o yaml | kubectl apply -f - >/dev/null; done
