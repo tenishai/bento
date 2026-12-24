@@ -30,7 +30,7 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | Docker downloads and unpacks the image (1.6 GB) | | 49 s |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
-| · cabal (passes work between agents), agentgateway (the gateway to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and, if you set `CHAT_URL`, [Chat](#chat) and [ergon's setup page](#ergon) | `phase 30`, `40`, `45`, `65`, `70`, `80`, `85` | 2 min |
+| · cabal (passes work between agents), agentgateway (the gateway to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and, if you set `CHAT_URL`, [Chat](#chat) and [ergon's setup page](#ergon) | `phase 30`, `45`, `65`, `70`, `80`, `85` | 2 min |
 | · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
 | · bab, for permissions | `phase 60` | 1 min |
 | A restart of what still runs an old image, after an upgrade | `phase 90` | 1 s |
@@ -428,8 +428,7 @@ handles one request at a time makes agents wait for each other.
 ## Troubleshooting
 
 `docker exec bento bento-check` checks every service and has an agent answer. When the settings
-name a model it also checks cabal's own helpers; one of those checks fetches `example.com`, so
-that one fails on a box with no internet.
+name a model it also checks cabal's own helpers.
 
 Start with `docker exec bento bento-check`, which tests each service, and the install log: the
 newest file in `config/logs/`.
