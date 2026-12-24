@@ -86,3 +86,13 @@ with tempfile.TemporaryDirectory() as d:
     out = subprocess.run([sys.executable, "-c", fresh.replace("/tmp/", f"{d}/")], check=True, capture_output=True, text=True).stdout
     assert out.split() == ["n", "deployment", "old"], out
 print("fresh ok")
+
+# Dex's client for ergon goes in whether or not Chat (which writes `sessions:`) is on.
+line = next(x for x in (ROOT / "phases/65-signin.sh").read_text().splitlines() if "id: ergon" in x)
+for chat in ("", "sessions: {a: b}\n"):
+    with tempfile.TemporaryDirectory() as d:
+        dex = Path(d) / "dex.yaml"
+        dex.write_text("staticClients:\n  - {id: kobo}\n" + chat)
+        subprocess.run(["bash", "-c", line.replace("/tmp/dex.yaml", str(dex))], check=True, env={**os.environ, "OS": "s", "ROOM_URL": "https://r"})
+        assert [c["id"] for c in yaml.safe_load(dex.read_text())["staticClients"]] == ["ergon", "kobo"]
+print("dex ok")

@@ -31,13 +31,14 @@ the log says. Don't guess at a fix, and don't delete the `bento-data` volume or 
 hold everything the person has made.
 
 1. **Check the machine.** Docker has to run and allow `--privileged`. The box needs about 11 GB of disk
-   and 3 GiB of memory; on a Mac, give Docker's virtual machine 4. Ports 8080 and
-   8081 have to be free. If a container named `bento` or a volume named `bento-data` is already there,
+   and 3 GiB of memory. On a Mac it's tested with colima (`colima start --memory 4`); Docker Desktop is
+   untested. Ports 8080 and 8081 have to be free. If a container named `bento` or a volume named `bento-data` is already there,
    stop and ask: this may be an upgrade, which the [guide](guide.md#upgrade) covers.
 2. **Ask one question:** will bento be used only on this machine, or from others too? For others it needs
-   [sign-in and https](guide.md#sign-in-and-https). Let the person put `ADMIN_PASSWORD` in `.env`
-   themselves.
-3. **Start it.** `git clone https://github.com/tenishai/bento && cd bento && docker compose up -d`.
+   [sign-in and https](guide.md#sign-in-and-https).
+3. **Get it and start it.** `git clone https://github.com/tenishai/bento && cd bento`. For sign-in, copy
+   `.env.example` to `.env` and fill in the settings that section of the guide names, all but
+   `ADMIN_PASSWORD`: the person puts that in themselves. Then `docker compose up -d`.
 4. **Wait until it's healthy:** `docker inspect -f '{{.State.Health.Status}}' bento`, every 15 seconds.
    The first start takes about 4 minutes after the download. After 10 minutes, read the newest file in
    `config/logs/` and look for `FAILED`.
@@ -61,7 +62,7 @@ hold everything the person has made.
    ```
 
    While that command runs, anyone logged in to this machine can see the token in its process list.
-   As in step 6, the person may have to restart Claude Code before the new tools show.
+   If the box has another address or port, use that in the command. As in step 6, the person may have to restart Claude Code before the new tools show.
 
    Then call `setup_status` and `propose_plan`, and give the person the link it returns. They enter the
    GitHub token and approve on that page themselves: don't open it for them, and don't read them the

@@ -257,7 +257,8 @@ takes the one-time code.
 - **What the setup page can touch.** Only ergon's own two namespaces, `ergon` and `ergon-runners`. It
   can't change kobo, your agents or the rest of the box.
 - **The model.** Developers on the room's model follow it: change the first model in kobo and they use
-  the new one. Their calls aren't counted in kobo's Usage page.
+  the new one. Their calls aren't counted in kobo's Usage page. As in Chat, a model on Bedrock or Vertex
+  doesn't work for them.
 - **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its
   Work page and its tools in Chat. Only the setup page and its tools go.
 

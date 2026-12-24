@@ -136,7 +136,7 @@ api_moved() {
           | .value.to // [] | to_entries[] | select((.value.ipBlock.cidr // "") | endswith("/32")) | select(.value.ipBlock.cidr != $ip)
           | {op: "replace", path: "/spec/egress/\($r)/to/\(.key)/ipBlock/cidr", value: $ip} ]
       | select(length > 0) | "\($p.metadata.name) \(tojson)"' | while read -r name fix; do
-        kubectl -n $ns patch networkpolicy "$name" --type=json -p "$fix"
-      done
+        kubectl -n $ns patch networkpolicy "$name" --type=json -p "$fix" || exit 1
+      done || return 1
   done
 }

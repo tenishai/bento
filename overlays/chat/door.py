@@ -20,8 +20,8 @@ answers it to this machine alone, by the Host a caller names; Chat is held to th
 Chat shows an error on every message for a connection it can't reach.
 
 With DOOR_KEY set this is a second use, a pod of its own (phase 85): the room's first model, named
-`box`, for ergon's workers. It takes calls from other pods, with that key only, and passes them on as
-they are: blanking a key in a worker's file would change the file.
+`box`, for ergon's workers. It takes calls from other pods, with that key only, and blanks no keys in
+them: that would change a worker's file. As for Chat, it puts in the model's real name and settings.
 """
 import base64
 import hmac
