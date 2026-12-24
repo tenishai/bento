@@ -126,6 +126,10 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Fixed
 
+- **An upgrade restarts everything that still runs an old image.** The last phase does that, but it
+  crashed when the box still held an image whose tag had moved on, and the start was marked done
+  anyway. It handles such an image now, and a failure there stops the install.
+- **sero restarts when its settings change.** After an upgrade it kept running with the old ones.
 - **An upgrade no longer fails when Docker gives the box a new address.** The network rules for sero
   and its OpenBao name the API server by address, and kept the old one, so OpenBao could not start
   and the install stopped at phase 55. Each start now corrects that address first, in sero's
