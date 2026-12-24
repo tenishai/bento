@@ -78,7 +78,9 @@ chat_keys() {
 work_on() {
   WORK_URL=${WORK_URL:-}
   [ -n "$WORK_URL" ] || return 1
-  printf '%s\n' "$WORK_URL" | grep -qxE 'https?://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,4}|:[1-5][0-9]{4})?(/[A-Za-z0-9._/-]*)?' && return 0
+  # grep checks line by line, so a line break is made a space, which no address may hold.
+  local port='[0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]'
+  printf '%s' "$WORK_URL" | tr '\n' ' ' | grep -qxE "https?://[A-Za-z0-9][A-Za-z0-9.-]*(:($port))?(/[A-Za-z0-9._/-]*)?" && return 0
   echo "No Work link: WORK_URL ($WORK_URL) must be like https://192.168.1.20:8445/work"; return 1
 }
 # kobo's API for the phases. With sign-in (phase 65 stored ROOM_URL) the calls go through Traefik

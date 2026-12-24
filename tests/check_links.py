@@ -20,8 +20,8 @@ assert links() == "|"
 assert links(CHAT) == f"1|{chat}"
 assert links("", WORK) == f"|{work}"   # Work alone does not count as Chat: sign-in's settings for Chat stay out
 assert links(CHAT, WORK) == f"1|{chat}, {work}"
-for good in ("http://127.0.0.1:8090", "https://work.example/", "https://work.example/a/b"):
+for good in ("http://127.0.0.1:8090", "https://work.example/", "https://work.example/a/b", "https://work.example:65535"):
     assert good in links("", good), good
-for bad in ("work.example", "ftp://work.example", "https://", "https://work.example:99999", 'https://x/"}, {a: "', "https://x/a b", "https://me:pw@x", "javascript:alert(1)"):
+for bad in ("work.example", "ftp://work.example", "https://", "https://work.example:65536", 'https://x/w\n"}, {a: "', "https://x/w\nhttps://x/w", 'https://x/"}, {a: "', "https://x/a b", "https://me:pw@x", "javascript:alert(1)"):
     assert links("", bad) == "|", bad
 print("links ok")
