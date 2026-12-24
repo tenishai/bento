@@ -1,0 +1,108 @@
+# What ergon needs that belongs to no namespace, made here by bento because ergon's setup helper has
+# rights in ergon's two namespaces only. It is `ergon render <set> --cluster-scoped` for a set named
+# ergon, with the image left open. Print it again when ergon's version moves.
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    ergon.tenishai/set: ergon
+    pod-security.kubernetes.io/enforce: restricted
+  name: ergon
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    ergon.tenishai/set: ergon
+    pod-security.kubernetes.io/enforce: restricted
+  name: ergon-runners
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: ergon-runner-template
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - ''
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - pods
+  validations:
+  - expression: object.metadata.name == 'runner-prudence'
+    message: runner pods are named runner-prudence
+  - expression: object.spec.containers.size() == 1 && !has(object.spec.initContainers)
+      && !has(object.spec.ephemeralContainers)
+    message: one container, no init or ephemeral containers
+  - expression: object.spec.containers[0].image == '@IMAGE@'
+    message: the runner image is fixed
+  - expression: has(object.spec.runtimeClassName) && object.spec.runtimeClassName
+      == 'gvisor'
+    message: runs on RuntimeClass gvisor
+  - expression: has(object.spec.automountServiceAccountToken) && object.spec.automountServiceAccountToken
+      == false
+    message: no service-account token
+  - expression: '!(has(object.spec.hostNetwork) && object.spec.hostNetwork) && !(has(object.spec.hostPID)
+      && object.spec.hostPID) && !(has(object.spec.hostIPC) && object.spec.hostIPC)'
+    message: no host namespaces
+  - expression: has(object.spec.securityContext.runAsUser) && object.spec.securityContext.runAsUser
+      == 10002 && has(object.spec.securityContext.runAsNonRoot) && object.spec.securityContext.runAsNonRoot
+    message: runs as uid 10002, non-root
+  - expression: '!has(object.spec.volumes) || object.spec.volumes.all(v, has(v.emptyDir))'
+    message: emptyDir volumes only
+  - expression: object.spec.containers.all(x, !has(x.env) && !has(x.envFrom) && has(x.securityContext)
+      && has(x.securityContext.allowPrivilegeEscalation) && x.securityContext.allowPrivilegeEscalation
+      == false && !has(x.securityContext.runAsUser) && !(has(x.securityContext.privileged)
+      && x.securityContext.privileged))
+    message: no env, no privilege escalation, no per-container uid
+  - expression: has(object.spec.securityContext.runAsGroup) && object.spec.securityContext.runAsGroup
+      == 10002 && has(object.spec.securityContext.fsGroup) && object.spec.securityContext.fsGroup
+      == 10002 && !has(object.spec.securityContext.supplementalGroups) && object.spec.containers.all(x,
+      !has(x.securityContext.runAsGroup))
+    message: runs as gid 10002, with no supplemental groups
+  - expression: has(object.spec.securityContext.seccompProfile) && object.spec.securityContext.seccompProfile.type
+      == 'RuntimeDefault' && object.spec.containers.all(x, !has(x.securityContext.seccompProfile)
+      || x.securityContext.seccompProfile.type == 'RuntimeDefault')
+    message: seccomp RuntimeDefault, with no container override
+  - expression: (!has(object.spec.securityContext.appArmorProfile) || object.spec.securityContext.appArmorProfile.type
+      != 'Unconfined') && object.spec.containers.all(x, !has(x.securityContext.appArmorProfile)
+      || x.securityContext.appArmorProfile.type != 'Unconfined') && (!has(object.metadata.annotations)
+      || object.metadata.annotations.all(k, !k.startsWith('container.apparmor.security.beta.kubernetes.io/')))
+    message: AppArmor is never Unconfined
+  - expression: object.spec.containers.all(x, has(x.securityContext.capabilities)
+      && has(x.securityContext.capabilities.drop) && 'ALL' in x.securityContext.capabilities.drop
+      && !has(x.securityContext.capabilities.add))
+    message: all capabilities dropped, none added
+  - expression: object.spec.containers.all(x, has(x.securityContext.readOnlyRootFilesystem)
+      && x.securityContext.readOnlyRootFilesystem)
+    message: read-only root filesystem
+  - expression: object.spec.containers.all(x, !has(x.ports) || x.ports.all(q, !has(q.hostPort)
+      || q.hostPort == 0))
+    message: no host ports
+  - expression: has(object.spec.activeDeadlineSeconds) && object.spec.activeDeadlineSeconds
+      <= 7200
+    message: ends within 2 hours (activeDeadlineSeconds <= 7200)
+  - expression: object.spec.containers.all(x, has(x.resources.limits) && 'cpu' in
+      x.resources.limits && 'memory' in x.resources.limits && quantity(x.resources.limits.cpu).compareTo(quantity('2'))
+      <= 0 && quantity(x.resources.limits.memory).compareTo(quantity('2Gi')) <= 0)
+    message: cpu and memory limits at most 2 and 2Gi
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: ergon-runner-template
+spec:
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: ergon-runners
+  policyName: ergon-runner-template
+  validationActions:
+  - Deny
+

@@ -83,6 +83,16 @@ work_on() {
   printf '%s' "$WORK_URL" | tr '\n' ' ' | grep -qxE "https?://[A-Za-z0-9][A-Za-z0-9.-]*(:($port))?(/[A-Za-z0-9._/-]*)?(#[A-Za-z0-9._/-]*)?" && return 0
   echo "No Work link: WORK_URL ($WORK_URL) must be like https://192.168.1.20:8445/work"; return 1
 }
+# ergon's setup helper (phase 85) is on with Chat, unless ERGON_SETUP=off. ergon itself is a separate
+# install, made from the helper's page.
+export ERGON_IMAGE=${ERGON_IMAGE:-ghcr.io/tenishai/ergon:v0.3.0}
+setup_on() { [ "${ERGON_SETUP:-on}" != off ] && chat_on >/dev/null; }
+# Made once: ergon's secret at Dex, and the token ergon's own page and tools take.
+ergon_keys() {
+  local n; for n in ergon-setup ergon; do kubectl create ns $n --dry-run=client -o yaml | kubectl apply -f - >/dev/null; done
+  kubectl -n ergon-setup get secret ergon-setup-oidc >/dev/null 2>&1 || kubectl -n ergon-setup create secret generic ergon-setup-oidc --from-literal=client-secret="$(rand)" >/dev/null
+  kubectl -n ergon get secret ergon-serve >/dev/null 2>&1 || kubectl -n ergon create secret generic ergon-serve --from-literal=token="$(rand)" >/dev/null
+}
 # kobo's API for the phases. With sign-in (phase 65 stored ROOM_URL) the calls go through Traefik
 # at the box's address with a session from Dex's password form; without it, a port-forward.
 kobo_api() {

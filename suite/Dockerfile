@@ -51,6 +51,15 @@ EXPOSE 8080
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/entrypoint.sh"]
 CMD ["/bundle"]
 
+# ergon's setup helper (phase 85). Its suite packages are in the base already, so only ergon is added.
+FROM base AS ergon-setup
+ARG ERGON=0.3.0
+RUN pip install --no-cache-dir --no-deps "tenish-ergon==${ERGON}" && ergon setup serve --help >/dev/null
+USER 10001
+WORKDIR /state
+EXPOSE 8090
+CMD ["ergon", "setup", "serve"]
+
 FROM base AS gojira-k8s
 COPY gojira-k8s/gojira_k8s.py /app/gojira_k8s.py
 USER 10001

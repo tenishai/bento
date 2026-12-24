@@ -7,7 +7,9 @@ sed -i "s/HOME_EMAIL/$HOME_EMAIL/" $O/config.yaml
 # The links in kobo's sidebar: Chat when it is on, Work when WORK_URL names a page, none otherwise.
 LINKS= MCP= END=
 CHAT=; if chat_on; then CHAT=1 LINKS="{label: Chat, url: \"$CHAT_URL/\", icon: chat}"; fi
-if work_on; then LINKS="${LINKS:+$LINKS, }{label: Work, url: \"$WORK_URL\", icon: work}"; fi
+# The room's own Work page, or first its setup page (phase 85), when no other address is given.
+if [ -z "${WORK_URL:-}" ] && setup_on; then LINKS="${LINKS:+$LINKS, }{label: Work, url: \"/work\", icon: work}"
+elif work_on; then LINKS="${LINKS:+$LINKS, }{label: Work, url: \"$WORK_URL\", icon: work}"; fi
 if [ -n "${ROOM_URL:-}" ]; then
   # Sign-in (phase 65): Dex's one account is the room's operator, and the admin panel is theirs.
   ROOM_URL=${ROOM_URL%/}

@@ -81,6 +81,12 @@ if chat_on; then
 sessions: {absoluteLifetime: 168h, validIfNotUsedFor: 168h, ssoSharedWithDefault: all, cookieEncryptionKey: "$(ck DEX_COOKIE_KEY)"}
 Y
 fi
+# ergon's Work page and its setup helper share one client. Dex's redirect list is exact.
+if setup_on; then
+  ergon_keys
+  OS=$(kubectl -n ergon-setup get secret ergon-setup-oidc -o jsonpath='{.data.client-secret}' | base64 -d)
+  sed -i "/^sessions:/i\\  - {id: ergon, name: Work, secret: \"$OS\", redirectURIs: [\"$ROOM_URL/work/auth/callback\", \"$ROOM_URL/work/setup/auth/callback\"]}" /tmp/dex.yaml
+fi
 kubectl -n kobo create secret generic dex-config --from-file=config.yaml=/tmp/dex.yaml --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 rm -f /tmp/dex.yaml
 kubectl -n kobo create configmap dex-web --from-file=$KIT/overlays/dex/web --dry-run=client -o yaml | kubectl apply -f - >/dev/null
