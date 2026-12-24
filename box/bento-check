@@ -18,7 +18,7 @@ spec:
           image: docker.io/library/bento-installer:dev
           imagePullPolicy: Never
           command: [bash, -c, "ln -sfn /state/cabal /root/.cabal && bash /root/kit/phases/99-verify.sh"]
-          # The checks of cabal's own helpers run only when the settings name a model.
+          # The check of cabal's own helper, the archivist, runs only when the settings name a model.
           env: [{name: MODEL_ID, value: "${MODEL_ID:-}"}]
           volumeMounts: [{name: state, mountPath: /state}]
       volumes: [{name: state, persistentVolumeClaim: {claimName: bootstrap-state}}]

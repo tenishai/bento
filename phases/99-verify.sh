@@ -2,7 +2,7 @@
 export CABAL_URL=http://127.0.0.1:7400
 ok() { printf "%-34s %s\n" "$1" "$2"; }
 pf cabal cabal-core 7400:7400; pf sero sero 8000:8000; pf bab bab 8081:8080; pf kobo kobo 8082:80; kobo_api
-# cabal's own personas call the model named in the settings, not the room's: with none they are skipped.
+# cabal's own personas call the model named in the settings, not the room's: with none this check is skipped.
 if [ -z "$MODEL_ID" ]; then
 ok "cabal: archivist chat" "SKIP cabal's own personas have no model (MODEL_ID is not set); agents use the room's"
 else
