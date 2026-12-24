@@ -12,8 +12,8 @@ CHAT, WORK = "http://127.0.0.1:8081", "https://192.168.1.20:8445/work"
 
 entry = (ROOT / "box/entrypoint.sh").read_text()
 fill = entry[entry.index("yq1() {"):entry.index("\ndone\n", entry.index("yq1() {"))] + "\ndone"
-TYPED = "ROOM_URL SLACK_URL CHAT_URL WORK_URL ADMIN_EMAIL MODEL_BASE MODEL_ID ADMIN_PASSWORD".split()
-NAMES = [*TYPED, "BOOT", "INSTALLER", "CONFIG", "CONFIG_DIR", "PUID", "PGID"]
+TYPED = "ROOM_URL SLACK_URL CHAT_URL WORK_URL ADMIN_EMAIL MODEL_BASE MODEL_ID PUID PGID ADMIN_PASSWORD".split()
+NAMES = [*TYPED, "BOOT", "INSTALLER", "CONFIG", "CONFIG_DIR"]
 
 
 def carried(value, name="WORK_URL"):

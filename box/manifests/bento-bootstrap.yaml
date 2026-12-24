@@ -47,8 +47,8 @@ spec:
             - {name: ADMIN_EMAIL, value: '@ADMIN_EMAIL@'}
             - {name: ADMIN_PASSWORD, value: '@ADMIN_PASSWORD@'}
             - {name: CONFIG, value: "@CONFIG@"}
-            - {name: PUID, value: "@PUID@"}
-            - {name: PGID, value: "@PGID@"}
+            - {name: PUID, value: '@PUID@'}
+            - {name: PGID, value: '@PGID@'}
           volumeMounts: [{name: state, mountPath: /state}, {name: config, mountPath: /config}]
       volumes:
         - {name: state, persistentVolumeClaim: {claimName: bootstrap-state}}

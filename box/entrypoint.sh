@@ -53,9 +53,9 @@ INSTALLER=$(cat /opt/bento/images/installer.ref 2>/dev/null || echo docker.io/li
 yq1() { printf '%s' "$1" | sed -e "s/'/''/g" -e 's/[#&\\]/\\&/g'; }
 one() { yq1 "$(printf '%s' "$1" | tr '[:cntrl:]' ' ')"; }
 PW=$(yq1 "$ADMIN_PASSWORD") ROOM=$(one "$ROOM_URL") SLACK=$(one "$SLACK_URL") CHAT=$(one "$CHAT_URL") WORK=$(one "$WORK_URL")
-EMAIL=$(one "$ADMIN_EMAIL") BASE=$(one "$MODEL_BASE") MODEL=$(one "$MODEL_ID")
+EMAIL=$(one "$ADMIN_EMAIL") BASE=$(one "$MODEL_BASE") MODEL=$(one "$MODEL_ID") OWNER=$(one "$PUID") GROUP=$(one "$PGID")
 for f in /opt/bento/manifests/*.yaml; do
-  sed -e "s#@ROOM_URL@#$ROOM#g" -e "s#@SLACK_URL@#$SLACK#g" -e "s#@CHAT_URL@#$CHAT#g" -e "s#@WORK_URL@#$WORK#g" -e "s#@ADMIN_EMAIL@#$EMAIL#g" -e "s#@ADMIN_PASSWORD@#$PW#g" -e "s#@MODEL_BASE@#$BASE#g" -e "s#@MODEL_ID@#$MODEL#g" -e "s#@BOOT@#$BOOT#g" -e "s#@INSTALLER@#$INSTALLER#g" -e "s#@CONFIG@#$CONFIG#g" -e "s#@CONFIG_DIR@#$CONFIG_DIR#g" -e "s#@PUID@#$PUID#g" -e "s#@PGID@#$PGID#g" "$f" > "$M/$(basename "$f")"
+  sed -e "s#@ROOM_URL@#$ROOM#g" -e "s#@SLACK_URL@#$SLACK#g" -e "s#@CHAT_URL@#$CHAT#g" -e "s#@WORK_URL@#$WORK#g" -e "s#@ADMIN_EMAIL@#$EMAIL#g" -e "s#@ADMIN_PASSWORD@#$PW#g" -e "s#@MODEL_BASE@#$BASE#g" -e "s#@MODEL_ID@#$MODEL#g" -e "s#@BOOT@#$BOOT#g" -e "s#@INSTALLER@#$INSTALLER#g" -e "s#@CONFIG@#$CONFIG#g" -e "s#@CONFIG_DIR@#$CONFIG_DIR#g" -e "s#@PUID@#$OWNER#g" -e "s#@PGID@#$GROUP#g" "$f" > "$M/$(basename "$f")"
 done
 # The model key, as a Secret the boot Job reads (env.sh); never in a ConfigMap or plain env.
 # k3s keeps its manifests and its Secrets in the same volume, so this file adds no exposure.

@@ -17,7 +17,7 @@ fi
 # A bad one stops here: going on without it would leave the room open.
 ROOM_URL=${ROOM_URL%/}
 case $ROOM_URL in https://*[!A-Za-z0-9.:-]*) false ;; https://*) ;; *) false ;; esac || {
-  echo "ROOM_URL ($ROOM_URL) must be https://, an address and a port, with nothing after it"; exit 1; }
+  echo "ROOM_URL ($ROOM_URL) must be https:// and an address, with a port if it has one and nothing after that"; exit 1; }
 H=$(echo "$ROOM_URL" | sed -E 's#^https://([^/:]+).*#\1#')
 S=/state/tls; mkdir -p $S
 # 1. The CA is made once and kept; the serving certificate is re-made when the address changes.
