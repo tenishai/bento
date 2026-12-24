@@ -87,10 +87,12 @@ work_on() {
 # install, made from the helper's page.
 export ERGON_IMAGE=${ERGON_IMAGE:-ghcr.io/tenishai/ergon:v0.3.0}
 setup_on() { [ "${ERGON_SETUP:-on}" != off ] && chat_on >/dev/null; }
-# Made once: ergon's secret at Dex, and the token ergon's own page and tools take.
+# Made once: ergon's secret at Dex, the helper's keys, and the token ergon's own page and tools take.
 ergon_keys() {
   local n; for n in ergon-setup ergon; do kubectl create ns $n --dry-run=client -o yaml | kubectl apply -f - >/dev/null; done
   kubectl -n ergon-setup get secret ergon-setup-oidc >/dev/null 2>&1 || kubectl -n ergon-setup create secret generic ergon-setup-oidc --from-literal=client-secret="$(rand)" >/dev/null
+  kubectl -n ergon-setup get secret ergon-setup-keys >/dev/null 2>&1 || kubectl -n ergon-setup create secret generic ergon-setup-keys \
+    --from-literal=token="$(rand)" --from-literal=session="$(openssl rand -hex 32)" --from-literal=model="$(rand)" >/dev/null
   kubectl -n ergon get secret ergon-serve >/dev/null 2>&1 || kubectl -n ergon create secret generic ergon-serve --from-literal=token="$(rand)" >/dev/null
 }
 # kobo's API for the phases. With sign-in (phase 65 stored ROOM_URL) the calls go through Traefik

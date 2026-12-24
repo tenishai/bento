@@ -14,6 +14,10 @@ if ! setup_on; then
 fi
 ergon_keys
 sed "s|@IMAGE@|$ERGON_IMAGE|" $KIT/overlays/ergon/cluster-scoped.yaml | kubectl apply -f - | grep -v unchanged || true
+kubectl apply -f $KIT/overlays/ergon/sero-lane.yaml | grep -v unchanged || true
+kubectl -n $N create configmap box-model-door --from-file=$KIT/overlays/chat/door.py --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+sed "s/@SETTINGS@/$(sha256sum < $KIT/overlays/chat/door.py | cut -c1-16)/" $KIT/overlays/ergon/model.yaml | kubectl apply -f - | grep -v unchanged || true
+key() { kubectl -n $N get secret ergon-setup-keys -o jsonpath="{.data.$1}" | base64 -d; }
 ROOM=${ROOM_URL:-}; ROOM=${ROOM%/}
 API=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}:{.subsets[0].ports[0].port}')
 {
@@ -22,9 +26,19 @@ ERGON_SETUP_SET=ergon
 ERGON_SETUP_IMAGE=$ERGON_IMAGE
 ERGON_SETUP_API_SERVER=$API
 ERGON_SETUP_STATE=/state
+ERGON_SETUP_PUBLIC_URL=${ROOM:-http://127.0.0.1:8080}/work/setup
+ERGON_SETUP_MODEL_BASE=http://box-model.$N.svc.cluster.local:9099/v1
+ERGON_SETUP_MODEL_ID=box
+ERGON_SETUP_MODEL_KEY_FILE=/keys/model
+ERGON_SETUP_SERO_URL=http://sero-lane.kube-system.svc.cluster.local:8089
+ERGON_SETUP_SERO_TOKEN_FILE=/sero/token
+ERGON_SETUP_SERO_NAMESPACE=ergon
+ERGON_SETUP_SERO_PERSON=$HOME_EMAIL
 Y
+  [ -n "$ROOM" ] || echo "ERGON_SETUP_TOKEN=$(key token)"
   [ -z "$ROOM" ] || cat <<Y
-ERGON_SETUP_PUBLIC_URL=$ROOM/work/setup
+ERGON_SETUP_SESSION_KEY=$(key session)
+ERGON_SETUP_OIDC_AUDIENCES=ergon,open-webui
 ERGON_SETUP_OIDC_ISSUER=$ROOM/dex
 ERGON_SETUP_OIDC_INTERNAL_URL=http://dex.kobo.svc.cluster.local:5556/dex
 ERGON_SETUP_OIDC_CLIENT_ID=ergon
@@ -40,5 +54,6 @@ sed "s/@SETTINGS@/$SUM/" $KIT/overlays/ergon/helper.yaml | kubectl apply -f - | 
 python3 $KIT/overlays/ergon/routes.py "$([ -n "$ROOM" ] && echo sign-in || echo local)" \
   "$(kubectl -n ergon get secret ergon-serve -o jsonpath='{.data.token}' | base64 -d)" | kubectl apply -f - | grep -v unchanged || true
 [ -z "$ROOM" ] || kubectl -n ergon delete middleware/ergon-reader --ignore-not-found >/dev/null
+kubectl -n $N rollout status deploy/box-model --timeout=180s
 kubectl -n $N rollout status deploy/ergon-setup --timeout=180s
 echo "ergon's setup page: ${ROOM:-this room}/work/setup"

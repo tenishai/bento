@@ -1,9 +1,11 @@
 """Give Chat its connection to kobo (phase 80, run in the open-webui container).
 
-argv: Chat's address, kobo's MCP address, `none` or `oauth_2.1`. Phase 80 runs it only when one of
+argv: Chat's address, kobo's MCP address, `none` or `oauth_2.1`, and `on` or `off` for ergon and its
+setup helper. Phase 80 runs it only when one of
 them changed, so a connection a person edited or removed in Chat stays as they left it.
 """
 import asyncio
+import os
 import sys
 
 from open_webui.models.config import Config
@@ -15,7 +17,22 @@ TOOLS = ("kobo_whoami,kobo_list_agents,kobo_get_agent,kobo_list_personas,kobo_li
          "kobo_create_agent,kobo_get_build_log,kobo_chat,kobo_teach,kobo_agent_activity")
 
 
-async def main(chat: str, url: str, auth: str) -> None:
+HELPER = "http://ergon-setup.ergon-setup.svc.cluster.local:8090/work/setup/mcp"
+ERGON = "http://127.0.0.1:9099/ergon"   # Chat's door, which answers for ergon until it is installed
+
+
+def ergon(auth: str) -> list[dict]:
+    """With sign-in Chat passes on the person's own; with none it holds the two servers' tokens."""
+    out = []
+    for name, about, url, key in (("ergon-setup", "Set up ergon and change its workers", HELPER, "ERGON_SETUP_TOKEN"),
+                                  ("ergon", "Give ergon's workers work and see how it goes", ERGON, "ERGON_SERVE_TOKEN")):
+        way = {"auth_type": "bearer", "key": os.environ[key]} if auth == "none" else {"auth_type": "system_oauth", "key": ""}
+        out.append({"url": url, "path": "", "type": "mcp", **way, "info": {"id": name, "name": name, "description": about},
+                    "config": {"enable": True, "access_grants": []}})
+    return out
+
+
+async def main(chat: str, url: str, auth: str, setup: str) -> None:
     # Two settings that follow the box, not the person. Chat keeps both in its database after the
     # first start, where the environment no longer reaches them.
     await Config.upsert({"webui.url": chat, "ui.enable_login_form": auth == "none"})
@@ -26,9 +43,9 @@ async def main(chat: str, url: str, auth: str) -> None:
     kobo = {"url": url, "path": "", "type": "mcp", "auth_type": auth, "key": "", "info": info,
             "config": {"enable": True, "function_name_filter_list": TOOLS, "access_grants": []}}
     others = [c for c in await Config.get("tool_server.connections", []) or []
-              if (c.get("info") or {}).get("id") != "kobo"]
-    await Config.upsert({"tool_server.connections": [*others, kobo]})
+              if (c.get("info") or {}).get("id") not in ("kobo", "ergon-setup", "ergon")]
+    await Config.upsert({"tool_server.connections": [*others, kobo, *(ergon(auth) if setup == "on" else [])]})
     print(f"Chat is connected to kobo at {url} ({auth})")
 
 
-asyncio.run(main(*sys.argv[1:4]))
+asyncio.run(main(*sys.argv[1:5]))

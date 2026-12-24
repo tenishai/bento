@@ -131,4 +131,28 @@ for chat, at, want in [
     ("https://192.168.1.21:8444", room, False), (room, room, False), ('https://192.168.1.20:8444"', room, False),
 ]:
     assert chat_on(chat, at) is want, (chat, at, want)
+# ergon's tools: none until ergon is there, then its own server's, with the caller's sign-in.
+rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+door.ERGON = "http://ergon-serve.invalid:8090"
+assert json.loads(ask("POST", "/ergon", rpc)[1])["result"] == {"tools": []}
+assert ask("POST", "/ergon", {"jsonrpc": "2.0", "method": "notifications/initialized"})[0] == 202
+assert "error" in json.loads(ask("POST", "/ergon", {**rpc, "method": "tools/call"})[1])
+assert ask("GET", "/ergon")[0] == 405 and ask("POST", "/ergon", [])[0] == 400
+door.ERGON = f"http://127.0.0.1:{up}"
+ask("POST", "/ergon", rpc, Authorization="Bearer person", Cookie="secret")
+assert (seen["path"], seen["auth"], seen["cookie"]) == ("/work/mcp", "Bearer person", None), seen
+# The same door for ergon's workers: one model, one key, and what they send is passed on whole.
+door.KEY = "worker-key"
+key, fake = {"Authorization": "Bearer worker-key"}, "ghp_" + "a" * 36
+work = {"model": "box", "messages": [{"role": "user", "content": fake}]}
+seen.clear()
+for wrong in ({}, {"Authorization": "Bearer other"}, {"Authorization": "worker-key"}):
+    assert ask("POST", "/v1/chat/completions", work, **wrong)[0] == 401 and not seen, wrong
+assert ask("POST", "/v1/chat/completions", work, **key)[0] == 200
+assert seen["auth"] == "Bearer k-1" and seen["body"]["model"] == "org/m-1" and seen["body"]["messages"] == work["messages"], seen
+assert ask("POST", "/v1/chat/completions", {**work, "model": "mine"}, **key)[0] == 404
+assert ask("POST", "/ergon", rpc, **key)[0] == ask("POST", "/mcp", rpc, **key)[0] == 404
+door._seen = (0.0, {}); door.read_state = lambda: {}
+assert ask("POST", "/v1/chat/completions", work, **key)[0] == 503
+door.KEY = ""
 print("chat ok")

@@ -33,4 +33,11 @@ for d in docs:
 fixed = [d for d in yaml.safe_load_all((ROOT / "overlays/ergon/cluster-scoped.yaml").read_text()) if d]
 assert [d["kind"] for d in fixed] == ["Namespace", "Namespace", "ValidatingAdmissionPolicy", "ValidatingAdmissionPolicyBinding"]
 assert "@IMAGE@" in str(fixed)
+# The room's model is read by one account, by name; the way to sero is sero's lane for programs only.
+model = [d for d in yaml.safe_load_all((ROOT / "overlays/ergon/model.yaml").read_text()) if d]
+assert [d["rules"] for d in model if d["kind"] == "Role"] == [[{"apiGroups": [""], "resources": ["secrets"], "resourceNames": ["agentgateway-room"], "verbs": ["get"]}]]
+lane = [d for d in yaml.safe_load_all((ROOT / "overlays/ergon/sero-lane.yaml").read_text()) if d]
+assert [r["match"] for d in lane if d["kind"] == "IngressRoute" for r in d["spec"]["routes"]] == ["PathPrefix(`/api/service/`)"]
+caller = next(c for c in yaml.safe_load((ROOT / "overlays/sero/config.yaml").read_text())["service_callers"] if c["name"] == "ergon-setup")
+assert caller["namespaces"] == ["ergon"]
 print("ergon's setup page: routes and rights are as they should be")

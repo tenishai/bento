@@ -1,0 +1,46 @@
+# The room's model for ergon's workers (phase 85), under one name, `box`: Chat's door (door.py) again, with
+# a key of its own. A model or key changed in kobo's settings reaches the workers with no restart. It stays
+# when the setup page is turned off, because ergon goes on using it.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: box-model, namespace: ergon-setup}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: ergon-box-model, namespace: agentgateway}
+rules: [{apiGroups: [""], resources: [secrets], resourceNames: [agentgateway-room], verbs: [get]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: ergon-box-model, namespace: agentgateway}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ergon-box-model}
+subjects: [{kind: ServiceAccount, name: box-model, namespace: ergon-setup}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: box-model, namespace: ergon-setup}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: box-model}}
+  template:
+    metadata: {labels: {app: box-model}, annotations: {bento/settings: "@SETTINGS@"}}
+    spec:
+      serviceAccountName: box-model
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: door
+          image: docker.io/library/gojira-k8s:bento   # for its Python
+          imagePullPolicy: IfNotPresent
+          command: [python, -u, /door/door.py]
+          env: [{name: DOOR_KEY, valueFrom: {secretKeyRef: {name: ergon-setup-keys, key: model}}}]
+          ports: [{containerPort: 9099}]
+          readinessProbe: {httpGet: {path: /healthz, port: 9099}, periodSeconds: 5}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {requests: {memory: 32Mi}, limits: {memory: 256Mi}}
+          volumeMounts: [{name: door, mountPath: /door, readOnly: true}]
+      volumes: [{name: door, configMap: {name: box-model-door}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: box-model, namespace: ergon-setup}
+spec: {selector: {app: box-model}, ports: [{port: 9099, targetPort: 9099}]}

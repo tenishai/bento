@@ -19,10 +19,15 @@ access:
     - HOME_EMAIL
   # an admin also needs membership.
   members:
-    HOME_EMAIL: [home]
+    HOME_EMAIL: [home, ergon]
 teams:
   - name: home
     namespace: home
+    environments: [dev]
+    access: readwrite
+  # ergon's tokens, apart from the room's: its setup helper is pinned to this one.
+  - name: ergon
+    namespace: ergon
     environments: [dev]
     access: readwrite
 
@@ -41,3 +46,10 @@ service_callers:
     audience: sero-bab
     subject: system:serviceaccount:bab:bab
     namespaces: [home]
+  # Unlike the two above, it reaches this lane only (overlays/ergon/sero-lane.yaml).
+  - name: ergon-setup
+    issuer: https://kubernetes.default.svc.cluster.local
+    jwks_url: https://kubernetes.default.svc.cluster.local/openid/v1/jwks
+    audience: sero-ergon
+    subject: system:serviceaccount:ergon-setup:ergon-setup
+    namespaces: [ergon]

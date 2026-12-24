@@ -97,10 +97,15 @@ spec:
             - {name: state, mountPath: /state}
             - {name: tmp, mountPath: /tmp}
             - {name: oidc, mountPath: /oidc, readOnly: true}
+            - {name: keys, mountPath: /keys, readOnly: true}
+            - {name: sero, mountPath: /sero, readOnly: true}
       volumes:
         - {name: state, persistentVolumeClaim: {claimName: ergon-setup-state}}
         - {name: tmp, emptyDir: {}}
         - {name: oidc, secret: {secretName: ergon-setup-oidc, optional: true}}
+        - {name: keys, secret: {secretName: ergon-setup-keys, items: [{key: model, path: model}]}}
+        # Who it is to sero, which takes a token up to 15 minutes old.
+        - {name: sero, projected: {sources: [{serviceAccountToken: {audience: sero-ergon, expirationSeconds: 600, path: token}}]}}
 ---
 apiVersion: v1
 kind: Service
