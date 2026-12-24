@@ -243,7 +243,9 @@ gives you a link. **Nothing changes until you approve the plan on that page.** T
 1. Pick the repo, if you didn't name one.
 2. Pick what the developers run on: the room's first model, or Claude Code on your own login.
 3. Paste a GitHub token for the reviewers and add the key the page shows to the repo, so the developers
-   can push. The token goes to the box's secret store, never to Chat or a model.
+   can push. The token goes to the box's secret store, never to Chat or a model. **Use a GitHub account
+   you don't open pull requests with,** and give it access to the repo: the reviewers post as that
+   account, and GitHub doesn't let an account approve its own pull request.
 4. Press **Approve**. A box with no sign-in also asks for a one-time code, which proves it's you and not a
    web page open in the same browser. Read it with
    `docker exec bento kubectl -n ergon-setup logs deploy/ergon-setup`.

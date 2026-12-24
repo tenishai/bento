@@ -9,7 +9,9 @@ Claude does the steps below and stops where it needs you. These are yours to do:
 
 - Give the box its model, on its first page.
 - If the box has sign-in: put its password in `.env`, and press **Allow** when Claude connects.
-- If you want ergon: enter the GitHub token and approve the plan, on the box's setup page.
+- If you want ergon: enter the GitHub token and approve the plan, on the box's setup page. The token comes
+  from a second GitHub account with access to the repo, because GitHub doesn't let an account approve its
+  own pull request.
 
 **Never paste a key, token or password to Claude.** They go into a page of the box, or that `.env` file.
 
