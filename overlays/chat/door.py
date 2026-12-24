@@ -5,6 +5,13 @@ them in the Secret `agentgateway-room`, and a new box gets its first model on th
 page, after Chat has started: reading the Secret per request means nothing has to restart.
 Calls go straight to the model's server, so the room's per-agent spend limits don't count them.
 
+The first name in the list is `onigiri`: the first of those models (kobo keeps them in name order)
+with onigiri.md in front of the conversation. It is listed on a box with no model too, and says
+where to give it one.
+
+Common kinds of keys and tokens (SECRET) are blanked before a model sees them. One that is split up,
+encoded, or of a kind not listed gets through, and Chat's own database has what the person typed.
+
 /mcp (only with LOCAL_MCP=1, a box with no sign-in) is kobo's MCP server. With no sign-in kobo
 answers it to this machine alone, by the Host a caller names; Chat is held to this machine too
 (its route takes 127.0.0.1 and localhost only), so the door names it.
@@ -13,12 +20,14 @@ import base64
 import http.client
 import json
 import os
+import re
 import ssl
 import sys
 import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlsplit
 
 SA = "/var/run/secrets/kubernetes.io/serviceaccount"
@@ -26,7 +35,38 @@ STATE = "https://kubernetes.default.svc/api/v1/namespaces/agentgateway/secrets/a
 KOBO = os.environ.get("KOBO_ADDRESS", "http://kobo.kobo.svc.cluster.local")
 NO_KEY = {"", "none", "no-auth", "sk-no-auth", "EMPTY"}   # kobo's marks for a server that takes no key
 MAX_BODY = 64 * 1024 * 1024   # a chat with pictures in it
+ONIGIRI = "onigiri"
+INSTRUCTIONS = (Path(__file__).parent / "onigiri.md").read_text().strip()
+# Shapes that are keys and nothing else, so ordinary writing is left alone. An AWS secret key has no
+# shape of its own, so it goes only with its name beside it.
+SECRET = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|\Z)"
+    r"|(?<![A-Za-z0-9])(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|glpat-[\w-]{20,}|sk-[\w-]{20,}|xox[a-z]-[\w-]{10,}"
+    r"|xapp-[\w-]{10,}|A[KS]IA[0-9A-Z]{16}|AIza[\w-]{35}|ya29\.[\w-]{20,}"
+    r"|(?i:(?:aws_)?secret_?access_?key)[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9/+]{40})", re.S)
 _seen: tuple[float, dict] = (0.0, {})
+
+
+def blank_keys(value):
+    """The same request with every key in it replaced. Pictures ({"url": "data:..."}) are left alone."""
+    if isinstance(value, str):
+        return SECRET.sub("[a key was removed here]", value)
+    if isinstance(value, list):
+        return [blank_keys(v) for v in value]
+    if isinstance(value, dict):
+        return {k: v if k == "url" and str(v).startswith("data:") else blank_keys(v) for k, v in value.items()}
+    return value
+
+
+def as_onigiri(messages: list) -> list:
+    """onigiri.md first, with any system messages joined to it: some models take only one."""
+    parts = [INSTRUCTIONS]
+    for m in messages:
+        if m.get("role") == "system":
+            said = m.get("content") or ""
+            parts += [said] if isinstance(said, str) else [p.get("text") or "" for p in said]
+    return [{"role": "system", "content": "\n\n".join(p for p in parts if p)},
+            *(m for m in messages if m.get("role") != "system")]
 
 
 def models_from(state: dict) -> dict[str, dict]:
@@ -84,6 +124,23 @@ class Door(BaseHTTPRequestHandler):
     def _error(self, code: int, message: str) -> None:
         self._json(code, {"error": {"message": message}})
 
+    def _no_model(self, stream: bool) -> None:
+        """onigiri's one answer on a box with no model Chat can use."""
+        text = ("I'm onigiri, and I need a model before I can talk. Open "
+                f"{os.environ.get('ROOM') or 'the room'} and give it one: a key from Anthropic or OpenAI, or the "
+                "address of a model you run. (Chat can't use a model on Bedrock or Vertex.) Then come back and say hello again.")
+        reply = {"id": "no-model", "created": int(time.time()), "model": ONIGIRI}
+        if not stream:
+            return self._json(200, {**reply, "object": "chat.completion", "choices": [
+                {"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}]})
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        for delta, end in (({"role": "assistant", "content": text}, None), ({}, "stop")):
+            piece = {**reply, "object": "chat.completion.chunk", "choices": [{"index": 0, "delta": delta, "finish_reason": end}]}
+            self.wfile.write(f"data: {json.dumps(piece)}\n\n".encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+
     def _pass(self, url: str, body: bytes | None, headers: dict[str, str]) -> None:
         """Send the request on and stream the answer back as it comes."""
         to = urlsplit(url)
@@ -127,13 +184,19 @@ class Door(BaseHTTPRequestHandler):
             return self._error(502, f"the room's models could not be read: {e}")
         if path == "/v1/models" and self.command == "GET":
             return self._json(200, {"object": "list", "data": [
-                {"id": name, "name": m["label"], "object": "model", "owned_by": "room"} for name, m in known.items()]})
+                {"id": ONIGIRI, "name": ONIGIRI, "object": "model", "owned_by": "room"}, *(
+                {"id": name, "name": m["label"], "object": "model", "owned_by": "room"} for name, m in known.items() if name != ONIGIRI)]})
         if path == "/v1/chat/completions" and self.command == "POST":
             try:
-                asked = json.loads(body or b"{}")
-                model = known.get(asked.get("model"))
+                asked = blank_keys(json.loads(body or b"{}"))
+                onigiri = asked.get("model") == ONIGIRI
+                model = next(iter(known.values()), None) if onigiri else known.get(asked.get("model"))
+                if onigiri:
+                    asked["messages"] = as_onigiri(asked.get("messages") or [])
             except (ValueError, AttributeError, TypeError):
                 return self._error(400, "not a chat request")
+            if model is None and onigiri:
+                return self._no_model(bool(asked.get("stream")))
             if model is None:
                 return self._error(404, "the room has no such model")
             headers = {"Content-Type": "application/json", "Accept": self.headers.get("Accept") or "*/*"}

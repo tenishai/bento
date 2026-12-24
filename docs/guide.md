@@ -187,8 +187,9 @@ start, so an edit to it doesn't last.
 
 Chat is [Open WebUI](https://github.com/open-webui/open-webui) running beside kobo, for working with
 your agents by talking: "make me an agent that reviews pull requests", "ask onigiri who can help
-with this". kobo's sidebar has a **Chat** link that opens it in a new tab. The link is there only
-when Chat is on.
+with this". You talk to **onigiri**, who knows the room and does the work with kobo's tools. The first
+time, on a box with no model Chat can use, onigiri sends you to the room to give it one. kobo's
+sidebar has a **Chat** link that opens it in a new tab. The link is there only when Chat is on.
 
 **A box with no sign-in** started with Compose has Chat at http://127.0.0.1:8081. It answers on the
 machine the box runs on, and nowhere else. If something else uses port 8081, set both `CHAT_LISTEN`
@@ -210,8 +211,17 @@ of Chat too. Logging out of Chat leaves you signed in to kobo.
 - **Models.** Chat offers the models the room has, a model you add later included. Its calls go
   straight to the model's server, so an agent's spend limit and kobo's Usage page don't count them.
   Models on Bedrock and Vertex aren't offered. The model has to be able to call tools.
+- **onigiri** in Chat uses the first model in that list, which is in name order, so adding a model can
+  change the one it uses. Pick another name in Chat's model menu to talk to a model directly. The agent called `onigiri` in kobo is a separate one, and the two don't
+  share what they remember.
+- **Keys and tokens.** Don't paste them in Chat. If you do, bento takes out the common kinds before a
+  model sees them: GitHub, GitLab, Anthropic, OpenAI, Slack and Google keys, private key blocks, AWS
+  key ids, and an AWS secret key with its name beside it. Any other kind, or a key split in two, gets
+  through. Chat's own history keeps what you typed either way, so revoke it.
 - **Tools.** Chat starts with ten of kobo's tools, because all 49 are too much for a small model.
   Change the list in Chat under **Admin Settings**.
+- **Suggested follow-ups and tags** are off, because each is one more call to the model after every
+  answer. Turn them on in Chat under **Admin Settings**.
 - **Files** you attach are given to the model whole; there is no search over documents, and web
   search is off until you set it up in Chat.
 - **To turn Chat off**, set `CHAT_URL=` in `.env`. Its conversations stay in the `bento-data` volume.

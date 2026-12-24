@@ -54,11 +54,22 @@ state = {"models": {
     "c": row("cloud", "vertex_ai/m-3"),
 }}
 door.read_state = lambda: {}
-assert ask("GET", "/v1/models") == (200, b'{"object": "list", "data": []}')
+code, data = ask("GET", "/v1/models")
+assert [m["id"] for m in json.loads(data)["data"]] == ["onigiri"], data
+# With no model onigiri says where to give it one, streamed or not.
+os.environ["ROOM"] = "https://room.example:8443"
+hello = {"model": "onigiri", "messages": [{"role": "user", "content": "hi"}]}
+code, data = ask("POST", "/v1/chat/completions", hello)
+assert code == 200 and "https://room.example:8443" in json.loads(data)["choices"][0]["message"]["content"], data
+code, data = ask("POST", "/v1/chat/completions", {**hello, "stream": True})
+lines = data.decode().strip().split("\n\n")
+assert "https://room.example:8443" in json.loads(lines[0][6:])["choices"][0]["delta"]["content"], data
+assert json.loads(lines[1][6:])["choices"][0]["finish_reason"] == "stop" and lines[2] == "data: [DONE]", data
+assert not seen, seen
 # A model given after Chat started is there on the next look.
 door.read_state = lambda: state
 code, data = ask("GET", "/v1/models")
-assert [m["id"] for m in json.loads(data)["data"]] == ["mine", "free"], data
+assert [m["id"] for m in json.loads(data)["data"]] == ["onigiri", "mine", "free"], data
 
 code, data = ask("POST", "/v1/chat/completions", {"model": "mine", "messages": [], "stream": True}, Cookie="secret")
 assert (code, data) == (200, b"data: one\n\ndata: [DONE]\n\n"), (code, data)
@@ -67,6 +78,36 @@ assert seen["body"] == {"think": False, "model": "org/m-1", "messages": [], "str
 ask("POST", "/v1/chat/completions", {"model": "free", "messages": []})
 assert seen["path"] == "/v1/chat/completions" and seen["auth"] is None, seen
 assert ask("POST", "/v1/chat/completions", {"model": "gone"})[0] == 404
+
+# onigiri is the room's first model with its instructions in front, in one system message.
+words = (ROOT / "overlays/chat/onigiri.md").read_text().strip()
+ask("POST", "/v1/chat/completions", hello)
+assert seen["body"]["model"] == "org/m-1" and seen["body"]["messages"] == [{"role": "system", "content": words}, *hello["messages"]], seen
+ask("POST", "/v1/chat/completions", {**hello, "messages": [{"role": "system", "content": "Be kind."}, *hello["messages"]]})
+assert [m["role"] for m in seen["body"]["messages"]] == ["system", "user"], seen
+assert seen["body"]["messages"][0]["content"] == f"{words}\n\nBe kind.", seen
+ask("POST", "/v1/chat/completions", {**hello, "messages": [{"role": "system", "content": [{"type": "text", "text": "Be kind."}]},
+                                                           *hello["messages"], {"role": "system", "content": "Be brief."}]})
+assert seen["body"]["messages"] == [{"role": "system", "content": f"{words}\n\nBe kind.\n\nBe brief."}, *hello["messages"]], seen
+
+# No model sees a key a person pastes. Built from halves, so no scanner takes this file for a leak.
+keys = [a + b for a, b in [("ghp_", "a1B2" * 9), ("github_pat_", "a1B2_" * 9), ("glpat-", "a1B2-" * 5), ("sk-ant-", "api03-" + "x9-Y" * 12),
+                           ("sk-", "proj-" + "x9Y" * 12), ("xoxb-", "123-456-abc"), ("AKIA", "ABCD" * 4), ("AIza", "a1B2x" * 7),
+                           ("ASIA", "ABCD" * 4), ("ya29.", "a0Bx-" * 8), ("aws_secret_access_key = ", "a1B/" * 10),
+                           ("-----BEGIN PGP PRIVATE", " KEY BLOCK-----\nabc\n-----END PGP PRIVATE KEY BLOCK-----"),
+                           ("-----BEGIN RSA PRIVATE", " KEY-----\nabc\n-----END RSA PRIVATE KEY-----")]]
+for key in keys:
+    ask("POST", "/v1/chat/completions", {"model": "mine", "messages": [
+        {"role": "user", "content": f"use {key}, ok"}, {"role": "user", "content": [{"type": "text", "text": key}]},
+        {"role": "user", "content": f"data: {key}"}, {"role": "user", "content": f"TOKEN_{key}"}], "metadata": {"note": key}})
+    assert [m["content"] for m in seen["body"]["messages"]] == [
+        "use [a key was removed here], ok", [{"type": "text", "text": "[a key was removed here]"}],
+        "data: [a key was removed here]", "TOKEN_[a key was removed here]"], seen
+    assert seen["body"]["metadata"] == {"note": "[a key was removed here]"}, seen
+plain = ["ask-me-about-the-long-task-list-for-monday", "the ghp_ prefix", "where is my secret access key: in the vault?",
+         [{"type": "image_url", "image_url": {"url": "data:image/png;base64,AKIA" + "ABCD" * 4}}]]
+ask("POST", "/v1/chat/completions", {"model": "mine", "messages": [{"role": "user", "content": p} for p in plain]})
+assert [m["content"] for m in seen["body"]["messages"]] == plain, seen
 assert ask("POST", "/v1/chat/completions", [])[0] == 400
 
 # kobo's MCP server only on a box with no sign-in, under this machine's name.
