@@ -248,8 +248,11 @@ gives you a link. **Nothing changes until you approve the plan on that page.** T
    you open is a comment, because GitHub doesn't let an account approve its own. If you want real
    approvals, use a token from a second account that has access to the repo.
 4. Press **Approve**. A box with no sign-in also asks for a one-time code, which proves it's you and not a
-   web page open in the same browser. Read it with
-   `docker exec bento kubectl -n ergon-setup logs deploy/ergon-setup`.
+   web page open in the same browser. This prints the newest one, at the end of the line:
+
+   ```bash
+   docker exec bento kubectl -n ergon-setup logs deploy/ergon-setup | grep 'page is' | tail -1
+   ```
 
 Then give it work in Chat:
 
