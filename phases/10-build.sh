@@ -5,7 +5,7 @@ apk add -q git >/dev/null
 cd /w
 for x in "daedalus $DAEDALUS_TAG" "kobo $KOBO_TAG"; do
   set -- $x; [ -d $1 ] || git -c advice.detachedHead=false clone -q --depth 1 --branch $2 https://github.com/tenishai/$1; done
-# The room's links to other apps (Chat) and a log out that reaches them: our change to kobo, carried
+# The room's links to other apps (Chat, Work) and a log out that reaches them: our change to kobo, carried
 # here until kobo has it. A new KOBO_TAG it no longer fits stops the build; CI checks that too.
 P=/w/kit/patches/kobo-sidebar-links.patch
 if git -C kobo apply --check $P 2>/tmp/patch.err; then git -C kobo apply $P
