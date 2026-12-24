@@ -38,6 +38,8 @@ kubectl -n sero apply -f deploy/sero/standalone/service.yaml | grep -v unchanged
 # sero reads the cluster's signing keys over the cluster's own https (service_callers), so it trusts
 # the cluster CA. Set once the Deployment exists: on a first install there is nothing to set it on before.
 kubectl -n sero set env deploy/sero SSL_CERT_FILE=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt >/dev/null
+# sero reads its config at start, so a changed one restarts it.
+kubectl -n sero patch deploy sero --type=merge -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"bento/config\":\"$(sha256sum < /tmp/sero-config.yaml | cut -c1-16)\"}}}}}" >/dev/null
 kubectl -n sero rollout status deploy/sero --timeout=300s
 pf sero sero 8000:8000
 H="x-forwarded-email: $HOME_EMAIL"
