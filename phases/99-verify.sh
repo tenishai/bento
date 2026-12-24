@@ -79,7 +79,7 @@ ok "chat: models and kobo's tools" "$(echo "$r" | grep -q '^up' && echo PASS || 
 else ok "chat" "SKIP it is off (CHAT_URL)"; fi
 if kubectl -n ergon-setup get deploy ergon-setup >/dev/null 2>&1; then
 pf ergon-setup ergon-setup 8090:8090
-r=$(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/healthz)
+r=$(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/work/setup/healthz)
 ok "ergon: setup page" "$([ "$r" = 200 ] && echo PASS || echo FAIL) healthz=$r"
 r=$(kubectl -n ergon-setup get deploy box-model -o jsonpath='{.status.availableReplicas}' 2>&1)
 ok "ergon: the developers' model" "$([ "$r" = 1 ] && echo PASS || echo FAIL) ready=${r:0:60}"
