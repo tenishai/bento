@@ -17,9 +17,12 @@ if the stand-in was used, the cause is in bento, kobo or `box/stub-model.py`. Th
 
 ```sh
 tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i \
-  -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_ID -e MODEL_BASE -e MODEL_API_KEY \
+  -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_ID -e MODEL_BASE -e MODEL_API_KEY -e ERGON_FROM \
   docker:27-cli sh -c 'mkdir -p /w/kit && tar -x -C /w/kit && sh /w/kit/box/build.sh'
 ```
+
+To try an ergon that isn't released, set `ERGON_FROM` to a commit's archive
+(`https://github.com/tenishai/ergon/archive/<commit>.tar.gz`). Leave it unset for the version in `env.sh`.
 
 On a Mac, put `COPYFILE_DISABLE=1` in front of `tar`: without it macOS adds a hidden `._` file beside
 every file that has extended attributes, and the room does not start on an image built with those in

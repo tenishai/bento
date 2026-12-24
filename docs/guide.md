@@ -33,7 +33,7 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and, if you set `CHAT_URL`, [Chat](#chat) and [ergon's setup page](#ergon) | `phase 30`, `40`, `45`, `65`, `70`, `80`, `85` | 2 min |
 | · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
 | · bab, for permissions | `phase 60` | 1 min |
-| A last check that everything is running | `phase 90` | 1 s |
+| A restart of what still runs an old image, after an upgrade | `phase 90` | 1 s |
 
 The log is the newest file in `config/logs/`. The groups write to it at the same time, so each
 phase's start and end are marked `=== phase N`, and its own output starts with `[N]`. It ends with `bootstrap done`. Docker checks the box every 30

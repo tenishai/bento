@@ -114,11 +114,15 @@ spec:
 Y
 fi
 kubectl -n $N rollout status deploy/chat --timeout=420s
-# 4. kobo's tools, and ergon's, once per address and way of signing in.
-if [ "$(cat /state/chat-kobo 2>/dev/null)" != "$CHAT_URL $MCP $AUTH $SETUP" ]; then
+# 4. kobo's tools, and ergon's, each once per address and way of signing in: what a person changed on
+# one stays when only the other's settings change.
+PARTS=
+[ "$(cat /state/chat-kobo 2>/dev/null)" = "$CHAT_URL $MCP $AUTH" ] || PARTS=kobo
+[ "$(cat /state/chat-ergon 2>/dev/null || echo "$AUTH off")" = "$AUTH $SETUP" ] || PARTS="${PARTS:+$PARTS,}ergon"
+if [ -n "$PARTS" ]; then
   kubectl -n $N exec -i deploy/chat -c open-webui -- sh -c 'cd /app/backend && PYTHONPATH=. python - "$@"' sh \
-    "$CHAT_URL" "$MCP" "$AUTH" "$SETUP" < $KIT/overlays/chat/connect.py 2>/tmp/connect.err | grep '^Chat is connected' \
-    || { tail -15 /tmp/connect.err; echo "Chat could not be connected to kobo"; exit 1; }
-  echo "$CHAT_URL $MCP $AUTH $SETUP" > /state/chat-kobo
+    "$CHAT_URL" "$MCP" "$AUTH" "$SETUP" "$PARTS" < $KIT/overlays/chat/connect.py 2>/tmp/connect.err | grep '^Chat is connected' \
+    || { tail -15 /tmp/connect.err; echo "Chat could not be connected to $PARTS"; exit 1; }
+  echo "$CHAT_URL $MCP $AUTH" > /state/chat-kobo; echo "$AUTH $SETUP" > /state/chat-ergon
 fi
 echo "Chat: $CHAT_URL"

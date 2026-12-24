@@ -17,11 +17,12 @@ if ! setup_on; then
   if kubectl -n $N get deploy ergon-setup >/dev/null 2>&1; then
     # Its rights go first. ergon, if it was installed, keeps running and keeps its address.
     for n in ergon ergon-runners; do kubectl -n $n delete rolebinding/ergon-setup role/ergon-setup --ignore-not-found >/dev/null; done
-    kubectl -n $N delete deploy/ergon-setup svc/ergon-setup ingressroute/ergon-setup secret/ergon-setup-env --ignore-not-found >/dev/null
+    kubectl -n $N delete deploy/ergon-setup svc/ergon-setup ingressroute/ergon-setup secret/ergon-setup-env sa/ergon-setup --ignore-not-found >/dev/null
+    kubectl delete -f $KIT/overlays/ergon/sero-lane.yaml --ignore-not-found >/dev/null
     echo "ergon's setup page turned off"
   fi
   if ergon_in; then routes ergon
-  else kubectl -n $N delete deploy/box-model svc/box-model --ignore-not-found >/dev/null; fi   # only ergon's workers use it
+  else kubectl delete -f $KIT/overlays/ergon/model.yaml --ignore-not-found >/dev/null; fi   # only ergon's workers use it
   exit 0
 fi
 ergon_keys

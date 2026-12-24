@@ -1,6 +1,6 @@
 # Build bento:dev on a Docker host. Run in docker:27-cli with the Docker socket, the kit
 # at /w/kit (the root of tenishai/bento), and the model settings in the environment:
-#   tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_BASE -e MODEL_ID \
+#   tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_BASE -e MODEL_ID -e ERGON_FROM \
 #     docker:27-cli sh -c 'mkdir -p /w/kit && tar -x -C /w/kit && sh /w/kit/box/build.sh'
 # The images are frozen from a seed boot: the suite is installed once with network, and
 # everything its pods pulled is exported from the seed's containerd, digests and names intact.
