@@ -256,8 +256,9 @@ Then give it work in Chat:
 1. Ask, and say what you want done: "have a developer fix this: ...", with the issue's text pasted in. The
    developers have the repo's deploy key and no GitHub token, so they can't read a private repo's issues.
 2. Ask "how is it going?" until the answer names the branch the developer pushed.
-3. Open the pull request from that branch yourself, and label it `ready-for-review`. The reviewers check
-   it and post on it. A new repo doesn't have that label; create it once, under **Issues**, **Labels**.
+3. Open the pull request from that branch yourself, then give Chat its number: "ask the reviewers to check
+   pull request 3". They check it and post on it. Labelling it `ready-for-review` on GitHub does the same;
+   a new repo doesn't have that label, so create it once, under **Issues**, **Labels**.
 
 **To change what ergon runs on**, remove it and set it up again: ask for each in Chat. Leave "Also delete
 ergon's data" unticked, and the deploy key already on the repo keeps working. The page asks for the GitHub

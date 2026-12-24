@@ -71,6 +71,6 @@ hold everything the person has made.
    one-time code. On a box with sign-in, have them ask for it in Chat instead ("can we set up ergon?").
    When they say they approved, call `plan_status` and report what it says. Then tell them how to give it
    work: ask in Chat with the issue's text pasted in, open the pull request from the branch the developer
-   pushes, and label it `ready-for-review`. See [ergon](guide.md#ergon).
+   pushes, then ask Chat to have the reviewers check it. See [ergon](guide.md#ergon).
 9. **Say what they have:** the box's address, the Chat link in its sidebar, where the data is (the
    `bento-data` volume and the `config` folder), and `docker compose stop` to stop it.
