@@ -109,6 +109,16 @@ and a release's image with its version too.
   in bento, kobo or `box/stub-model.py`. Either way it says to ignore phase 70's "the next start
   tries again" in the log tail above it, which is advice for a running box. `docs/building.md` says
   a real model fails the build the same way.
+- kobo 0.3.137, bab 0.4.56, daedalus 0.19.1, gojira 1.10.6 and sero 0.1.6 (from 0.3.120, 0.4.45,
+  0.18.0, 1.10.3 and 0.1.5). kobo now checks agent bundles against daedalus 0.19.1's schema, so
+  the runtime moves with it. In kobo: each connection on an agent's Access tab offers Off or Full
+  read, and Full read waits for a reviewer; write access and any other permission are asked for
+  through your assistant and reviewed; a waiting request can be taken back; an agent with access
+  to many services opens their tools on demand; and a folder agent's runtime can be moved without
+  the database locking.
+  `BAB_TOOLS` stays `aws,gcp,k8s`: bab's new Azure toolset reads through bab's own Google
+  identity, which a box doesn't have. kobo runs its database migrations when it starts after an
+  upgrade.
 - bab 0.4.45 and kobo 0.3.120 (from 0.4.37 and 0.3.111): the versions that carry the assistant
   connection, the skills pages and Activity, and the cloud tools above. kobo runs its database
   migrations when it starts after an upgrade.
