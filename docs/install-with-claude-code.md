@@ -1,0 +1,51 @@
+# Install bento with Claude Code
+
+Open Claude Code in an empty folder, on the machine bento will run on, and say:
+
+> Install bento from https://github.com/tenishai/bento and connect yourself to it. Follow
+> docs/install-with-claude-code.md in that repo.
+
+Claude does the steps below and stops where it needs you. You do two things yourself: give the box its
+model, and press **Allow** if the box has sign-in. **Never paste a key or token to Claude.** Every key
+goes into a page of the box, in your browser.
+
+## Which model
+
+| You have | What you do on kobo's first page |
+|---|---|
+| An Anthropic API key | Pick Anthropic and paste the key |
+| A model server of your own (Ollama, LM Studio, llama.cpp, vLLM) | Pick the server kobo found, or type its address |
+| Only a Claude subscription | It works for Claude Code, not for the box: Anthropic keeps that login to its own apps. The box needs one of the two above |
+
+The model has to be able to call tools. A small one may manage simple requests and fail longer ones.
+
+## For Claude: the steps
+
+Do them in order. After each, check that it worked before you go on, and tell the person what you found
+in a sentence. If a check fails, use the [guide's troubleshooting](guide.md#troubleshooting) and say what
+the log says. Don't guess at a fix, and don't delete the `bento-data` volume or the `config` folder: they
+hold everything the person has made.
+
+1. **Check the machine.** Docker has to run and allow `--privileged`. The box needs about 11 GB of disk
+   and 4 GB of memory free; on a Mac that is the memory of Docker's own virtual machine. Ports 8080 and
+   8081 have to be free. If a container named `bento` or a volume named `bento-data` is already there,
+   stop and ask: this may be an upgrade, which the [guide](guide.md#upgrade) covers.
+2. **Ask one question:** will bento be used only on this machine, or from others too? For others it needs
+   [sign-in and https](guide.md#sign-in-and-https). Let the person put `ADMIN_PASSWORD` in `.env`
+   themselves.
+3. **Start it.** `git clone https://github.com/tenishai/bento && cd bento && docker compose up -d`.
+4. **Wait until it's healthy:** `docker inspect -f '{{.State.Health.Status}}' bento`, every 15 seconds.
+   The first start takes about 4 minutes after the download. After 10 minutes, read the newest file in
+   `config/logs/` and look for `FAILED`.
+5. **Hand over for the model.** Ask the person to open the box (<http://127.0.0.1:8080>, or its
+   `ROOM_URL`) and answer the first page from the table above. A server on this same machine is
+   `host.docker.internal` to the box, not `localhost`, and on Linux it has to listen on more than
+   `127.0.0.1` ([why](guide.md#a-model-server-on-this-machine)). Wait until they say it's done.
+6. **Connect yourself** with the command in [Connect your assistant](guide.md#connect-your-assistant).
+   Claude Code loads a new server when it starts, so the person may have to restart it and say "carry on
+   with installing bento".
+7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
+   the person its answer. That is the first time the model is used, so a wrong key or address shows up
+   here and not before.
+8. **Say what they have:** the box's address, the Chat link in its sidebar, where the data is (the
+   `bento-data` volume and the `config` folder), and `docker compose stop` to stop it.

@@ -38,6 +38,8 @@ tail -f config/logs/install-*.log     # watch the install; appears after about a
 The first start takes about 4 minutes. When `docker ps` shows `healthy`, open
 <http://localhost:8080>. A restart takes 1 to 1.5 minutes.
 
+Have Claude Code? [It can install bento for you](docs/install-with-claude-code.md).
+
 Prefer `docker run`? The [guide](docs/guide.md#what-happens-on-the-first-start) has the command
 and what each install step does.
 
@@ -73,6 +75,7 @@ assistant work in the room, see [Connect your assistant](docs/guide.md#connect-y
 
 | | |
 |---|---|
+| [Install with Claude Code](docs/install-with-claude-code.md) | What to say to Claude, what it does, and what you do yourself |
 | [User guide](docs/guide.md) | Settings, making an agent, Slack, data, upgrades, backups, troubleshooting |
 | [How it fits together](docs/architecture.md) | The services, how a request travels, and what happens at boot |
 | [Building the image](docs/building.md) | What each folder holds and how the image is made |

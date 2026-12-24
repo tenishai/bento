@@ -3,6 +3,9 @@
 Instructions for AI coding agents working in this repo. Claude Code loads this through
 `CLAUDE.md`; other tools read it directly.
 
+Asked to install or use bento, not to change it? Follow
+[docs/install-with-claude-code.md](docs/install-with-claude-code.md) and skip the rest of this page.
+
 bento installs and wires the tenish suite inside one k3s container. Read
 [docs/building.md](docs/building.md) first: what each folder holds, how the image is made, and what
 happens at boot.
