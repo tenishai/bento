@@ -406,8 +406,7 @@ With `docker run`, use `docker stop bento` and `docker start bento` around the s
 
 `docker compose stop` stops it and `docker compose start` brings it back. `docker compose down` also
 removes the container and keeps your data. Restart the box at least every three
-months. Its Kubernetes certificates and one internal token expire after a year, and only a restart
-renews them.
+months. Its Kubernetes certificates expire after a year, and only a restart renews them.
 
 To delete everything, your agents included:
 
@@ -428,7 +427,7 @@ handles one request at a time makes agents wait for each other.
 ## Troubleshooting
 
 `docker exec bento bento-check` checks every service and has an agent answer. When the settings
-name a model it also checks cabal's own helpers.
+name a model it also checks that cabal's own helper, the archivist, answers.
 
 Start with `docker exec bento bento-check`, which tests each service, and the install log: the
 newest file in `config/logs/`.
