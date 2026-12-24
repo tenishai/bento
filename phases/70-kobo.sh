@@ -47,6 +47,9 @@ fi
 # connects outward and needs no address. When the room is browsed at that same address
 # (ROOM_URL), the address is left open: the room has sign-in there.
 slack_host() { local h=${1#https://}; h=${h%%/*}; echo "${h%%:*}"; }
+case ${SLACK_URL:-} in *[!A-Za-z0-9.:/_~-]*)
+  echo "SLACK_URL ($SLACK_URL) must be a plain https:// address; Slack is set up as if it were not given"; SLACK_URL= ;;
+esac
 case ${SLACK_URL:-} in
   https://?*)
     SLACK_URL=${SLACK_URL%/}

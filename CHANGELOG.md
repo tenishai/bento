@@ -120,6 +120,10 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Fixed
 
+- A `#` or an odd character in `ROOM_URL`, `CHAT_URL`, `SLACK_URL`, `ADMIN_EMAIL`, `MODEL_BASE` or
+  `MODEL_ID` no longer stops the box from starting with only a `sed` error. A bad `ROOM_URL` stops
+  the install with a line that says what it must look like, a bad `CHAT_URL` turns Chat off, and a
+  bad `SLACK_URL` is ignored; each says so in the install log.
 - **A box whose External Secrets never comes up says so.** Phase 70 used to give up waiting after
   300 s without a word and fail later, at `onigiri`'s rollout. It now stops there with the webhook's
   last error (issue 15).

@@ -14,8 +14,11 @@ if [ -z "${ROOM_URL:-}" ]; then
   fi
   echo "ROOM_URL unset: kobo runs with no sign-in"; exit 0
 fi
-case "$ROOM_URL" in https://*) ;; *) echo "ROOM_URL must start with https://"; exit 1;; esac
-ROOM_URL=${ROOM_URL%/}; H=$(echo "$ROOM_URL" | sed -E 's#^https://([^/:]+).*#\1#')
+# A bad one stops here: going on without it would leave the room open.
+ROOM_URL=${ROOM_URL%/}
+case $ROOM_URL in https://*[!A-Za-z0-9.:-]*) false ;; https://*) ;; *) false ;; esac || {
+  echo "ROOM_URL ($ROOM_URL) must be https://, an address and a port, with nothing after it"; exit 1; }
+H=$(echo "$ROOM_URL" | sed -E 's#^https://([^/:]+).*#\1#')
 S=/state/tls; mkdir -p $S
 # 1. The CA is made once and kept; the serving certificate is re-made when the address changes.
 [ -s $S/ca.key ] || openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \

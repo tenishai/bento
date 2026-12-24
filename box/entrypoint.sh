@@ -48,13 +48,14 @@ INSTALLER=$(cat /opt/bento/images/installer.ref 2>/dev/null || echo docker.io/li
 # WORK_URL (optional): a Work page's address; kobo's sidebar links to it (phase 70).
 # SLACK_URL (optional): the https address Slack reaches the box at (phase 70).
 : "${ROOM_URL:=}" "${ADMIN_EMAIL:=}" "${ADMIN_PASSWORD:=}" "${SLACK_URL:=}" "${CHAT_URL:=}" "${WORK_URL:=}"
-# The password goes into a single-quoted YAML string through sed: double any ' and escape sed's # & \.
+# What a person typed goes into a single-quoted YAML string through sed: double any ' and escape
+# sed's # & \. An address or a name is also kept on one line. The phases say what is wrong with one.
 yq1() { printf '%s' "$1" | sed -e "s/'/''/g" -e 's/[#&\\]/\\&/g'; }
-PW=$(yq1 "$ADMIN_PASSWORD")
-# The same for WORK_URL, on one line: a bad one has to reach phase 70, which drops it and says so.
-WORK=$(yq1 "$(printf '%s' "$WORK_URL" | tr '[:cntrl:]' ' ')")
+one() { yq1 "$(printf '%s' "$1" | tr '[:cntrl:]' ' ')"; }
+PW=$(yq1 "$ADMIN_PASSWORD") ROOM=$(one "$ROOM_URL") SLACK=$(one "$SLACK_URL") CHAT=$(one "$CHAT_URL") WORK=$(one "$WORK_URL")
+EMAIL=$(one "$ADMIN_EMAIL") BASE=$(one "$MODEL_BASE") MODEL=$(one "$MODEL_ID")
 for f in /opt/bento/manifests/*.yaml; do
-  sed -e "s#@ROOM_URL@#$ROOM_URL#g" -e "s#@SLACK_URL@#$SLACK_URL#g" -e "s#@CHAT_URL@#$CHAT_URL#g" -e "s#@WORK_URL@#$WORK#g" -e "s#@ADMIN_EMAIL@#$ADMIN_EMAIL#g" -e "s#@ADMIN_PASSWORD@#$PW#g" -e "s#@MODEL_BASE@#$MODEL_BASE#g" -e "s#@MODEL_ID@#$MODEL_ID#g" -e "s#@BOOT@#$BOOT#g" -e "s#@INSTALLER@#$INSTALLER#g" -e "s#@CONFIG@#$CONFIG#g" -e "s#@CONFIG_DIR@#$CONFIG_DIR#g" -e "s#@PUID@#$PUID#g" -e "s#@PGID@#$PGID#g" "$f" > "$M/$(basename "$f")"
+  sed -e "s#@ROOM_URL@#$ROOM#g" -e "s#@SLACK_URL@#$SLACK#g" -e "s#@CHAT_URL@#$CHAT#g" -e "s#@WORK_URL@#$WORK#g" -e "s#@ADMIN_EMAIL@#$EMAIL#g" -e "s#@ADMIN_PASSWORD@#$PW#g" -e "s#@MODEL_BASE@#$BASE#g" -e "s#@MODEL_ID@#$MODEL#g" -e "s#@BOOT@#$BOOT#g" -e "s#@INSTALLER@#$INSTALLER#g" -e "s#@CONFIG@#$CONFIG#g" -e "s#@CONFIG_DIR@#$CONFIG_DIR#g" -e "s#@PUID@#$PUID#g" -e "s#@PGID@#$PGID#g" "$f" > "$M/$(basename "$f")"
 done
 # The model key, as a Secret the boot Job reads (env.sh); never in a ConfigMap or plain env.
 # k3s keeps its manifests and its Secrets in the same volume, so this file adds no exposure.
