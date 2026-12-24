@@ -93,7 +93,9 @@ ergon_in() { kubectl -n ergon get svc ergon-serve >/dev/null 2>&1; }
 applied() { local out; out=$(kubectl apply "$@") || return 1; printf '%s\n' "$out" | grep -v unchanged || true; }
 # Made once: ergon's secret at Dex, the helper's keys, and the token ergon's own page and tools take.
 ergon_keys() {
-  local n; for n in ergon-setup ergon; do kubectl create ns $n --dry-run=client -o yaml | kubectl apply -f - >/dev/null; done
+  # Made only when missing: applying it bare would take off the labels cluster-scoped.yaml gives `ergon`,
+  # and with them its Pod Security level.
+  local n; for n in ergon-setup ergon; do kubectl get ns $n >/dev/null 2>&1 || kubectl create ns $n >/dev/null || return 1; done
   kubectl -n ergon-setup get secret ergon-setup-oidc >/dev/null 2>&1 || kubectl -n ergon-setup create secret generic ergon-setup-oidc --from-literal=client-secret="$(rand)" >/dev/null
   kubectl -n ergon-setup get secret ergon-setup-keys >/dev/null 2>&1 || kubectl -n ergon-setup create secret generic ergon-setup-keys \
     --from-literal=token="$(rand)" --from-literal=session="$(openssl rand -hex 32)" --from-literal=model="$(rand)" >/dev/null

@@ -73,6 +73,20 @@ esac
         assert all("/spec/egress/2/to/0/ipBlock/cidr" in x and "172.17.0.10/32" in x and "/egress/0/" not in x for x in lines), lines
 print("address ok")
 
+# ergon_keys leaves a namespace that is there alone: phase 85 puts Pod Security labels on `ergon`, and
+# `kubectl apply` of a bare one takes them off.
+with tempfile.TemporaryDirectory() as d:
+    (Path(d) / "kubectl").write_text(f"""#!/bin/sh
+echo "$*" >> {d}/calls
+case "$*" in "get ns ergon-setup") exit 1;; *"apply"*) cat >/dev/null;; esac
+""")
+    (Path(d) / "kubectl").chmod(0o755)
+    fn = "rand() { echo x; }\nergon_keys() {" + (ROOT / "env.sh").read_text().split("\nergon_keys() {")[1].split("\n}\n")[0] + "\n}\nergon_keys"
+    subprocess.run(["bash", "-euc", fn], check=True, env={**os.environ, "PATH": f"{d}:{os.environ['PATH']}"})
+    calls = [x for x in (Path(d) / "calls").read_text().splitlines() if " ns " in x or "apply" in x]
+    assert calls == ["get ns ergon-setup", "create ns ergon-setup", "get ns ergon"], calls
+print("namespaces ok")
+
 # Phase 90: what still runs an old image. Not a pod that is going, and an image with no name is no crash.
 fresh = (ROOT / "phases/90-fresh.sh").read_text().split("<<'P'")[1].split("\n", 1)[1].split("\nP\n")[0]
 def pod(name, digest, **meta):  # noqa: E302
