@@ -4,7 +4,7 @@ O=/root/kobo/k8s/overlays/home; rm -rf $O; cp -r $KIT/overlays/kobo $O
 sed -i "s/KOBO_TAG/$KOBO_TAG/" $O/kustomization.yaml
 sed -i "s/DAEDALUS_TAG/$DAEDALUS_TAG/" $O/config.yaml $O/org.yaml
 sed -i "s/HOME_EMAIL/$HOME_EMAIL/" $O/config.yaml
-# The room's links to the other apps this box runs: one entry for each that is on, none otherwise.
+# The links in kobo's sidebar: Chat when it is on, Work when WORK_URL names a page, none otherwise.
 LINKS= MCP= END=
 CHAT=; if chat_on; then CHAT=1 LINKS="{label: Chat, url: \"$CHAT_URL/\", icon: chat}"; fi
 if work_on; then LINKS="${LINKS:+$LINKS, }{label: Work, url: \"$WORK_URL\", icon: work}"; fi

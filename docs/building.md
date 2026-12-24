@@ -40,7 +40,7 @@ the checksum of each processor's download.
 Chat's images, Open WebUI v0.13.5 (slim) and valkey 8.1.13, are pinned in `overlays/chat/chat.yaml`.
 
 kobo is built with one change of ours, `patches/kobo-sidebar-links.patch`: `sidebar_links` in its
-config (the links phase 70 writes for the apps this box runs) and a log out that ends the sign-in
+config (the links phase 70 writes for Chat and Work) and a log out that ends the sign-in
 page's session too. The build stops if the patch doesn't fit `KOBO_TAG`, and CI checks that. When
 it doesn't, apply it to the new version with `git apply --3way` and write the patch again.
 
