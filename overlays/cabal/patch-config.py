@@ -17,14 +17,9 @@ sub('    data_dir = "/data"\n', '    data_dir = "/data"\n    operator_id = "oper
     # with a bootstrap code, which cabal issues only at startup. A day suits one person
     # at home; a shared install should keep the hour.
     '    operator_token_ttl_seconds = 86400\n')
-# wire liminal, and opt the librarian into tools.
-sub("    [techne]\n", '    [liminal]\n    url = "http://liminal.liminal.svc.cluster.local"\n'
-    '    token_ttl_seconds = 3600\n    jwt_aud = "liminal"\n\n    [techne]\n')
-sub("    [personas.mason]\n", '    [personas.librarian.mcp]\n    enabled = true\n'
-    '    allowed_handlers = ["web", "scratchpad"]\n\n    [personas.mason]\n')
 open(p, "w").write(s)
 
-# the public image has no liminal; use the one built with it.
+# the image phase 10 builds, on the base every other service shares.
 c = sys.argv[1] + "/cabal-core.yaml"
 t = open(c).read()
 if "image: ghcr.io/tenishai/cabal:" not in t:

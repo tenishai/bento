@@ -28,12 +28,14 @@ jobs:
           git -C /tmp/kobo apply --check "$PWD/patches/kobo-sidebar-links.patch"
       - name: Chat's door and settings
         run: python tests/check_chat.py
+      - name: Settings an older box kept
+        run: python tests/check_cabal.py
       - name: The addresses a person gives the box
         run: python tests/check_links.py
       - name: The suite's packages install together
         run: |
           eval "$(sed -n 's/^ARG \(CABAL=.*\)/\1/p' suite/Dockerfile)"
-          pip install -q "tenish-cabal[mcp]==$CABAL" "tenish-liminal[aws]==$LIMINAL" "tenish-techne[vectors]==$TECHNE" \
+          pip install -q "tenish-cabal==$CABAL" "tenish-techne[vectors]==$TECHNE" \
             "tenish-daedalus[a2a,slack,aws]==$DAEDALUS" "tenish-gojira==$GOJIRA"
           pip check
       - name: ergon's setup page, its routes and rights

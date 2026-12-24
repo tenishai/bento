@@ -20,7 +20,6 @@ spec:
             - {name: BAB_ROOM, value: kobo}
             - {name: BAB_IDENTITY, value: tokenreview}
             - {name: BAB_TOKEN_AUDIENCE, value: bab}
-            - {name: BAB_GATEWAY_SERVICE_ACCOUNT, value: liminal/liminal}
             - {name: BAB_ADMIN_TEAM, value: home-admins}
             - {name: BAB_SECURITY_TEAM, value: home-security}
             # No directory here: the room says who is on those two teams (its operators).

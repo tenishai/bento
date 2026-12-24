@@ -30,7 +30,7 @@ step() {
 # which phase 50 makes first thing in the secrets lane. Every lane
 # is waited for even when another has failed: the pod's exit would kill it halfway, and phase 50
 # must not stop between creating OpenBao's key and saving it.
-( step 30; step 40; step 45; step 65; step 70; step 80; step 85 ) & ROOMS=$!
+( step 30; step 45; step 65; step 70; step 80; step 85 ) & ROOMS=$!
 ( step 50; step 55 ) & SECRETS=$!
 ( step 60 ) & PERMISSIONS=$!
 FAILED=

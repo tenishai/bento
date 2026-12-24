@@ -103,6 +103,11 @@ and a release's image with its version too.
 
 ### Changed
 
+- **liminal is gone from the box.** Only cabal's librarian used it, to fetch web pages and keep notes,
+  and the only calls we found on a running box were `bento-check`'s own. The librarian still answers,
+  without those two tools. Your agents' tools are not affected: they come through agentgateway. The
+  first start on this image cancels liminal's cabal token, then removes liminal, its data and its
+  namespace. If cabal can't cancel the token, liminal stays and the next start tries again.
 - daedalus 0.18.0 (from 0.16.1). It carries the pi engine and an allowlisted environment for the
   claude-code and pi engines (0.17.0), and on the litellm engine a system prompt whose fixed part
   comes first, with three prompt-cache markers per request (0.18.0). No bundle or config change;
@@ -171,8 +176,6 @@ and a release's image with its version too.
   off.
 - `bento-check` passed the archivist when its answer was empty, which is what a failed model call
   looks like. It now fails.
-- liminal's token for cabal expired after 90 days and was never renewed. It now lasts a year and is
-  renewed when the box starts.
 - A box that had been off for more than a day started with an expired cabal token in kobo. kobo now
   gets the current one on every start.
 - A first install with a `/config` folder and no sign-in lost 5 minutes: kobo's volume was created

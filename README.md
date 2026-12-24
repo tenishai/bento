@@ -15,7 +15,6 @@ which is optional, is downloaded, when you approve setting it up. When bento is 
 |---|---|
 | [kobo](https://github.com/tenishai/kobo) | The web page where you compose and run agents |
 | [cabal](https://github.com/tenishai/cabal) | Passes work between agents and issues their short-lived tokens |
-| [liminal](https://github.com/tenishai/liminal) | The gateway to the tools of cabal's own helpers |
 | [agentgateway](https://agentgateway.dev) | The gateway to your agents' tools and models |
 | [sero](https://github.com/tenishai/sero) | Secrets, on OpenBao |
 | [bab](https://github.com/tenishai/bab) | Decides what an agent is allowed to do, on OpenFGA |

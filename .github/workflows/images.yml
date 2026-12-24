@@ -30,7 +30,7 @@ jobs:
               && docker build -q -f /w/kit/box/installer/Dockerfile -t bento-installer:dev /w/kit'
       - name: Every image is for ${{ matrix.arch }} and its tools run
         run: |
-          for i in bento-base:dev cabal:bento liminal:bento daedalus-runtime:bento gojira-k8s:bento ergon-setup:bento kobo:bento bento-installer:dev; do
+          for i in bento-base:dev cabal:bento daedalus-runtime:bento gojira-k8s:bento ergon-setup:bento kobo:bento bento-installer:dev; do
             a=$(docker image inspect -f '{{.Architecture}}' "$i"); echo "$i $a"
             [ "$a" = "${{ matrix.arch }}" ] || { echo "$i is for $a"; exit 1; }
           done
