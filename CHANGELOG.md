@@ -14,7 +14,7 @@ Changed and Fixed too.
   tools and offering the room's models, with a **Chat** link in kobo's sidebar. You talk to onigiri:
   the room's first model, with instructions for helping people use the room. On a box with no model it
   says where to give it one. Common kinds of keys and tokens pasted in Chat are taken out before a
-  model sees them; the guide lists them. With Compose it is on at http://127.0.0.1:8081, so Compose
+  model sees them; the guide lists them. Chat's suggested follow-ups and tags are off. With Compose it is on at http://127.0.0.1:8081, so Compose
   now publishes port 8081 of this machine as well as 8080. A box with sign-in needs `CHAT_LISTEN` and
   `CHAT_URL`; one sign-in then covers both, and logging out of kobo logs out of Chat. `CHAT_URL=`
   turns Chat off and takes away its access to the model keys. The guide has a new section, "Chat".
@@ -120,9 +120,11 @@ Changed and Fixed too.
   each connection on an agent's Access tab offers Off or Full read, and Full read waits for a reviewer.
   Write access and any other permission are asked for through your assistant and reviewed, and a waiting
   request can be taken back. An agent with access to many services opens their tools on demand. gojira's
-  pages and messages are in plainer words. A bab connection check can pass with a warning. kobo runs its
-  database migrations when it first starts after an upgrade.
-- The first install takes about 3 minutes instead of 5 to 6: the secrets and permissions services
+  pages and messages are in plainer words, and its apps list no longer runs it out of memory. A bab
+  connection check can pass with a warning; bab's new Azure tools aren't offered here, because they need a
+  Google identity a box doesn't have. daedalus puts the fixed part of an agent's prompt first, so a
+  provider can cache it. kobo runs its database migrations when it first starts after an upgrade.
+- The first install is at least 2 minutes faster: the secrets and permissions services
   now install beside kobo, not before it. The install log marks which phase each
   line came from.
 

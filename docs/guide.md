@@ -29,7 +29,7 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2.5 min
 
 | Step | In the install log | Time |
 |---|---|---|
-| Docker downloads and unpacks the image (1.9 GB) | | 49 s |
+| Docker downloads and unpacks the image (1.9 GB) | | about 1 min |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
 | · cabal (passes work between agents), agentgateway (the gateway to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and, if you set `CHAT_URL`, [Chat](#chat) and [ergon's setup page](#ergon) | `phase 30`, `45`, `65`, `70`, `80`, `85` | 2 min |
@@ -263,7 +263,8 @@ takes the one-time code.
   doesn't work for them.
 - **To update ergon** after you upgrade bento, approve one more plan. An installed ergon stays on its version
   until then, and any plan moves it to the version the new box brings. If you have nothing to change, ask in
-  Chat to set ergon's repos to the ones it already has.
+  Chat to update ergon: the plan sets its repos to the ones it already has. It needs the setup page, so not
+  with `ERGON_SETUP=off`.
 - **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its
   Work page and its tools in Chat. Only the setup page and its tools go. Without ergon, nothing
   of it is left running.
@@ -353,6 +354,8 @@ docker compose pull && docker compose up -d
 
 With `docker run`: `docker pull ghcr.io/tenishai/bento:latest`, `docker rm -f bento`, then your
 `docker run` command again with the same volume and folder.
+
+If the box has ergon, [update it](#ergon) afterwards: it stays on its version until you do.
 
 `latest` is the newest build. A version tag such as `v0.1.0` is a release, and any other tag is the
 commit it was built from. Set `BENTO_TAG` to stay on one.
