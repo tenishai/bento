@@ -57,7 +57,7 @@ spec:
           image: docker.io/library/gojira-k8s:bento   # for its Python
           imagePullPolicy: IfNotPresent
           command: [python, -u, /door/door.py]
-          env: [{name: LOCAL_MCP, value: "@LOCAL_MCP@"}]
+          env: [{name: LOCAL_MCP, value: "@LOCAL_MCP@"}, {name: ROOM, value: "@ROOM@"}]
           resources: {requests: {memory: 32Mi}, limits: {memory: 256Mi}}
           volumeMounts:
             - {name: door, mountPath: /door, readOnly: true}

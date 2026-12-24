@@ -17,9 +17,12 @@ if the stand-in was used, the cause is in bento, kobo or `box/stub-model.py`. Th
 
 ```sh
 tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i \
-  -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_ID -e MODEL_BASE -e MODEL_API_KEY \
+  -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_ID -e MODEL_BASE -e MODEL_API_KEY -e ERGON_FROM \
   docker:27-cli sh -c 'mkdir -p /w/kit && tar -x -C /w/kit && sh /w/kit/box/build.sh'
 ```
+
+To try an ergon that isn't released, set `ERGON_FROM` to a commit's archive
+(`https://github.com/tenishai/ergon/archive/<commit>.tar.gz`). Leave it unset for the version in `env.sh`.
 
 On a Mac, put `COPYFILE_DISABLE=1` in front of `tar`: without it macOS adds a hidden `._` file beside
 every file that has extended attributes, and the room does not start on an image built with those in
@@ -32,7 +35,7 @@ tenishai repos, installs our packages from PyPI and pulls public images. A key p
 stays in the seed container, which is deleted; the image doesn't carry it.
 
 The versions are pinned in `env.sh`: k3s v1.36.3, cabal v0.7.1, liminal v0.12.0,
-techne v0.21.0, sero v0.1.6, bab v0.4.56, kobo v0.3.137, daedalus v0.19.1, gojira v1.10.6,
+techne v0.21.0, sero v0.1.6, bab v0.4.56, kobo v0.3.137, daedalus v0.19.1, gojira v1.10.6, ergon v0.3.0 (its setup page),
 OpenBao chart 0.28.4, External Secrets chart 2.6.0, helm v3.19.0. agentgateway v1.8.1 is pinned in
 `overlays/agentgateway/agentgateway.yaml`. gVisor release 20261222.0 is pinned in `box/Dockerfile`, with
 the checksum of each processor's download.
@@ -40,7 +43,7 @@ the checksum of each processor's download.
 Chat's images, Open WebUI v0.13.5 (slim) and valkey 8.1.13, are pinned in `overlays/chat/chat.yaml`.
 
 kobo is built with one change of ours, `patches/kobo-sidebar-links.patch`: `sidebar_links` in its
-config (the links phase 70 writes for the apps this box runs) and a log out that ends the sign-in
+config (the links phase 70 writes for Chat and Work) and a log out that ends the sign-in
 page's session too. The build stops if the patch doesn't fit `KOBO_TAG`, and CI checks that. When
 it doesn't, apply it to the new version with `git apply --3way` and write the patch again.
 
@@ -56,13 +59,14 @@ a desktop-class machine. Step by step:
    daedalus (a2a, slack and aws extras; no Claude Agent SDK or Vertex) and gojira installed
    from PyPI at the kit's versions, plus kubectl, litestream and tini. `cabal:bento`,
    `liminal:bento`, `daedalus-runtime:bento` and `gojira-k8s:bento` are thin images on it
-   that set only the user, command and files, so the base is stored once. It also builds
+   that set only the user, command and files, so the base is stored once. `ergon-setup:bento` is the
+   same base with the `ergon` package added. It also builds
    kobo on a kobo-base without gcloud (`kobo:bento`, 726 MB; kobo's painted avatars fail
    with a warning and the agent still composes).
 2. `box/installer/Dockerfile` builds `bento-installer:dev` on `bento-base:dev` (cbl, kubectl
    and jq come from it) and adds git, helm, the repos' manifests and the charts.
 3. The box without images is built as `bento:seed` and started as `bento-seed`.
-   Our five images and the installer are imported into its containerd; its bootstrap Job
+   Our images and the installer are imported into its containerd; its bootstrap Job
    installs the suite and pulls every published image.
 4. The seed's images are exported with `ctr -n k8s.io images export --platform linux/<arch>`
    into `/opt/bento/images/`: k3s's own (`docker.io/rancher/*`) into `00-k3s-system.tar`,
@@ -80,7 +84,7 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 |---|---|
 | `compose.yaml`, `.env.example` | The Docker Compose setup |
 | `box/` | The container: Dockerfile, entrypoint, the boot Job's manifests, the build |
-| `phases/` | The install steps the boot Job runs (30 cabal, 40 liminal, 45 agentgateway, 50/55 sero, 60 bab, 65 sign-in, 70 kobo, 75 gojira-k8s, 80 Chat, 90 restarts after an upgrade), and 99, the checks `bento-check` runs |
+| `phases/` | The install steps the boot Job runs (30 cabal, 40 liminal, 45 agentgateway, 50/55 sero, 60 bab, 65 sign-in, 70 kobo, 75 gojira-k8s, 80 Chat, 85 ergon's setup page, 90 restarts after an upgrade), and 99, the checks `bento-check` runs |
 | `overlays/` | Our patches and manifests for each service |
 | `patches/` | Our change to kobo, applied to its source before it is built |
 | `env.sh` | Versions of every service, and the model settings |
@@ -96,10 +100,10 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 | `entrypoint.sh` | Renders the manifests from the environment, links the baked images in, adds gVisor to containerd, starts k3s |
 | `manifests/bento-bootstrap.yaml` | Namespace, cluster-admin service account, state PVC, the per-boot bootstrap Job, and the kobo token-renew CronJob |
 | `manifests/bento-frontdoor.yaml` | Traefik ingress: port 80 to kobo |
-| `manifests/bento-chat-port.yaml` | Traefik's port 8081, for Chat |
+| `manifests/bento-chat-port.yaml` | Traefik's port 8081, for Chat, and 8089, which only pods reach, for ergon's setup page to use sero |
 | `manifests/bento-gvisor.yaml` | RuntimeClass `gvisor`, for pods that run untrusted code |
 | `installer/Dockerfile` | The Job's image: kubectl, helm 3, `cbl`, the repos at the kit's tags, the OpenBao and External Secrets charts |
-| `bootstrap.sh` | Runs phases 30-80, in three lanes side by side, then 90, against a persistent `/state` |
+| `bootstrap.sh` | Runs phases 30-85, in three lanes side by side, then 90, against a persistent `/state` |
 | `bento-check` | Runs phase 99 as a Job and prints the table |
 | `bento-cbl` | cabal's CLI inside cabal-core, with kobo's operator token |
 | `healthy` | The Docker health check: this boot's bootstrap Job completed |
@@ -128,7 +132,8 @@ Box-only behaviour:
 
 ## Publish
 
-Images are tagged with the commit they were built from, and `latest`. Build on an x86_64 and an
+Images are tagged with the commit they were built from, and `latest`. A release's image also gets its
+version. Build on an x86_64 and an
 arm64 machine from the same commit, push each under its own tag, then join them under the
 commit's tag so Docker pulls the one for its machine and the run commands don't change:
 
@@ -137,4 +142,5 @@ C=$(git rev-parse --short HEAD); I=ghcr.io/tenishai/bento
 docker tag bento:dev $I:$C-amd64 && docker push $I:$C-amd64   # on the x86_64 machine
 docker tag bento:dev $I:$C-arm64 && docker push $I:$C-arm64   # on the arm64 machine
 docker buildx imagetools create -t $I:$C -t $I:latest $I:$C-amd64 $I:$C-arm64
+docker buildx imagetools create -t $I:v0.1.0 $I:$C            # a release: its git tag, on the same commit
 ```

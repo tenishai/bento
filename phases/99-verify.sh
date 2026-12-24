@@ -73,8 +73,16 @@ import json, os, sqlite3, urllib.request as u
 door = json.load(u.urlopen("http://127.0.0.1:9099/v1/models", timeout=20))["data"]
 row = sqlite3.connect("file:/app/backend/data/webui.db?mode=ro", uri=True).execute("select value from config where key = ?", ("tool_server.connections",)).fetchone()
 kobo = [c["auth_type"] for c in json.loads(row[0] if row else "[]") if (c.get("info") or {}).get("id") == "kobo"]
-print("up models=%d kobo=%s" % (len(door), (kobo or ["removed"])[0]))' 2>&1 | tail -1)
+assert door[0]["id"] == "onigiri", door
+print("up models=%d kobo=%s" % (len(door) - 1, (kobo or ["removed"])[0]))' 2>&1 | tail -1)
 ok "chat: models and kobo's tools" "$(echo "$r" | grep -q '^up' && echo PASS || echo FAIL) ${r:0:90}"
 else ok "chat" "SKIP it is off (CHAT_URL)"; fi
+if kubectl -n ergon-setup get deploy ergon-setup >/dev/null 2>&1; then
+pf ergon-setup ergon-setup 8090:8090
+r=$(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/work/setup/healthz)
+ok "ergon: setup page" "$([ "$r" = 200 ] && echo PASS || echo FAIL) healthz=$r"
+r=$(kubectl -n ergon-setup get deploy box-model -o jsonpath='{.status.availableReplicas}' 2>&1)
+ok "ergon: the developers' model" "$([ "$r" = 1 ] && echo PASS || echo FAIL) ready=${r:0:60}"
+else ok "ergon: setup page" "SKIP it is off (ERGON_SETUP, or no Chat)"; fi
 kubectl top nodes --no-headers | awk '{print "node memory: " $4 " (" $5 ")"}'
 kubectl get pods -A --no-headers | awk '$4!="Running" && $4!="Completed" {print "not running:", $1"/"$2, $4}'

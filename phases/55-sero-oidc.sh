@@ -39,6 +39,7 @@ phase() {
 }
 phase root-config "{\"apply\":true,\"jwt_discovery_url\":\"$ISS\"}"
 phase team-onboarding "{\"apply\":true,\"team\":\"home\",\"cluster\":\"bento\",\"oidc_discovery_url\":\"$ISS\"}"
+phase team-onboarding "{\"apply\":true,\"team\":\"ergon\",\"cluster\":\"bento\",\"oidc_discovery_url\":\"$ISS\"}"
 # sero's own eso-install phase can't run from its pod (its service account may not install
 # a chart elsewhere); install the same pinned chart from here.
 helm_repo external-secrets https://charts.external-secrets.io

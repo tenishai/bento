@@ -10,7 +10,7 @@ index c2bb3d63..46439a0c 100644
  from urllib.parse import urlparse
  
  import yaml
-@@ -259,6 +260,34 @@ class SignInConfig(BaseModel):
+@@ -259,6 +260,36 @@ class SignInConfig(BaseModel):
      # that gets no name still works. Turn it off for an application that is
      # not allowed the `profile` scope.
      ask_name: bool = True
@@ -30,7 +30,7 @@ index c2bb3d63..46439a0c 100644
 +    model_config = ConfigDict(extra="forbid")
 +
 +    label: str = Field(min_length=1, max_length=24)
-+    # An http(s) address. It opens in a new tab.
++    # An http(s) address, or a path on the room's own address (`/work`). It opens in a new tab.
 +    url: str
 +    icon: Literal["chat", "work", "link"] = "link"
 +
@@ -38,14 +38,16 @@ index c2bb3d63..46439a0c 100644
 +    @classmethod
 +    def _url_is_http(cls, url: str) -> str:
 +        # The value becomes an href, so a `javascript:` address must not get in.
++        if url.startswith("/") and url[1:2] not in ("/", "\\"):
++            return url  # a page on the room's own address
 +        parts = urlparse(url)
 +        if parts.scheme not in ("http", "https") or not parts.hostname:
-+            raise ValueError(f"sidebar_links: {url!r} is not an http(s) address")
++            raise ValueError(f"sidebar_links: {url!r} is not an http(s) address or a path")
 +        return url
  
  
  class SkillsFrontmatterConfig(BaseModel):
-@@ -678,6 +707,10 @@ class Config(BaseModel):
+@@ -678,6 +709,10 @@ class Config(BaseModel):
      # path (for Google's proxy, `/_gcp_iap/clear_login_cookie`). None hides
      # the item, since the room itself holds no session to end.
      logout_url: str | None = None
