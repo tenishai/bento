@@ -97,7 +97,7 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 | `entrypoint.sh` | Renders the manifests from the environment, links the baked images in, adds gVisor to containerd, starts k3s |
 | `manifests/bento-bootstrap.yaml` | Namespace, cluster-admin service account, state PVC, the per-boot bootstrap Job, and the kobo token-renew CronJob |
 | `manifests/bento-frontdoor.yaml` | Traefik ingress: port 80 to kobo |
-| `manifests/bento-chat-port.yaml` | Traefik's port 8081, for Chat |
+| `manifests/bento-chat-port.yaml` | Traefik's port 8081, for Chat, and 8089, which only pods reach, for ergon's setup page to use sero |
 | `manifests/bento-gvisor.yaml` | RuntimeClass `gvisor`, for pods that run untrusted code |
 | `installer/Dockerfile` | The Job's image: kubectl, helm 3, `cbl`, the repos at the kit's tags, the OpenBao and External Secrets charts |
 | `bootstrap.sh` | Runs phases 30-80, in three lanes side by side, then 90, against a persistent `/state` |

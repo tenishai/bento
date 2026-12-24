@@ -14,8 +14,9 @@ happens at boot.
   undo what a user changed or deleted.
 - **Data outlives the image.** A change has to work on a volume an older image made. Test an
   upgrade as well as a fresh install.
-- **Nothing is downloaded at run time.** A new image has to be pulled during the seed boot so that
-  `box/build.sh` bakes it in.
+- **Starting downloads nothing.** A new image has to be pulled during the seed boot so that
+  `box/build.sh` bakes it in. The one exception is ergon's own image, downloaded when a person
+  approves setting ergon up.
 - **Versions live in three places** (`env.sh`, `suite/Dockerfile`, `docs/building.md`);
   `tests/check-versions.sh` fails when they differ.
 - **Settings live in four**: `box/entrypoint.sh`, `compose.yaml`, `.env.example` and the table in

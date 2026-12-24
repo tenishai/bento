@@ -45,7 +45,7 @@ fi
 INSTALLER=$(cat /opt/bento/images/installer.ref 2>/dev/null || echo docker.io/library/bento-installer:dev)
 # ROOM_URL (optional): the box's https address as a browser reaches it; it turns on kobo's sign-in.
 # CHAT_URL (optional): Chat's address as a browser reaches it; it turns Chat on (phase 80).
-# WORK_URL (optional): a Work page's address; kobo's sidebar links to it (phase 70).
+# WORK_URL (optional): where kobo's Work link goes instead of the box's own /work (phase 70).
 # ERGON_SETUP=off leaves out the page that sets up ergon (phase 85); it is on with Chat.
 # SLACK_URL (optional): the https address Slack reaches the box at (phase 70).
 : "${ROOM_URL:=}" "${ADMIN_EMAIL:=}" "${ADMIN_PASSWORD:=}" "${SLACK_URL:=}" "${CHAT_URL:=}" "${WORK_URL:=}" "${ERGON_SETUP:=}" "${BENTO_LISTEN:=}"

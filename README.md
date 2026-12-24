@@ -7,7 +7,8 @@
 [![Image](https://img.shields.io/badge/image-ghcr.io%2Ftenishai%2Fbento-2496ED)](https://github.com/tenishai/bento/pkgs/container/bento)
 
 bento installs and wires a set of open-source services for running AI agents inside one Docker
-container. Every image is baked in, so the install needs no network. When it's up,
+container. Every image it needs is baked in, so the install needs no network. Only [ergon](docs/guide.md#ergon),
+which is optional, is downloaded, when you approve setting it up. When bento is up,
 [kobo](https://github.com/tenishai/kobo)'s first page asks where your model is.
 
 | Inside | What it does |

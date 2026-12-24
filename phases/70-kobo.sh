@@ -4,7 +4,8 @@ O=/root/kobo/k8s/overlays/home; rm -rf $O; cp -r $KIT/overlays/kobo $O
 sed -i "s/KOBO_TAG/$KOBO_TAG/" $O/kustomization.yaml
 sed -i "s/DAEDALUS_TAG/$DAEDALUS_TAG/" $O/config.yaml $O/org.yaml
 sed -i "s/HOME_EMAIL/$HOME_EMAIL/" $O/config.yaml
-# The links in kobo's sidebar: Chat when it is on, Work when WORK_URL names a page, none otherwise.
+# The links in kobo's sidebar: Chat when it is on; Work when the setup page is on, ergon is installed
+# or WORK_URL names a page.
 LINKS= MCP= END=
 CHAT=; if chat_on; then CHAT=1 LINKS="{label: Chat, url: \"$CHAT_URL/\", icon: chat}"; fi
 # The room's own Work page, or first its setup page (phase 85), when no other address is given.
