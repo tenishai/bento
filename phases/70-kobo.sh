@@ -218,19 +218,23 @@ fi
 # long-task trimming, memory in conversation and ask.person off for them. :bento and
 # :$DAEDALUS_TAG are the same build, so move each one that follows the room onto the room's tag:
 # kobo's own "update every agent" skips folder agents, which every bento agent is. One that
-# isn't ready, or that holds a runtime of its own, is left alone; the next start tries again.
+# isn't ready is tried again at the next start; one that holds a runtime of its own is left on it.
+# Nothing here may end the phase: a call kobo doesn't answer (curl fails) skips that agent.
 OLD=docker.io/library/daedalus-runtime:bento
 for n in $(kc $KOBO/api/agents | jq -r '.agents[]? | select(.status == "ready") | .name'); do
-  a=$(kc $KOBO/api/agents/$n)
+  a=$(kc $KOBO/api/agents/$n) || { echo "kobo did not answer about $n; the next start tries again"; continue; }
   [ "$(echo "$a" | jq -r '.built_runtime_image // empty')" = $OLD ] || continue
   [ "$(echo "$a" | jq -r .runtime_pinned)" = false ] || { echo "$n holds $OLD by choice; leaving it"; continue; }
   room=$(echo "$a" | jq -r '.room_runtime_image // empty')
   case $room in *:v[0-9]*) ;; *) echo "kobo's room runtime is '$room', not a version tag; not moving $n"; continue ;; esac
+  : > /tmp/runtime-move
   r=$(kc -o /tmp/runtime-move -w '%{http_code}' -X PATCH $KOBO/api/agents/$n/runtime \
-    -H 'Content-Type: application/json' -d "{\"runtime_image\":\"$room\"}")
+    -H 'Content-Type: application/json' -d "$(jq -nc --arg r "$room" '{runtime_image: $r}')") || r=000
   if [ "$r" = 200 ]; then
     echo "$n moved from $OLD to $room"
     # gojira-k8s restarts the agent with the new commit: wait for it, as for the concierge above.
+    # On an upgrade it may still be moving the agent into its own namespace.
+    for i in $(seq 1 100); do kubectl -n $n get deploy $n >/dev/null 2>&1 && break; sleep 3; done
     kubectl -n $n rollout status deploy/$n --timeout=300s || echo "$n did not come back after its runtime move"
   else
     echo "kobo did not move $n to $room (HTTP $r: $(head -c 300 /tmp/runtime-move)); the next start tries again"

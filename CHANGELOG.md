@@ -97,7 +97,8 @@ and a release's image with its version too.
 - Agents made before bento tagged its runtime with a version still name `daedalus-runtime:bento`,
   so kobo reads no version and keeps long-task trimming, memory in conversation and ask.person
   off for them ([issue 8](https://github.com/tenishai/bento/issues/8)). On each start, every
-  ready agent that follows the room is moved to the room's version tag and restarts once. One
+  ready agent that follows the room and still has the old name is moved to the room's version
+  tag, which restarts it (after the move into its own namespace, on a box that needs both). One
   that holds a runtime of its own is left on it; one that isn't ready is moved on a later start.
 
 ### Changed
