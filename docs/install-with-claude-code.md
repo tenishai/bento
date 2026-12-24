@@ -57,8 +57,11 @@ hold everything the person has made.
 
    ```sh
    claude mcp add --transport http ergon-setup http://127.0.0.1:8080/work/setup/mcp --header \
-     "Authorization: Bearer $(docker exec bento kubectl -n ergon-setup get secret ergon-setup-keys -o jsonpath='{.data.token}' | base64 -d)"
+     "Authorization: Bearer $(docker exec bento sh -c 'kubectl -n ergon-setup get secret ergon-setup-keys -o jsonpath={.data.token} | base64 -d')"
    ```
+
+   While that command runs, anyone logged in to this machine can see the token in its process list.
+   As in step 6, the person may have to restart Claude Code before the new tools show.
 
    Then call `setup_status` and `propose_plan`, and give the person the link it returns. They enter the
    GitHub token and approve on that page themselves: don't open it for them, and don't read them the

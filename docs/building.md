@@ -100,7 +100,7 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 | `manifests/bento-chat-port.yaml` | Traefik's port 8081, for Chat, and 8089, which only pods reach, for ergon's setup page to use sero |
 | `manifests/bento-gvisor.yaml` | RuntimeClass `gvisor`, for pods that run untrusted code |
 | `installer/Dockerfile` | The Job's image: kubectl, helm 3, `cbl`, the repos at the kit's tags, the OpenBao and External Secrets charts |
-| `bootstrap.sh` | Runs phases 30-80, in three lanes side by side, then 90, against a persistent `/state` |
+| `bootstrap.sh` | Runs phases 30-85, in three lanes side by side, then 90, against a persistent `/state` |
 | `bento-check` | Runs phase 99 as a Job and prints the table |
 | `bento-cbl` | cabal's CLI inside cabal-core, with kobo's operator token |
 | `healthy` | The Docker health check: this boot's bootstrap Job completed |

@@ -30,7 +30,7 @@ index c2bb3d63..46439a0c 100644
 +    model_config = ConfigDict(extra="forbid")
 +
 +    label: str = Field(min_length=1, max_length=24)
-+    # An http(s) address. It opens in a new tab.
++    # An http(s) address, or a path on the room's own address (`/work`). It opens in a new tab.
 +    url: str
 +    icon: Literal["chat", "work", "link"] = "link"
 +
@@ -42,7 +42,7 @@ index c2bb3d63..46439a0c 100644
 +            return url  # a page on the room's own address
 +        parts = urlparse(url)
 +        if parts.scheme not in ("http", "https") or not parts.hostname:
-+            raise ValueError(f"sidebar_links: {url!r} is not an http(s) address")
++            raise ValueError(f"sidebar_links: {url!r} is not an http(s) address or a path")
 +        return url
  
  

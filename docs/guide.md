@@ -30,7 +30,7 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | Docker downloads and unpacks the image (1.6 GB) | | 49 s |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
-| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and [Chat](#chat) if you set `CHAT_URL` | `phase 30`, `40`, `45`, `65`, `70`, `80` | 2 min |
+| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and, if you set `CHAT_URL`, [Chat](#chat) and [ergon's setup page](#ergon) | `phase 30`, `40`, `45`, `65`, `70`, `80`, `85` | 2 min |
 | · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
 | · bab, for permissions | `phase 60` | 1 min |
 | A last check that everything is running | `phase 90` | 1 s |
@@ -221,7 +221,7 @@ of Chat too. Logging out of Chat leaves you signed in to kobo.
   key ids, and an AWS secret key with its name beside it. Any other kind, or a key split in two, gets
   through. Chat's own history keeps what you typed either way, so revoke it.
 - **Tools.** Chat starts with ten of kobo's tools, because all 49 are too much for a small model, and with
-  [ergon's](#ergon).
+  [ergon's](#ergon) when its setup page is on or it is installed.
   Change the list in Chat under **Admin Settings**.
 - **Suggested follow-ups and tags** are off, because each is one more call to the model after every
   answer. Turn them on in Chat under **Admin Settings**.
@@ -250,7 +250,9 @@ Then ask in Chat for work: "have a developer fix issue 12", "how is it going?". 
 kobo's sidebar shows what is in progress and what needs you. Until ergon is installed it opens the setup
 page. On a box with no sign-in, both answer only on the machine the box runs on, as long as its port is
 published on `127.0.0.1`, which is the default. To reach the box from other machines, turn on
-[sign-in](#sign-in-and-https).
+[sign-in](#sign-in-and-https). Programs inside the box, your agents included, can open both too. They can
+read what is there, but not propose a plan, which takes the setup page's own token, or approve one, which
+takes the one-time code.
 
 - **What the setup page can touch.** Only ergon's own two namespaces, `ergon` and `ergon-runners`. It
   can't change kobo, your agents or the rest of the box.

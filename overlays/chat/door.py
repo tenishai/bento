@@ -1,4 +1,4 @@
-"""Chat's way to the room, inside Chat's own pod (127.0.0.1 only; phase 80).
+"""Chat's way to the room, inside Chat's own pod (phase 80), where it answers on 127.0.0.1 only.
 
 /v1/models and /v1/chat/completions answer with the models the room has now. The room keeps
 them in the Secret `agentgateway-room`, and a new box gets its first model on the room's first
