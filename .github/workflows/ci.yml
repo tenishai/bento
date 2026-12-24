@@ -29,14 +29,14 @@ jobs:
         run: python tests/check_chat.py
       - name: The addresses a person gives the box
         run: python tests/check_links.py
-      - name: ergon's setup page, its routes and rights
-        run: python tests/check_ergon.py
       - name: The suite's packages install together
         run: |
           eval "$(sed -n 's/^ARG \(CABAL=.*\)/\1/p' suite/Dockerfile)"
           pip install -q "tenish-cabal[mcp]==$CABAL" "tenish-liminal[aws]==$LIMINAL" "tenish-techne[vectors]==$TECHNE" \
             "tenish-daedalus[a2a,slack,aws]==$DAEDALUS" "tenish-gojira==$GOJIRA"
           pip check
+      - name: ergon's setup page, its routes and rights
+        run: python tests/check_ergon.py
       - name: gojira-k8s against the pinned gojira
         run: python tests/check_render.py
       - name: gojira-k8s keeps to its own namespaces and moves an agent's memory
