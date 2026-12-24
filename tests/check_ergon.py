@@ -10,7 +10,7 @@ from routes import manifests  # noqa: E402
 
 
 def routes(mode):
-    return [(r, d["metadata"]["namespace"]) for d in manifests(mode, "tok") if d["kind"] == "IngressRoute" for r in d["spec"]["routes"]]
+    return [(r, d["metadata"]["namespace"]) for d in manifests(mode, "setup", "tok") if d["kind"] == "IngressRoute" for r in d["spec"]["routes"]]
 
 
 for mode in ("sign-in", "local"):
@@ -20,9 +20,13 @@ for mode in ("sign-in", "local"):
     assert {r["priority"] for r, _ in routes(mode) if r["match"].endswith(work)} == {50, 100}, mode   # ergon before it for the rest
     assert all(("Host(`127.0.0.1`)" in r["match"]) == (mode == "local") for r, _ in routes(mode)), mode
 # ergon's token is added on one route: reading the page, on this machine.
-assert "tok" not in str(manifests("sign-in", "tok"))
+assert "tok" not in str(manifests("sign-in", "setup", "tok"))
 added = [r for r, _ in routes("local") if r.get("middlewares")]
 assert len(added) == 1 and "Method(`GET`)" in added[0]["match"] and "Prefix" not in added[0]["match"] and "mcp" not in added[0]["match"]
+
+# Setup turned off: ergon keeps its own routes, and the setup page has none.
+for mode in ("sign-in", "local"):
+    assert {d["metadata"]["namespace"] for d in manifests(mode, "ergon", "tok")} == {"ergon"}, mode
 
 docs = [d for d in yaml.safe_load_all((ROOT / "overlays/ergon/helper.yaml").read_text()) if d]
 assert not [d for d in docs if d["kind"].startswith("Cluster")]

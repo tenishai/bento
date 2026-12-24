@@ -113,3 +113,16 @@ metadata: {name: ergon-setup, namespace: ergon-setup}
 spec:
   selector: {app: ergon-setup}
   ports: [{port: 8090, targetPort: 8090}]
+---
+# Who may reach the helper: Traefik, for its page, and Chat, for its tools.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ergon-setup, namespace: ergon-setup}
+spec:
+  podSelector: {matchLabels: {app: ergon-setup}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - {namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}}
+        - {namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: open-webui}}}
+      ports: [{port: 8090}]

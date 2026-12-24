@@ -14,9 +14,10 @@ if ! chat_on; then
 fi
 chat_keys
 SETUP=off TOOLS='"server:mcp:kobo"'
-if setup_on; then ergon_keys; SETUP=on TOOLS="$TOOLS, \"server:mcp:ergon-setup\", \"server:mcp:ergon\""; fi
+if setup_on; then ergon_keys; SETUP=on TOOLS="$TOOLS, \"server:mcp:ergon-setup\", \"server:mcp:ergon\""
+elif ergon_in; then SETUP=ergon TOOLS="$TOOLS, \"server:mcp:ergon\""; fi
 # What onigiri is told: about ergon too, when it can be set up here.
-cat $KIT/overlays/chat/onigiri.md $([ $SETUP = off ] || echo $KIT/overlays/ergon/onigiri.md) > /tmp/onigiri.md
+cat $KIT/overlays/chat/onigiri.md $([ $SETUP != on ] || echo $KIT/overlays/ergon/onigiri.md) > /tmp/onigiri.md
 k() { kubectl -n $N get secret chat-keys -o jsonpath="{.data.$1}" | base64 -d; }
 # 1. Settings. What a person changes in Chat's own admin pages is kept in its database and wins.
 # Follow-up suggestions and tags are off: each is one more call to the model after every answer, and
@@ -70,10 +71,8 @@ Y
 CORS_ALLOW_ORIGIN=http://127.0.0.1:$P;http://localhost:$P
 WEBUI_AUTH_TRUSTED_EMAIL_HEADER=X-Bento-Person
 Y
-    [ $SETUP = off ] || cat <<Y
-ERGON_SETUP_TOKEN=$(kubectl -n ergon-setup get secret ergon-setup-keys -o jsonpath='{.data.token}' | base64 -d)
-ERGON_SERVE_TOKEN=$(kubectl -n ergon get secret ergon-serve -o jsonpath='{.data.token}' | base64 -d)
-Y
+    [ $SETUP != on ] || echo "ERGON_SETUP_TOKEN=$(kubectl -n ergon-setup get secret ergon-setup-keys -o jsonpath='{.data.token}' | base64 -d)"
+    [ $SETUP = off ] || echo "ERGON_SERVE_TOKEN=$(kubectl -n ergon get secret ergon-serve -o jsonpath='{.data.token}' | base64 -d)"
   fi
 } > /tmp/chat.env
 kubectl -n $N create secret generic chat-env --from-env-file=/tmp/chat.env --dry-run=client -o yaml | kubectl apply -f - >/dev/null

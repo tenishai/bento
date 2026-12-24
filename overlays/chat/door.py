@@ -200,6 +200,8 @@ class Door(BaseHTTPRequestHandler):
         try:
             call = json.loads(body or b"")
             method, params = call["method"], call.get("params") or {}
+            if not isinstance(method, str) or not isinstance(params, dict):
+                raise ValueError
         except (ValueError, KeyError, TypeError, AttributeError):
             return self._error(400, "not a JSON-RPC request")
         if "id" not in call:

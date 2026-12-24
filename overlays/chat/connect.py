@@ -1,8 +1,7 @@
 """Give Chat its connection to kobo (phase 80, run in the open-webui container).
 
-argv: Chat's address, kobo's MCP address, `none` or `oauth_2.1`, and `on` or `off` for ergon and its
-setup helper. Phase 80 runs it only when one of
-them changed, so a connection a person edited or removed in Chat stays as they left it.
+argv: Chat's address, kobo's MCP address, `none` or `oauth_2.1`, and `on` (ergon and its setup
+helper), `ergon` (ergon alone) or `off`. Phase 80 runs it only when one of them changed, so a connection a person edited or removed in Chat stays as they left it.
 """
 import asyncio
 import os
@@ -21,11 +20,13 @@ HELPER = "http://ergon-setup.ergon-setup.svc.cluster.local:8090/work/setup/mcp"
 ERGON = "http://127.0.0.1:9099/ergon"   # Chat's door, which answers for ergon until it is installed
 
 
-def ergon(auth: str) -> list[dict]:
+def ergon(auth: str, setup: str) -> list[dict]:
     """With sign-in Chat passes on the person's own; with none it holds the two servers' tokens."""
     out = []
     for name, about, url, key in (("ergon-setup", "Set up ergon and change its workers", HELPER, "ERGON_SETUP_TOKEN"),
                                   ("ergon", "Give ergon's workers work and see how it goes", ERGON, "ERGON_SERVE_TOKEN")):
+        if setup == "off" or (setup == "ergon" and name != "ergon"):
+            continue
         way = {"auth_type": "bearer", "key": os.environ[key]} if auth == "none" else {"auth_type": "system_oauth", "key": ""}
         out.append({"url": url, "path": "", "type": "mcp", **way, "info": {"id": name, "name": name, "description": about},
                     "config": {"enable": True, "access_grants": []}})
@@ -44,7 +45,7 @@ async def main(chat: str, url: str, auth: str, setup: str) -> None:
             "config": {"enable": True, "function_name_filter_list": TOOLS, "access_grants": []}}
     others = [c for c in await Config.get("tool_server.connections", []) or []
               if (c.get("info") or {}).get("id") not in ("kobo", "ergon-setup", "ergon")]
-    await Config.upsert({"tool_server.connections": [*others, kobo, *(ergon(auth) if setup == "on" else [])]})
+    await Config.upsert({"tool_server.connections": [*others, kobo, *ergon(auth, setup)]})
     print(f"Chat is connected to kobo at {url} ({auth})")
 
 

@@ -55,8 +55,9 @@ a desktop-class machine. Step by step:
    (`bento-base:dev`, 1.2 GB) with cabal (and liminal inside it), liminal, techne,
    daedalus (a2a, slack and aws extras; no Claude Agent SDK or Vertex) and gojira installed
    from PyPI at the kit's versions, plus kubectl, litestream and tini. `cabal:bento`,
-   `liminal:bento`, `daedalus-runtime:bento`, `ergon-setup:bento` and `gojira-k8s:bento` are thin images on it
-   that set only the user, command and files, so the base is stored once. It also builds
+   `liminal:bento`, `daedalus-runtime:bento` and `gojira-k8s:bento` are thin images on it
+   that set only the user, command and files, so the base is stored once. `ergon-setup:bento` is the
+   same base with the `ergon` package added. It also builds
    kobo on a kobo-base without gcloud (`kobo:bento`, 726 MB; kobo's painted avatars fail
    with a warning and the agent still composes).
 2. `box/installer/Dockerfile` builds `bento-installer:dev` on `bento-base:dev` (cbl, kubectl

@@ -5,9 +5,13 @@ Open Claude Code in an empty folder, on the machine bento will run on, and say:
 > Install bento from https://github.com/tenishai/bento and connect yourself to it. Follow
 > docs/install-with-claude-code.md in that repo.
 
-Claude does the steps below and stops where it needs you. You do two things yourself: give the box its
-model, and press **Allow** if the box has sign-in. **Never paste a key or token to Claude.** Every key
-goes into a page of the box, in your browser.
+Claude does the steps below and stops where it needs you. These are yours to do:
+
+- Give the box its model, on its first page.
+- If the box has sign-in: put its password in `.env`, and press **Allow** when Claude connects.
+- If you want ergon: enter the GitHub token and approve the plan, on the box's setup page.
+
+**Never paste a key, token or password to Claude.** They go into a page of the box, or that `.env` file.
 
 ## Which model
 
@@ -15,7 +19,7 @@ goes into a page of the box, in your browser.
 |---|---|
 | An Anthropic API key | Pick Anthropic and paste the key |
 | A model server of your own (Ollama, LM Studio, llama.cpp, vLLM) | Pick the server kobo found, or type its address |
-| Only a Claude subscription | It works for Claude Code, not for the box: Anthropic keeps that login to its own apps. The box needs one of the two above |
+| Only a Claude subscription | It signs in Claude Code, not the box's agents. The box needs one of the two above |
 
 The model has to be able to call tools. A small one may manage simple requests and fail longer ones.
 
@@ -27,7 +31,7 @@ the log says. Don't guess at a fix, and don't delete the `bento-data` volume or 
 hold everything the person has made.
 
 1. **Check the machine.** Docker has to run and allow `--privileged`. The box needs about 11 GB of disk
-   and 4 GB of memory free; on a Mac that is the memory of Docker's own virtual machine. Ports 8080 and
+   and 3 GiB of memory; on a Mac, give Docker's virtual machine 4. Ports 8080 and
    8081 have to be free. If a container named `bento` or a volume named `bento-data` is already there,
    stop and ask: this may be an upgrade, which the [guide](guide.md#upgrade) covers.
 2. **Ask one question:** will bento be used only on this machine, or from others too? For others it needs
@@ -48,8 +52,8 @@ hold everything the person has made.
    the person its answer. That is the first time the model is used, so a wrong key or address shows up
    here and not before.
 8. **Offer ergon,** and skip this step if they don't want it: developers that write code on a GitHub repo and
-   reviewers for its pull requests. On a box with no sign-in, connect to its setup tools. This passes the
-   token along without showing it:
+   reviewers for its pull requests. On a box with no sign-in, connect to its setup tools. This keeps the
+   token out of the chat; Claude Code saves it in its own settings, on this machine:
 
    ```sh
    claude mcp add --transport http ergon-setup http://127.0.0.1:8080/work/setup/mcp --header \

@@ -68,9 +68,11 @@ flowchart TD
   deleted (see [AGENTS.md](../AGENTS.md)).
 - **The lanes run side by side.** The rooms lane waits on the other two at two points: phase 70
   needs bab's Secret from phase 60, and External Secrets from phase 55 before it makes `onigiri`.
+  Phase 85 adds a route in sero's namespace, which phase 50 makes first thing.
 - **State that has to survive a reboot** (cabal's login token, its Fernet key, OpenBao's init file)
   is on the `bootstrap-state` volume claim.
-- **Nothing is downloaded.** Every image was pulled during the build's seed boot and baked in.
+- **Starting downloads nothing.** Every image the box runs was pulled during the build's seed boot and
+  baked in. ergon's own image is the exception: it is downloaded when a person approves setting ergon up.
 
 The log for all of this is the newest `config/logs/install-*.log`. Each phase is marked
 `=== phase N`, and its lines start with `[N]`.
@@ -87,6 +89,6 @@ The log for all of this is the newest `config/logs/install-*.log`. Each phase is
 
 ## Planned
 
-Review and coding agents from tenish's own workforce are to join a room's cabal as kobo agents, so
-every agent in the room can reach them, with kobo still the one place agents are defined. A
-read-only page showing what that workforce is doing would sit beside kobo. Neither is built yet.
+ergon's reviewers and developers are to join the room's cabal as kobo agents, so every agent in the
+room can reach them, with kobo still the one place agents are defined. That isn't built: today ergon
+runs beside the room with a cabal of its own, and Chat and its Work page are how a person reaches it.

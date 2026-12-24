@@ -232,8 +232,8 @@ of Chat too. Logging out of Chat leaves you signed in to kobo.
 ## ergon
 
 [ergon](https://github.com/tenishai/ergon) adds developers that write code on a GitHub repo, and three
-reviewers that check pull requests. It's optional, and the box doesn't carry it: it is downloaded
-(about 600 MB) when you first set it up.
+reviewers that check pull requests. It's optional. The box carries only its setup page; ergon itself
+is downloaded when you approve setting it up.
 
 Ask for it in Chat: "can we set up ergon?" or "I need a couple of developers". onigiri writes a plan and
 gives you a link. **Nothing changes until you approve the plan on that page.** There you:
@@ -248,13 +248,16 @@ gives you a link. **Nothing changes until you approve the plan on that page.** T
 
 Then ask in Chat for work: "have a developer fix issue 12", "how is it going?". The **Work** link in
 kobo's sidebar shows what is in progress and what needs you. Until ergon is installed it opens the setup
-page. On a box with no sign-in, both answer only on the machine the box runs on.
+page. On a box with no sign-in, both answer only on the machine the box runs on, as long as its port is
+published on `127.0.0.1`, which is the default. To reach the box from other machines, turn on
+[sign-in](#sign-in-and-https).
 
 - **What the setup page can touch.** Only ergon's own two namespaces, `ergon` and `ergon-runners`. It
   can't change kobo, your agents or the rest of the box.
 - **The model.** Developers on the room's model follow it: change the first model in kobo and they use
   the new one. Their calls aren't counted in kobo's Usage page.
-- **To leave it out**, set `ERGON_SETUP=off`. ergon keeps running if it was installed.
+- **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its
+  Work page and its tools in Chat. Only the setup page and its tools go.
 
 ## Cloud tools
 
