@@ -56,7 +56,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   E["entrypoint.sh: render the manifests from the settings, link the baked images, start k3s"] --> J["bootstrap Job, named for this boot"]
-  J --> A["rooms lane: 30 cabal, 40 liminal, 45 agentgateway, 65 sign-in, 70 kobo (which runs 75 gojira-k8s), 80 Chat"]
+  J --> A["rooms lane: 30 cabal, 40 liminal, 45 agentgateway, 65 sign-in, 70 kobo (which runs 75 gojira-k8s), 80 Chat, 85 ergon's setup page"]
   J --> B["secrets lane: 50 sero, 55 sero OIDC"]
   J --> C["permissions lane: 60 bab"]
   A & B & C --> F["90: restart what an upgrade changed"]

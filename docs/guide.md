@@ -60,10 +60,11 @@ takes about 2 minutes to come back.
 | `ADMIN_PASSWORD` | `k0b0` | Its password, with `ROOM_URL` |
 | `SLACK_URL` | none | The https address Slack reaches the box at ([Slack](#slack)) |
 | `CHAT_URL` | none; with Compose `http://127.0.0.1:8081` | Chat's address as a browser reaches it. Turns [Chat](#chat) on |
-| `WORK_URL` | none | The address of a Work page, such as the one [ergon](https://github.com/tenishai/ergon) serves. Adds a **Work** link to kobo's sidebar. ergon is a separate install |
+| `WORK_URL` | the box's own `/work`, when Chat is on | Where the **Work** link in kobo's sidebar goes. Set it only for an [ergon](https://github.com/tenishai/ergon) that runs somewhere else |
+| `ERGON_SETUP` | on, when Chat is on | `off` leaves out the page that [sets up ergon](#ergon) |
 | `PUID`, `PGID` | `1000` | Who owns the files in the `/config` folder |
 | `BENTO_SKIP_VOLUME_COPY` | none | `1`: start a new image without first copying the volumes ([Upgrade](#upgrade)). Remove it afterwards |
-| `BENTO_LISTEN` | `127.0.0.1:8080:80` | Compose only: the published port, as `-p` takes it |
+| `BENTO_LISTEN` | `127.0.0.1:8080:80` | The published port, as `-p` takes it. With `docker run`, give it as well as `-p` if the port isn't 8080 |
 | `CHAT_LISTEN` | `127.0.0.1:8081:8081` | Compose only: Chat's published port |
 | `BENTO_TAG` | `latest` | Compose only: the image tag |
 
@@ -219,13 +220,41 @@ of Chat too. Logging out of Chat leaves you signed in to kobo.
   model sees them: GitHub, GitLab, Anthropic, OpenAI, Slack and Google keys, private key blocks, AWS
   key ids, and an AWS secret key with its name beside it. Any other kind, or a key split in two, gets
   through. Chat's own history keeps what you typed either way, so revoke it.
-- **Tools.** Chat starts with ten of kobo's tools, because all 49 are too much for a small model.
+- **Tools.** Chat starts with ten of kobo's tools, because all 49 are too much for a small model, and with
+  [ergon's](#ergon).
   Change the list in Chat under **Admin Settings**.
 - **Suggested follow-ups and tags** are off, because each is one more call to the model after every
   answer. Turn them on in Chat under **Admin Settings**.
 - **Files** you attach are given to the model whole; there is no search over documents, and web
   search is off until you set it up in Chat.
 - **To turn Chat off**, set `CHAT_URL=` in `.env`. Its conversations stay in the `bento-data` volume.
+
+## ergon
+
+[ergon](https://github.com/tenishai/ergon) adds developers that write code on a GitHub repo, and three
+reviewers that check pull requests. It's optional, and the box doesn't carry it: it is downloaded
+(about 600 MB) when you first set it up.
+
+Ask for it in Chat: "can we set up ergon?" or "I need a couple of developers". onigiri writes a plan and
+gives you a link. **Nothing changes until you approve the plan on that page.** There you:
+
+1. Pick the repo, if you didn't name one.
+2. Pick what the developers run on: the room's first model, or Claude Code on your own login.
+3. Paste a GitHub token for the reviewers and add the key the page shows to the repo, so the developers
+   can push. The token goes to the box's secret store, never to Chat or a model.
+4. Press **Approve**. A box with no sign-in also asks for a one-time code, which proves it's you and not a
+   web page open in the same browser. Read it with
+   `docker exec bento kubectl -n ergon-setup logs deploy/ergon-setup`.
+
+Then ask in Chat for work: "have a developer fix issue 12", "how is it going?". The **Work** link in
+kobo's sidebar shows what is in progress and what needs you. Until ergon is installed it opens the setup
+page. On a box with no sign-in, both answer only on the machine the box runs on.
+
+- **What the setup page can touch.** Only ergon's own two namespaces, `ergon` and `ergon-runners`. It
+  can't change kobo, your agents or the rest of the box.
+- **The model.** Developers on the room's model follow it: change the first model in kobo and they use
+  the new one. Their calls aren't counted in kobo's Usage page.
+- **To leave it out**, set `ERGON_SETUP=off`. ergon keeps running if it was installed.
 
 ## Slack
 

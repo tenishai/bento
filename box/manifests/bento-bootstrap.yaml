@@ -45,6 +45,7 @@ spec:
             - {name: CHAT_URL, value: '@CHAT_URL@'}
             - {name: WORK_URL, value: '@WORK_URL@'}
             - {name: ERGON_SETUP, value: '@ERGON_SETUP@'}
+            - {name: BENTO_LISTEN, value: '@BENTO_LISTEN@'}
             - {name: ADMIN_EMAIL, value: '@ADMIN_EMAIL@'}
             - {name: ADMIN_PASSWORD, value: '@ADMIN_PASSWORD@'}
             - {name: CONFIG, value: "@CONFIG@"}

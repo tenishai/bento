@@ -12,8 +12,12 @@ What changes for someone running bento. Images are tagged with the commit they w
   lists them. Chat's suggested follow-ups and tags are off.
 - **Install with Claude Code**, a new page: what to say to Claude, the steps it follows, and the parts
   you do yourself.
-- **A Work link in kobo's sidebar**, when `WORK_URL` is set to the address of a Work page, such as the
-  one ergon serves. bento doesn't install ergon.
+- **Set up ergon by asking for it in Chat.** ergon adds developers for a GitHub repo and reviewers for its
+  pull requests. onigiri writes a plan; you approve it on a page of the box, and tokens are entered only
+  there. ergon is downloaded then, not before. The guide has a new section, "ergon". `ERGON_SETUP=off`
+  leaves it out.
+- **A Work link in kobo's sidebar.** It opens the box's own `/work`: ergon's page, or its setup page until
+  ergon is installed. `WORK_URL` points it somewhere else.
 - **Chat: make and run agents by talking.** Open WebUI 0.13.5 runs beside kobo, connected to kobo's
   tools and offering the room's models, with a **Chat** link in kobo's sidebar. With Compose it is on
   at http://127.0.0.1:8081. A box with sign-in needs `CHAT_LISTEN` and `CHAT_URL`; one sign-in then

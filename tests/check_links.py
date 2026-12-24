@@ -12,7 +12,7 @@ CHAT, WORK = "http://127.0.0.1:8081", "https://192.168.1.20:8445/work"
 
 entry = (ROOT / "box/entrypoint.sh").read_text()
 fill = entry[entry.index("yq1() {"):entry.index("\ndone\n", entry.index("yq1() {"))] + "\ndone"
-TYPED = "ROOM_URL SLACK_URL CHAT_URL WORK_URL ERGON_SETUP ADMIN_EMAIL MODEL_BASE MODEL_ID PUID PGID ADMIN_PASSWORD".split()
+TYPED = "ROOM_URL SLACK_URL CHAT_URL WORK_URL ERGON_SETUP BENTO_LISTEN ADMIN_EMAIL MODEL_BASE MODEL_ID PUID PGID ADMIN_PASSWORD".split()
 NAMES = [*TYPED, "BOOT", "INSTALLER", "CONFIG", "CONFIG_DIR"]
 
 

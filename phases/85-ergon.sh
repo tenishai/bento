@@ -19,6 +19,8 @@ kubectl -n $N create configmap box-model-door --from-file=$KIT/overlays/chat/doo
 sed "s/@SETTINGS@/$(sha256sum < $KIT/overlays/chat/door.py | cut -c1-16)/" $KIT/overlays/ergon/model.yaml | kubectl apply -f - | grep -v unchanged || true
 key() { kubectl -n $N get secret ergon-setup-keys -o jsonpath="{.data.$1}" | base64 -d; }
 ROOM=${ROOM_URL:-}; ROOM=${ROOM%/}
+# BENTO_LISTEN is Docker's <address>:<port>:80, or <port>:80.
+PORT=${BENTO_LISTEN:-8080:80}; PORT=${PORT%:*}; PORT=${PORT##*:}; case $PORT in ""|*[!0-9]*) PORT=8080 ;; esac
 API=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}:{.subsets[0].ports[0].port}')
 {
   cat <<Y
@@ -26,7 +28,7 @@ ERGON_SETUP_SET=ergon
 ERGON_SETUP_IMAGE=$ERGON_IMAGE
 ERGON_SETUP_API_SERVER=$API
 ERGON_SETUP_STATE=/state
-ERGON_SETUP_PUBLIC_URL=${ROOM:-http://127.0.0.1:8080}/work/setup
+ERGON_SETUP_PUBLIC_URL=${ROOM:-http://127.0.0.1:$PORT}/work/setup
 ERGON_SETUP_MODEL_BASE=http://box-model.$N.svc.cluster.local:9099/v1
 ERGON_SETUP_MODEL_ID=box
 ERGON_SETUP_MODEL_KEY_FILE=/keys/model
@@ -56,4 +58,4 @@ python3 $KIT/overlays/ergon/routes.py "$([ -n "$ROOM" ] && echo sign-in || echo 
 [ -z "$ROOM" ] || kubectl -n ergon delete middleware/ergon-reader --ignore-not-found >/dev/null
 kubectl -n $N rollout status deploy/box-model --timeout=180s
 kubectl -n $N rollout status deploy/ergon-setup --timeout=180s
-echo "ergon's setup page: ${ROOM:-this room}/work/setup"
+echo "ergon's setup page: ${ROOM:-http://127.0.0.1:$PORT}/work/setup"
