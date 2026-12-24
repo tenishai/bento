@@ -133,6 +133,9 @@ Changed and Fixed too.
 
 ### Fixed
 
+- **On Linux, agents reach a model server that listens only on Docker's own address.** `host.docker.internal`
+  meant one address to the box and another to what runs inside it, so such a server answered a check from the
+  box while kobo's first page said nothing answered.
 - **An upgrade restarts everything that still runs an old image.** The last phase does that, but it
   crashed when the box still held an image whose tag had moved on, and the start was marked done
   anyway. It handles such an image now, and a failure there stops the install.

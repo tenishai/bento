@@ -11,8 +11,10 @@ M=/var/lib/rancher/k3s/server/manifests
 mkdir -p "$M"
 rm -f "$M"/bento-*.yaml
 # The machine the box runs on, by name, inside the cluster: pods do not see Docker's own
-# name for it. The address is Docker's when it gives one, else the way out of the box.
+# name for it. The address is the one in Docker's DNS, else the one --add-host or compose wrote
+# in /etc/hosts (nslookup doesn't read it), else the way out of the box.
 HOSTIP=$(nslookup host.docker.internal 2>/dev/null | awk '/^Address/ && !/:53$/ && $NF !~ /:/ {a=$NF} END {print a}')
+[ -n "$HOSTIP" ] || HOSTIP=$(awk '$1 !~ /:/ && /[ \t]host\.docker\.internal([ \t]|$)/ {print $1; exit}' /etc/hosts)
 [ -n "$HOSTIP" ] || HOSTIP=$(ip route | awk '/^default/ {print $3; exit}')
 cat > "$M/bento-host.yaml" <<Y
 apiVersion: v1
