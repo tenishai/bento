@@ -14,6 +14,8 @@ for img in json.load(open("/tmp/node.json"))["items"][0]["status"].get("images",
         if "@" not in n:
             tag[n] = digests
 for p in json.load(open("/tmp/pods.json"))["items"]:
+    if p["metadata"].get("deletionTimestamp"):
+        continue   # already going; its workload may be gone too
     own = (p["metadata"].get("ownerReferences") or [{}])[0]
     kind, name = own.get("kind"), own.get("name", "")
     if kind == "ReplicaSet":

@@ -72,3 +72,17 @@ esac
         assert len(lines) == patched, (ip, lines)
         assert all("/spec/egress/2/to/0/ipBlock/cidr" in x and "172.17.0.10/32" in x and "/egress/0/" not in x for x in lines), lines
 print("address ok")
+
+# Phase 90: what still runs an old image. Not a pod that is going, and an image with no name is no crash.
+fresh = (ROOT / "phases/90-fresh.sh").read_text().split("<<'P'")[1].split("\n", 1)[1].split("\nP\n")[0]
+def pod(name, digest, **meta):  # noqa: E302
+    return {"metadata": {"namespace": "n", "ownerReferences": [{"kind": "ReplicaSet", "name": f"{name}-abc"}], **meta},
+            "status": {"containerStatuses": [{"image": "a:1", "imageID": f"docker.io/library/a@{digest}"}]}}
+with tempfile.TemporaryDirectory() as d:
+    (Path(d) / "node.json").write_text(json.dumps({"items": [{"status": {"images": [
+        {"names": None}, {"names": ["docker.io/library/a:1", "docker.io/library/a@sha256:new"]}]}}]}))
+    (Path(d) / "pods.json").write_text(json.dumps({"items": [pod("old", "sha256:old"), pod("new", "sha256:new"),
+        pod("going", "sha256:old", deletionTimestamp="x"), {**pod("starting", ""), "status": {"containerStatuses": None}}]}))
+    out = subprocess.run([sys.executable, "-c", fresh.replace("/tmp/", f"{d}/")], check=True, capture_output=True, text=True).stdout
+    assert out.split() == ["n", "deployment", "old"], out
+print("fresh ok")
