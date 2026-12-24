@@ -1,0 +1,31 @@
+# The setup helper's way to sero (phase 85). sero takes the person's name from a plain header, so a
+# program that reaches its port could name itself the admin. This lets the helper reach only
+# /api/service, where sero wants the helper's own signed token, on a Traefik port no one outside has.
+apiVersion: v1
+kind: Service
+metadata: {name: sero-lane, namespace: kube-system}
+spec:
+  selector: {app.kubernetes.io/name: traefik}
+  ports: [{port: 8089, targetPort: 8089}]
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: {name: sero-lane, namespace: sero}
+spec: {headers: {customRequestHeaders: {x-forwarded-email: ""}}}   # empty removes it
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: {name: sero-lane, namespace: sero}
+spec:
+  entryPoints: [sero-lane]
+  routes: [{kind: Rule, match: "PathPrefix(`/api/service/`)", middlewares: [{name: sero-lane}], services: [{name: sero, port: 8000}]}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: sero-lane, namespace: sero}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: sero}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}}]
+      ports: [{port: 8000}]

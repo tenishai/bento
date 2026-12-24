@@ -12,7 +12,7 @@ CHAT, WORK = "http://127.0.0.1:8081", "https://192.168.1.20:8445/work"
 
 entry = (ROOT / "box/entrypoint.sh").read_text()
 fill = entry[entry.index("yq1() {"):entry.index("\ndone\n", entry.index("yq1() {"))] + "\ndone"
-TYPED = "ROOM_URL SLACK_URL CHAT_URL WORK_URL ADMIN_EMAIL MODEL_BASE MODEL_ID PUID PGID ADMIN_PASSWORD".split()
+TYPED = "ROOM_URL SLACK_URL CHAT_URL WORK_URL ERGON_SETUP BENTO_LISTEN ADMIN_EMAIL MODEL_BASE MODEL_ID PUID PGID ADMIN_PASSWORD".split()
 NAMES = [*TYPED, "BOOT", "INSTALLER", "CONFIG", "CONFIG_DIR"]
 
 
@@ -29,9 +29,9 @@ def carried(value, name="WORK_URL"):
     return value.replace("''", "'")
 
 
-def links(chat="", work="", through=carried):
+def links(chat="", work="", through=carried, setup="off"):
     work = through(work)
-    env = {**os.environ, "CHAT_URL": chat, "WORK_URL": work, "ROOM_URL": ""}
+    env = {**os.environ, "CHAT_URL": chat, "WORK_URL": work, "ROOM_URL": "", "ERGON_SETUP": setup}
     out = subprocess.run(["bash", "-c", f'. ./env.sh; set -eu\n{part}\necho "$CHAT|$LINKS"'], cwd=ROOT, env=env, capture_output=True, text=True, check=True)
     return out.stdout.splitlines()[-1]
 
@@ -41,6 +41,10 @@ assert links() == "|"
 assert links(CHAT) == f"1|{chat}"
 assert links("", WORK) == f"|{work}"   # Work alone does not count as Chat: sign-in's settings for Chat stay out
 assert links(CHAT, WORK) == f"1|{chat}, {work}"
+own = '{label: Work, url: "/work", icon: work}'   # the room's own Work page, on with Chat
+assert links(CHAT, setup="") == f"1|{chat}, {own}"
+assert links(CHAT, WORK, setup="") == f"1|{chat}, {work}"   # an address a person gave wins
+assert links(setup="") == "|"
 for good in ("http://127.0.0.1:8090", "https://work.example/", "https://work.example/a/b", "https://work.example:65535", "https://work.example/work#board"):
     assert good in links("", good), good
 for bad in ("work.example", "ftp://work.example", "https://", "https://work.example:65536", 'https://x/w\n"}, {a: "', "https://x/w\nhttps://x/w", 'https://x/"}, {a: "', "https://x/a b", "https://me:pw@x", "javascript:alert(1)", "https://x/w#a#b", "https://x/w#a&b\\", "https://x/'}, {a: '"):

@@ -1,4 +1,4 @@
-"""Chat's way to the room, inside Chat's own pod (127.0.0.1 only; phase 80).
+"""Chat's way to the room, inside Chat's own pod (phase 80), where it answers on 127.0.0.1 only.
 
 /v1/models and /v1/chat/completions answer with the models the room has now. The room keeps
 them in the Secret `agentgateway-room`, and a new box gets its first model on the room's first
@@ -15,12 +15,21 @@ encoded, or of a kind not listed gets through, and Chat's own database has what 
 /mcp (only with LOCAL_MCP=1, a box with no sign-in) is kobo's MCP server. With no sign-in kobo
 answers it to this machine alone, by the Host a caller names; Chat is held to this machine too
 (its route takes 127.0.0.1 and localhost only), so the door names it.
+
+/ergon is ergon's MCP server. Until ergon is installed the door answers in its place with no tools:
+Chat shows an error on every message for a connection it can't reach.
+
+With DOOR_KEY set this is a second use, a pod of its own (phase 85): the room's first model, named
+`box`, for ergon's workers. It takes calls from other pods, with that key only, and blanks no keys in
+them: that would change a worker's file. As for Chat, it puts in the model's real name and settings.
 """
 import base64
+import hmac
 import http.client
 import json
 import os
 import re
+import socket
 import ssl
 import sys
 import time
@@ -36,7 +45,10 @@ KOBO = os.environ.get("KOBO_ADDRESS", "http://kobo.kobo.svc.cluster.local")
 NO_KEY = {"", "none", "no-auth", "sk-no-auth", "EMPTY"}   # kobo's marks for a server that takes no key
 MAX_BODY = 64 * 1024 * 1024   # a chat with pictures in it
 ONIGIRI = "onigiri"
-INSTRUCTIONS = (Path(__file__).parent / "onigiri.md").read_text().strip()
+KEY = os.environ.get("DOOR_KEY", "")
+BOX = "box"
+ERGON = os.environ.get("ERGON_ADDRESS", "http://ergon-serve.ergon.svc.cluster.local:8090")
+INSTRUCTIONS = "" if KEY else (Path(__file__).parent / "onigiri.md").read_text().strip()
 # Shapes that are keys and nothing else, so ordinary writing is left alone. An AWS secret key has no
 # shape of its own, so it goes only with its name beside it.
 SECRET = re.compile(
@@ -166,6 +178,74 @@ class Door(BaseHTTPRequestHandler):
         finally:
             conn.close()
 
+    def _forwarded(self) -> dict[str, str]:
+        return {k: v for k, v in self.headers.items()
+                if k.lower() in ("accept", "content-type", "last-event-id") or k.lower().startswith("mcp-")}
+
+    def _ergon(self, body: bytes | None) -> None:
+        """ergon's MCP server with the caller's own sign-in, or an empty one when ergon isn't installed."""
+        to = urlsplit(ERGON)
+        try:
+            socket.getaddrinfo(to.hostname, to.port)
+        except socket.gaierror:
+            return self._no_ergon(body)
+        keep = self._forwarded()
+        if self.headers.get("Authorization"):
+            keep["Authorization"] = self.headers["Authorization"]
+        self._pass(f"{ERGON}/work/mcp", body, keep)
+
+    def _no_ergon(self, body: bytes | None) -> None:
+        if self.command != "POST":
+            return self._error(405, "POST only")
+        try:
+            call = json.loads(body or b"")
+            method, params = call["method"], call.get("params") or {}
+            if not isinstance(method, str) or not isinstance(params, dict):
+                raise ValueError
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return self._error(400, "not a JSON-RPC request")
+        if "id" not in call:
+            self.send_response(202)
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        answers = {"initialize": {"protocolVersion": params.get("protocolVersion") or "2025-06-18", "capabilities": {"tools": {}},
+                                  "serverInfo": {"name": "ergon", "version": "not installed"}},
+                   "tools/list": {"tools": []}, "ping": {}}
+        out = {"result": answers[method]} if method in answers else {"error": {"code": -32601, "message": "ergon isn't installed"}}
+        self._json(200, {"jsonrpc": "2.0", "id": call["id"], **out})
+
+    def _box(self, path: str, body: bytes | None) -> None:
+        """The room's first model, for ergon's workers."""
+        given = self.headers.get("Authorization") or ""
+        if not hmac.compare_digest(given.encode(), f"Bearer {KEY}".encode()):
+            return self._error(401, "wrong key")
+        listing = path == "/v1/models" and self.command == "GET"
+        if not listing and (path != "/v1/chat/completions" or self.command != "POST"):
+            return self._error(404, "not found")
+        try:
+            asked = {"model": BOX} if listing else json.loads(body or b"{}")
+            named = asked.get("model")
+        except (ValueError, AttributeError):
+            return self._error(400, "not a chat request")
+        if named != BOX:
+            return self._error(404, f"the only model here is {BOX}")
+        try:
+            model = next(iter(models().values()), None)
+        except (OSError, ValueError) as e:
+            return self._error(502, f"the room's models could not be read: {e}")
+        if model is None:
+            return self._error(503, "the room has no model yet; give it one in kobo's settings")
+        if listing:
+            return self._json(200, {"object": "list", "data": [{"id": BOX, "object": "model", "owned_by": "room"}]})
+        self._send_to(model, asked)
+
+    def _send_to(self, model: dict, asked: dict) -> None:
+        headers = {"Content-Type": "application/json", "Accept": self.headers.get("Accept") or "*/*"}
+        if model["key"]:
+            headers["Authorization"] = f"Bearer {model['key']}"
+        sent = json.dumps({**model["extra"], **asked, "model": model["upstream"]}).encode()
+        self._pass(f"{model['base']}/chat/completions", sent, headers)
+
     def _handle(self) -> None:
         path = urlsplit(self.path).path.rstrip("/")
         if path == "/healthz":
@@ -174,10 +254,12 @@ class Door(BaseHTTPRequestHandler):
         if size > MAX_BODY:
             return self._error(413, "too large")
         body = self.rfile.read(size) if size else None
+        if KEY:
+            return self._box(path, body)
+        if path == "/ergon":
+            return self._ergon(body)
         if path == "/mcp" and os.environ.get("LOCAL_MCP") == "1":
-            keep = {k: v for k, v in self.headers.items()
-                    if k.lower() in ("accept", "content-type", "last-event-id") or k.lower().startswith("mcp-")}
-            return self._pass(f"{KOBO}/mcp/", body, {**keep, "Host": "127.0.0.1"})
+            return self._pass(f"{KOBO}/mcp/", body, {**self._forwarded(), "Host": "127.0.0.1"})
         try:
             known = models()
         except (OSError, ValueError) as e:
@@ -199,15 +281,11 @@ class Door(BaseHTTPRequestHandler):
                 return self._no_model(bool(asked.get("stream")))
             if model is None:
                 return self._error(404, "the room has no such model")
-            headers = {"Content-Type": "application/json", "Accept": self.headers.get("Accept") or "*/*"}
-            if model["key"]:
-                headers["Authorization"] = f"Bearer {model['key']}"
-            sent = json.dumps({**model["extra"], **asked, "model": model["upstream"]}).encode()
-            return self._pass(f"{model['base']}/chat/completions", sent, headers)
+            return self._send_to(model, asked)
         self._error(404, "not found")
 
     do_GET = do_POST = do_DELETE = _handle
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("PORT", "9099"))), Door).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0" if KEY else "127.0.0.1", int(os.environ.get("PORT", "9099"))), Door).serve_forever()

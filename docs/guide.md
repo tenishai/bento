@@ -30,10 +30,10 @@ took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minut
 | Docker downloads and unpacks the image (1.6 GB) | | 49 s |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
-| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and [Chat](#chat) if you set `CHAT_URL` | `phase 30`, `40`, `45`, `65`, `70`, `80` | 2 min |
+| · cabal (passes work between agents), liminal and agentgateway (the gateways to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and, if you set `CHAT_URL`, [Chat](#chat) and [ergon's setup page](#ergon) | `phase 30`, `40`, `45`, `65`, `70`, `80`, `85` | 2 min |
 | · sero and OpenBao, for secrets | `phase 50`, `55` | 1.5 to 2.5 min |
 | · bab, for permissions | `phase 60` | 1 min |
-| A last check that everything is running | `phase 90` | 1 s |
+| A restart of what still runs an old image, after an upgrade | `phase 90` | 1 s |
 
 The log is the newest file in `config/logs/`. The groups write to it at the same time, so each
 phase's start and end are marked `=== phase N`, and its own output starts with `[N]`. It ends with `bootstrap done`. Docker checks the box every 30
@@ -60,10 +60,11 @@ takes about 2 minutes to come back.
 | `ADMIN_PASSWORD` | `k0b0` | Its password, with `ROOM_URL` |
 | `SLACK_URL` | none | The https address Slack reaches the box at ([Slack](#slack)) |
 | `CHAT_URL` | none; with Compose `http://127.0.0.1:8081` | Chat's address as a browser reaches it. Turns [Chat](#chat) on |
-| `WORK_URL` | none | The address of a Work page, such as the one [ergon](https://github.com/tenishai/ergon) serves. Adds a **Work** link to kobo's sidebar. ergon is a separate install |
+| `WORK_URL` | the box's own `/work`, when the setup page is on or ergon is installed | Where the **Work** link in kobo's sidebar goes. Set it only for an [ergon](https://github.com/tenishai/ergon) that runs somewhere else |
+| `ERGON_SETUP` | on, when Chat is on | `off` leaves out the page that [sets up ergon](#ergon) |
 | `PUID`, `PGID` | `1000` | Who owns the files in the `/config` folder |
 | `BENTO_SKIP_VOLUME_COPY` | none | `1`: start a new image without first copying the volumes ([Upgrade](#upgrade)). Remove it afterwards |
-| `BENTO_LISTEN` | `127.0.0.1:8080:80` | Compose only: the published port, as `-p` takes it |
+| `BENTO_LISTEN` | `127.0.0.1:8080:80` | The published port, as `-p` takes it. With `docker run`, give it as well as `-p` if the port isn't 8080 |
 | `CHAT_LISTEN` | `127.0.0.1:8081:8081` | Compose only: Chat's published port |
 | `BENTO_TAG` | `latest` | Compose only: the image tag |
 
@@ -219,13 +220,62 @@ of Chat too. Logging out of Chat leaves you signed in to kobo.
   model sees them: GitHub, GitLab, Anthropic, OpenAI, Slack and Google keys, private key blocks, AWS
   key ids, and an AWS secret key with its name beside it. Any other kind, or a key split in two, gets
   through. Chat's own history keeps what you typed either way, so revoke it.
-- **Tools.** Chat starts with ten of kobo's tools, because all 49 are too much for a small model.
+- **Tools.** Chat starts with ten of kobo's tools, because all 49 are too much for a small model, and with
+  [ergon's](#ergon) when its setup page is on or it is installed.
   Change the list in Chat under **Admin Settings**.
 - **Suggested follow-ups and tags** are off, because each is one more call to the model after every
   answer. Turn them on in Chat under **Admin Settings**.
 - **Files** you attach are given to the model whole; there is no search over documents, and web
   search is off until you set it up in Chat.
 - **To turn Chat off**, set `CHAT_URL=` in `.env`. Its conversations stay in the `bento-data` volume.
+
+## ergon
+
+[ergon](https://github.com/tenishai/ergon) adds developers that write code on a GitHub repo, and three
+reviewers that check pull requests. It's optional. The box carries only its setup page; ergon itself
+is downloaded when you approve setting it up (about 550 MB, once).
+
+Ask for it in Chat: "can we set up ergon?" or "I need a couple of developers". onigiri writes a plan and
+gives you a link. **Nothing changes until you approve the plan on that page.** There you:
+
+1. Pick the repo, if you didn't name one.
+2. Pick what the developers run on: the room's first model, or Claude Code on your own login.
+3. Paste a GitHub token for the reviewers and add the key the page shows to the repo, so the developers
+   can push. The token goes to the box's secret store, never to Chat or a model.
+4. Press **Approve**. A box with no sign-in also asks for a one-time code, which proves it's you and not a
+   web page open in the same browser. Read it with
+   `docker exec bento kubectl -n ergon-setup logs deploy/ergon-setup`.
+
+Then ask in Chat for work: "have a developer fix issue 12", "how is it going?". The **Work** link in
+kobo's sidebar shows what is in progress and what needs you. Until ergon is installed it opens the setup
+page. On a box with no sign-in, both answer only on the machine the box runs on, as long as its port is
+published on `127.0.0.1`, which is the default. To reach the box from other machines, turn on
+[sign-in](#sign-in-and-https). Programs inside the box, your agents included, can open both too. They can
+read what is there, but not propose a plan, which takes the setup page's own token, or approve one, which
+takes the one-time code.
+
+- **What the setup page can touch.** Only ergon's own two namespaces, `ergon` and `ergon-runners`. It
+  can't change kobo, your agents or the rest of the box.
+- **The model.** Developers on the room's model follow it: change the first model in kobo and they use
+  the new one. Their calls aren't counted in kobo's Usage page. As in Chat, a model on Bedrock or Vertex
+  doesn't work for them.
+- **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its
+  Work page and its tools in Chat. Only the setup page and its tools go. Without ergon, nothing
+  of it is left running.
+
+## Cloud tools
+
+An agent can work with AWS, Google Cloud, and the workloads in a Google Cloud project's clusters.
+bab serves the tools, and the box has all three turned on. The Google Cloud and cluster tools only
+read. In AWS, an agent can change something only when its permission is above read access.
+
+1. In kobo, open **Admin**, **Integrations**, and connect the account or the project.
+2. kobo then puts that cloud's tools on the box's gateway.
+3. Give an agent a permission on the connection. It reaches the cloud on a short-lived session of
+   its own, so it never holds your key.
+
+Until you connect an account, no cloud tool is offered to any agent. The list is `BAB_TOOLS` in
+`overlays/bab/bab.yaml` (`aws,gcp,k8s`). It isn't a setting you pass to the container.
 
 ## Slack
 
@@ -299,7 +349,8 @@ docker compose pull && docker compose up -d
 With `docker run`: `docker pull ghcr.io/tenishai/bento:latest`, `docker rm -f bento`, then your
 `docker run` command again with the same volume and folder.
 
-Each image tag other than `latest` is the commit it was built from; set `BENTO_TAG` to stay on one.
+`latest` is the newest build. A version tag such as `v0.1.0` is a release, and any other tag is the
+commit it was built from. Set `BENTO_TAG` to stay on one.
 Going back to an older image on newer data is untested.
 
 The first start on a new image copies every volume (agents' memories, cabal, sero, bab's

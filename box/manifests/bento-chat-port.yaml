@@ -10,3 +10,5 @@ spec:
       web: {asDefault: true}
       websecure: {asDefault: true}
       chat: {port: 8081, exposedPort: 8081, protocol: TCP, expose: {default: true}}
+      # For pods only, never published: ergon's setup helper reaches sero's lane for programs here.
+      sero-lane: {port: 8089, protocol: TCP, expose: {default: false}}
