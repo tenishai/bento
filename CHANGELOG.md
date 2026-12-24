@@ -10,6 +10,8 @@ What changes for someone running bento. Images are tagged with the commit they w
   instructions for helping people use the room. On a box with no model it says where to give it one.
   Common kinds of keys and tokens pasted in Chat are taken out before a model sees them; the guide
   lists them. Chat's suggested follow-ups and tags are off.
+- **A Work link in kobo's sidebar**, when `WORK_URL` is set to the address of a Work page, such as the
+  one ergon serves. bento doesn't install ergon.
 - **Chat: make and run agents by talking.** Open WebUI 0.13.5 runs beside kobo, connected to kobo's
   tools and offering the room's models, with a **Chat** link in kobo's sidebar. With Compose it is on
   at http://127.0.0.1:8081. A box with sign-in needs `CHAT_LISTEN` and `CHAT_URL`; one sign-in then

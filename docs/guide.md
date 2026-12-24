@@ -60,6 +60,7 @@ takes about 2 minutes to come back.
 | `ADMIN_PASSWORD` | `k0b0` | Its password, with `ROOM_URL` |
 | `SLACK_URL` | none | The https address Slack reaches the box at ([Slack](#slack)) |
 | `CHAT_URL` | none; with Compose `http://127.0.0.1:8081` | Chat's address as a browser reaches it. Turns [Chat](#chat) on |
+| `WORK_URL` | none | The address of a Work page, such as the one [ergon](https://github.com/tenishai/ergon) serves. Adds a **Work** link to kobo's sidebar. ergon is a separate install |
 | `PUID`, `PGID` | `1000` | Who owns the files in the `/config` folder |
 | `BENTO_SKIP_VOLUME_COPY` | none | `1`: start a new image without first copying the volumes ([Upgrade](#upgrade)). Remove it afterwards |
 | `BENTO_LISTEN` | `127.0.0.1:8080:80` | Compose only: the published port, as `-p` takes it |

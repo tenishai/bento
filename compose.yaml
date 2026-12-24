@@ -27,6 +27,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       SLACK_URL: ${SLACK_URL:-}
       CHAT_URL: ${CHAT_URL-http://127.0.0.1:8081}   # empty turns Chat off
+      WORK_URL: ${WORK_URL:-}
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
       BENTO_SKIP_VOLUME_COPY: ${BENTO_SKIP_VOLUME_COPY:-}

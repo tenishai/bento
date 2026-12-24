@@ -73,6 +73,14 @@ chat_keys() {
   kubectl -n open-webui get secret chat-keys >/dev/null 2>&1 || kubectl -n open-webui create secret generic chat-keys \
     --from-literal=WEBUI_SECRET_KEY="$(rand)" --from-literal=OAUTH_CLIENT_SECRET="$(rand)" --from-literal=DEX_COOKIE_KEY="$(openssl rand -hex 16)" >/dev/null
 }
+# The Work link in kobo's sidebar, for a Work page served somewhere else (ergon's). kobo refuses to
+# start on an address it can't use, so a bad one is dropped here.
+work_on() {
+  WORK_URL=${WORK_URL:-}
+  [ -n "$WORK_URL" ] || return 1
+  printf '%s\n' "$WORK_URL" | grep -qxE 'https?://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,4}|:[1-5][0-9]{4})?(/[A-Za-z0-9._/-]*)?' && return 0
+  echo "No Work link: WORK_URL ($WORK_URL) must be like https://192.168.1.20:8445/work"; return 1
+}
 # kobo's API for the phases. With sign-in (phase 65 stored ROOM_URL) the calls go through Traefik
 # at the box's address with a session from Dex's password form; without it, a port-forward.
 kobo_api() {

@@ -45,13 +45,14 @@ fi
 INSTALLER=$(cat /opt/bento/images/installer.ref 2>/dev/null || echo docker.io/library/bento-installer:dev)
 # ROOM_URL (optional): the box's https address as a browser reaches it; it turns on kobo's sign-in.
 # CHAT_URL (optional): Chat's address as a browser reaches it; it turns Chat on (phase 80).
+# WORK_URL (optional): a Work page's address; kobo's sidebar links to it (phase 70).
 # SLACK_URL (optional): the https address Slack reaches the box at (phase 70).
-: "${ROOM_URL:=}" "${ADMIN_EMAIL:=}" "${ADMIN_PASSWORD:=}" "${SLACK_URL:=}" "${CHAT_URL:=}"
+: "${ROOM_URL:=}" "${ADMIN_EMAIL:=}" "${ADMIN_PASSWORD:=}" "${SLACK_URL:=}" "${CHAT_URL:=}" "${WORK_URL:=}"
 # The password goes into a single-quoted YAML string through sed: double any ' and escape sed's # & \.
 yq1() { printf '%s' "$1" | sed -e "s/'/''/g" -e 's/[#&\\]/\\&/g'; }
 PW=$(yq1 "$ADMIN_PASSWORD")
 for f in /opt/bento/manifests/*.yaml; do
-  sed -e "s#@ROOM_URL@#$ROOM_URL#g" -e "s#@SLACK_URL@#$SLACK_URL#g" -e "s#@CHAT_URL@#$CHAT_URL#g" -e "s#@ADMIN_EMAIL@#$ADMIN_EMAIL#g" -e "s#@ADMIN_PASSWORD@#$PW#g" -e "s#@MODEL_BASE@#$MODEL_BASE#g" -e "s#@MODEL_ID@#$MODEL_ID#g" -e "s#@BOOT@#$BOOT#g" -e "s#@INSTALLER@#$INSTALLER#g" -e "s#@CONFIG@#$CONFIG#g" -e "s#@CONFIG_DIR@#$CONFIG_DIR#g" -e "s#@PUID@#$PUID#g" -e "s#@PGID@#$PGID#g" "$f" > "$M/$(basename "$f")"
+  sed -e "s#@ROOM_URL@#$ROOM_URL#g" -e "s#@SLACK_URL@#$SLACK_URL#g" -e "s#@CHAT_URL@#$CHAT_URL#g" -e "s#@WORK_URL@#$WORK_URL#g" -e "s#@ADMIN_EMAIL@#$ADMIN_EMAIL#g" -e "s#@ADMIN_PASSWORD@#$PW#g" -e "s#@MODEL_BASE@#$MODEL_BASE#g" -e "s#@MODEL_ID@#$MODEL_ID#g" -e "s#@BOOT@#$BOOT#g" -e "s#@INSTALLER@#$INSTALLER#g" -e "s#@CONFIG@#$CONFIG#g" -e "s#@CONFIG_DIR@#$CONFIG_DIR#g" -e "s#@PUID@#$PUID#g" -e "s#@PGID@#$PGID#g" "$f" > "$M/$(basename "$f")"
 done
 # The model key, as a Secret the boot Job reads (env.sh); never in a ConfigMap or plain env.
 # k3s keeps its manifests and its Secrets in the same volume, so this file adds no exposure.
