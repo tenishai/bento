@@ -256,6 +256,19 @@ page. On a box with no sign-in, both answer only on the machine the box runs on.
   the new one. Their calls aren't counted in kobo's Usage page.
 - **To leave it out**, set `ERGON_SETUP=off`. ergon keeps running if it was installed.
 
+## Cloud tools
+
+An agent can read AWS, Google Cloud, and the workloads in a Google Cloud project's clusters. bab
+serves the tools, and the box has all three turned on.
+
+1. In kobo, open **Admin**, **Integrations**, and connect the account or the project.
+2. kobo then puts that cloud's tools on the box's gateway.
+3. Give an agent a permission on the connection. It reaches the cloud on a short-lived session of
+   its own, so it never holds your key.
+
+Until you connect an account, no cloud tool is offered to any agent. The list is `BAB_TOOLS` in
+`overlays/bab/bab.yaml` (`aws,gcp,k8s`). It isn't a setting you pass to the container.
+
 ## Slack
 
 An agent can live in your Slack workspace: you mention it in a channel and it answers in the
