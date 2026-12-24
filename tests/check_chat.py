@@ -151,8 +151,9 @@ for wrong in ({}, {"Authorization": "Bearer other"}, {"Authorization": "worker-k
 assert ask("POST", "/v1/chat/completions", work, **key)[0] == 200
 assert seen["auth"] == "Bearer k-1" and seen["body"]["model"] == "org/m-1" and seen["body"]["messages"] == work["messages"], seen
 assert ask("POST", "/v1/chat/completions", {**work, "model": "mine"}, **key)[0] == 404
+assert [m["id"] for m in json.loads(ask("GET", "/v1/models", **key)[1])["data"]] == ["box"]
 assert ask("POST", "/ergon", rpc, **key)[0] == ask("POST", "/mcp", rpc, **key)[0] == 404
 door._seen = (0.0, {}); door.read_state = lambda: {}
-assert ask("POST", "/v1/chat/completions", work, **key)[0] == 503
+assert ask("POST", "/v1/chat/completions", work, **key)[0] == ask("GET", "/v1/models", **key)[0] == 503   # the setup page asks this way
 door.KEY = ""
 print("chat ok")

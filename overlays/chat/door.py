@@ -217,12 +217,11 @@ class Door(BaseHTTPRequestHandler):
         given = self.headers.get("Authorization") or ""
         if not hmac.compare_digest(given.encode(), f"Bearer {KEY}".encode()):
             return self._error(401, "wrong key")
-        if path == "/v1/models" and self.command == "GET":
-            return self._json(200, {"object": "list", "data": [{"id": BOX, "object": "model", "owned_by": "room"}]})
-        if path != "/v1/chat/completions" or self.command != "POST":
+        listing = path == "/v1/models" and self.command == "GET"
+        if not listing and (path != "/v1/chat/completions" or self.command != "POST"):
             return self._error(404, "not found")
         try:
-            asked = json.loads(body or b"{}")
+            asked = {"model": BOX} if listing else json.loads(body or b"{}")
             named = asked.get("model")
         except (ValueError, AttributeError):
             return self._error(400, "not a chat request")
@@ -234,6 +233,8 @@ class Door(BaseHTTPRequestHandler):
             return self._error(502, f"the room's models could not be read: {e}")
         if model is None:
             return self._error(503, "the room has no model yet; give it one in kobo's settings")
+        if listing:
+            return self._json(200, {"object": "list", "data": [{"id": BOX, "object": "model", "owned_by": "room"}]})
         self._send_to(model, asked)
 
     def _send_to(self, model: dict, asked: dict) -> None:
