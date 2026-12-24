@@ -86,17 +86,26 @@ assert seen["body"]["model"] == "org/m-1" and seen["body"]["messages"] == [{"rol
 ask("POST", "/v1/chat/completions", {**hello, "messages": [{"role": "system", "content": "Be kind."}, *hello["messages"]]})
 assert [m["role"] for m in seen["body"]["messages"]] == ["system", "user"], seen
 assert seen["body"]["messages"][0]["content"] == f"{words}\n\nBe kind.", seen
+ask("POST", "/v1/chat/completions", {**hello, "messages": [{"role": "system", "content": [{"type": "text", "text": "Be kind."}]},
+                                                           *hello["messages"], {"role": "system", "content": "Be brief."}]})
+assert seen["body"]["messages"] == [{"role": "system", "content": f"{words}\n\nBe kind.\n\nBe brief."}, *hello["messages"]], seen
 
 # No model sees a key a person pastes. Built from halves, so no scanner takes this file for a leak.
 keys = [a + b for a, b in [("ghp_", "a1B2" * 9), ("github_pat_", "a1B2_" * 9), ("glpat-", "a1B2-" * 5), ("sk-ant-", "api03-" + "x9-Y" * 12),
                            ("sk-", "proj-" + "x9Y" * 12), ("xoxb-", "123-456-abc"), ("AKIA", "ABCD" * 4), ("AIza", "a1B2x" * 7),
+                           ("ASIA", "ABCD" * 4), ("ya29.", "a0Bx-" * 8), ("aws_secret_access_key = ", "a1B/" * 10),
+                           ("-----BEGIN PGP PRIVATE", " KEY BLOCK-----\nabc\n-----END PGP PRIVATE KEY BLOCK-----"),
                            ("-----BEGIN RSA PRIVATE", " KEY-----\nabc\n-----END RSA PRIVATE KEY-----")]]
 for key in keys:
     ask("POST", "/v1/chat/completions", {"model": "mine", "messages": [
-        {"role": "user", "content": f"use {key}, ok"}, {"role": "user", "content": [{"type": "text", "text": key}]}]})
+        {"role": "user", "content": f"use {key}, ok"}, {"role": "user", "content": [{"type": "text", "text": key}]},
+        {"role": "user", "content": f"data: {key}"}, {"role": "user", "content": f"TOKEN_{key}"}], "metadata": {"note": key}})
     assert [m["content"] for m in seen["body"]["messages"]] == [
-        "use [a key was removed here], ok", [{"type": "text", "text": "[a key was removed here]"}]], seen
-plain = ["ask-me-about-the-long-task-list-for-monday", "the ghp_ prefix", "data:image/png;base64,AKIAABCDABCDABCDABCD"]
+        "use [a key was removed here], ok", [{"type": "text", "text": "[a key was removed here]"}],
+        "data: [a key was removed here]", "TOKEN_[a key was removed here]"], seen
+    assert seen["body"]["metadata"] == {"note": "[a key was removed here]"}, seen
+plain = ["ask-me-about-the-long-task-list-for-monday", "the ghp_ prefix", "where is my secret access key: in the vault?",
+         [{"type": "image_url", "image_url": {"url": "data:image/png;base64,AKIA" + "ABCD" * 4}}]]
 ask("POST", "/v1/chat/completions", {"model": "mine", "messages": [{"role": "user", "content": p} for p in plain]})
 assert [m["content"] for m in seen["body"]["messages"]] == plain, seen
 assert ask("POST", "/v1/chat/completions", [])[0] == 400
