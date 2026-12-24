@@ -4,14 +4,18 @@ O=/root/kobo/k8s/overlays/home; rm -rf $O; cp -r $KIT/overlays/kobo $O
 sed -i "s/KOBO_TAG/$KOBO_TAG/" $O/kustomization.yaml
 sed -i "s/DAEDALUS_TAG/$DAEDALUS_TAG/" $O/config.yaml $O/org.yaml
 sed -i "s/HOME_EMAIL/$HOME_EMAIL/" $O/config.yaml
-# The room's links to the other apps this box runs: one entry for each that is on, none otherwise.
+# The links in kobo's sidebar: Chat when it is on; Work when the setup page is on, ergon is installed
+# or WORK_URL names a page.
 LINKS= MCP= END=
-if chat_on; then LINKS="{label: Chat, url: \"$CHAT_URL/\", icon: chat}"; fi
+CHAT=; if chat_on; then CHAT=1 LINKS="{label: Chat, url: \"$CHAT_URL/\", icon: chat}"; fi
+# The room's own Work page, or first its setup page (phase 85), when no other address is given.
+if [ -z "${WORK_URL:-}" ] && { setup_on || ergon_in; }; then LINKS="${LINKS:+$LINKS, }{label: Work, url: \"/work\", icon: work}"
+elif work_on; then LINKS="${LINKS:+$LINKS, }{label: Work, url: \"$WORK_URL\", icon: work}"; fi
 if [ -n "${ROOM_URL:-}" ]; then
   # Sign-in (phase 65): Dex's one account is the room's operator, and the admin panel is theirs.
   ROOM_URL=${ROOM_URL%/}
   sed -i '/^allow_unauthenticated:/d' $O/config.yaml
-  if [ -n "$LINKS" ]; then
+  if [ -n "$CHAT" ]; then
     # Logging out of kobo ends Dex's session, and with it Chat's. Chat's connection to kobo's MCP
     # server comes back to Chat's address; claude.ai's is the one kobo allows when none are listed.
     END="end_provider_session: true, "
@@ -46,6 +50,9 @@ fi
 # connects outward and needs no address. When the room is browsed at that same address
 # (ROOM_URL), the address is left open: the room has sign-in there.
 slack_host() { local h=${1#https://}; h=${h%%/*}; echo "${h%%:*}"; }
+case ${SLACK_URL:-} in *[!A-Za-z0-9.:/_~-]*)
+  echo "SLACK_URL ($SLACK_URL) must be a plain https:// address; Slack is set up as if it were not given"; SLACK_URL= ;;
+esac
 case ${SLACK_URL:-} in
   https://?*)
     SLACK_URL=${SLACK_URL%/}

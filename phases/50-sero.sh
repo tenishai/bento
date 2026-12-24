@@ -4,6 +4,7 @@ cd /root/sero
 helm_repo openbao https://openbao.github.io/openbao-helm
 # OpenBao goes in namespace sero, where sero's NetworkPolicy expects it.
 kubectl create ns sero --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+api_moved || { echo "could not put the API server's new address in the network rules"; exit 1; }
 helm upgrade --install sero-openbao $OPENBAO_REF --version $OPENBAO_CHART --namespace sero \
   -f deploy/openbao/values/values-base.yaml -f deploy/openbao/values/values-dev.yaml -f $KIT/overlays/sero-oidc/openbao-values-home.yaml >/dev/null && echo "openbao: installed"
 # The StatefulSet is OnDelete: an upgraded spec reaches the pod only when the pod is recreated.
@@ -37,6 +38,8 @@ kubectl -n sero apply -f deploy/sero/standalone/service.yaml | grep -v unchanged
 # sero reads the cluster's signing keys over the cluster's own https (service_callers), so it trusts
 # the cluster CA. Set once the Deployment exists: on a first install there is nothing to set it on before.
 kubectl -n sero set env deploy/sero SSL_CERT_FILE=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt >/dev/null
+# sero reads its config at start, so a changed one restarts it.
+kubectl -n sero patch deploy sero --type=merge -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"bento/config\":\"$(sha256sum < /tmp/sero-config.yaml | cut -c1-16)\"}}}}}" >/dev/null || exit 1
 kubectl -n sero rollout status deploy/sero --timeout=300s
 pf sero sero 8000:8000
 H="x-forwarded-email: $HOME_EMAIL"

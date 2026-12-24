@@ -17,7 +17,8 @@ moves between them, and what happens at boot. To run bento, see the [README](../
 | [daedalus](https://github.com/tenishai/daedalus) | The runtime every agent runs on: the `daedalus-runtime` image, with the agent's bundle mounted in |
 | [techne](https://github.com/tenishai/techne) | Each agent's memory, kept on the data volume |
 | dex | Sign-in, when `ROOM_URL` is set |
-| Traefik | Port 80 (or 443 with sign-in) to kobo |
+| ergon's setup page and `box-model` | The page that sets up [ergon](guide.md#ergon), and its developers' way to the room's first model. With Chat, unless `ERGON_SETUP=off`; an installed ergon keeps `box-model` |
+| Traefik | Port 80 (or 443 with sign-in) to kobo and `/work`, port 8081 to Chat, and port 8089, which only pods reach, from ergon's setup page to sero |
 
 ## How an agent comes to life, and how it works
 
@@ -55,7 +56,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   E["entrypoint.sh: render the manifests from the settings, link the baked images, start k3s"] --> J["bootstrap Job, named for this boot"]
-  J --> A["rooms lane: 30 cabal, 45 agentgateway, 65 sign-in, 70 kobo (which runs 75 gojira-k8s), 80 Chat"]
+  J --> A["rooms lane: 30 cabal, 45 agentgateway, 65 sign-in, 70 kobo (which runs 75 gojira-k8s), 80 Chat, 85 ergon's setup page"]
   J --> B["secrets lane: 50 sero, 55 sero OIDC"]
   J --> C["permissions lane: 60 bab"]
   A & B & C --> F["90: restart what an upgrade changed"]
@@ -65,11 +66,13 @@ flowchart TD
 - **Every boot runs every install phase**, and each checks before it creates, so a box that is already
   installed only unseals OpenBao and moves on. A phase must never undo what someone changed or
   deleted (see [AGENTS.md](../AGENTS.md)).
-- **The lanes run side by side.** The rooms lane waits on the other two at two points: phase 70
-  needs bab's Secret from phase 60, and External Secrets from phase 55 before it makes `onigiri`.
+- **The lanes run side by side.** The rooms lane waits on the other two at three points: phase 70
+  needs bab's Secret from phase 60, and External Secrets from phase 55 before it makes `onigiri`;
+  phase 85 needs sero's namespace, which phase 50 makes first thing, for a route of its own.
 - **State that has to survive a reboot** (cabal's login token, its Fernet key, OpenBao's init file)
   is on the `bootstrap-state` volume claim.
-- **Nothing is downloaded.** Every image was pulled during the build's seed boot and baked in.
+- **Starting downloads nothing.** Every image the box runs was pulled during the build's seed boot and
+  baked in. ergon's own image is the exception: it is downloaded when a person approves setting ergon up.
 
 The log for all of this is the newest `config/logs/install-*.log`. Each phase is marked
 `=== phase N`, and its lines start with `[N]`.
@@ -86,6 +89,6 @@ The log for all of this is the newest `config/logs/install-*.log`. Each phase is
 
 ## Planned
 
-Review and coding agents from tenish's own workforce are to join a room's cabal as kobo agents, so
-every agent in the room can reach them, with kobo still the one place agents are defined. A
-read-only page showing what that workforce is doing would sit beside kobo. Neither is built yet.
+ergon's reviewers and developers are to join the room's cabal as kobo agents, so every agent in the
+room can reach them, with kobo still the one place agents are defined. That isn't built: today ergon
+runs beside the room with a cabal of its own, and Chat and its Work page are how a person reaches it.

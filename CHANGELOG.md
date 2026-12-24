@@ -1,11 +1,24 @@
 # Changelog
 
-What changes for someone running bento. Images are tagged with the commit they were built from.
+What changes for someone running bento. Images are tagged with the commit they were built from,
+and a release's image with its version too.
 
 ## Unreleased
 
 ### Added
 
+- **In Chat you talk to onigiri.** It is the default in Chat's model menu: the room's first model, with
+  instructions for helping people use the room. On a box with no model it says where to give it one.
+  Common kinds of keys and tokens pasted in Chat are taken out before a model sees them; the guide
+  lists them. Chat's suggested follow-ups and tags are off.
+- **Install with Claude Code**, a new page: what to say to Claude, the steps it follows, and the parts
+  you do yourself.
+- **Set up ergon by asking for it in Chat.** ergon adds developers for a GitHub repo and reviewers for its
+  pull requests. onigiri writes a plan; you approve it on a page of the box, and tokens are entered only
+  there. ergon is downloaded then, not before. The guide has a new section, "ergon". `ERGON_SETUP=off`
+  leaves it out.
+- **A Work link in kobo's sidebar.** It opens the box's own `/work`: ergon's page, or its setup page until
+  ergon is installed. `WORK_URL` points it somewhere else.
 - **Chat: make and run agents by talking.** Open WebUI 0.13.5 runs beside kobo, connected to kobo's
   tools and offering the room's models, with a **Chat** link in kobo's sidebar. With Compose it is on
   at http://127.0.0.1:8081. A box with sign-in needs `CHAT_LISTEN` and `CHAT_URL`; one sign-in then
@@ -128,6 +141,18 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Fixed
 
+- **An upgrade restarts everything that still runs an old image.** The last phase does that, but it
+  crashed when the box still held an image whose tag had moved on, and the start was marked done
+  anyway. It handles such an image now, and a failure there stops the install.
+- **sero restarts when its settings change.** After an upgrade it kept running with the old ones.
+- **An upgrade no longer fails when Docker gives the box a new address.** The network rules for sero
+  and its OpenBao name the API server by address, and kept the old one, so OpenBao could not start
+  and the install stopped at phase 55. Each start now corrects that address first, in sero's
+  namespace and in ergon's two.
+- A `#` or an odd character in `ROOM_URL`, `CHAT_URL`, `SLACK_URL`, `ADMIN_EMAIL`, `MODEL_BASE`,
+  `MODEL_ID`, `PUID` or `PGID` no longer stops the box from starting with only a `sed` error. A bad `ROOM_URL` stops
+  the install with a line that says what it must look like, a bad `CHAT_URL` turns Chat off, and a
+  bad `SLACK_URL` is ignored; each says so in the install log.
 - **A box whose External Secrets never comes up says so.** Phase 70 used to give up waiting after
   300 s without a word and fail later, at `onigiri`'s rollout. It now stops there with the webhook's
   last error (issue 15).

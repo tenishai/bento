@@ -7,7 +7,8 @@
 [![Image](https://img.shields.io/badge/image-ghcr.io%2Ftenishai%2Fbento-2496ED)](https://github.com/tenishai/bento/pkgs/container/bento)
 
 bento installs and wires a set of open-source services for running AI agents inside one Docker
-container. Every image is baked in, so the install needs no network. When it's up,
+container. Every image it needs is baked in, so the install needs no network. Only [ergon](docs/guide.md#ergon),
+which is optional, is downloaded, when you approve setting it up. When bento is up,
 [kobo](https://github.com/tenishai/kobo)'s first page asks where your model is.
 
 | Inside | What it does |
@@ -36,6 +37,8 @@ tail -f config/logs/install-*.log     # watch the install; appears after about a
 
 The first start takes about 4 minutes. When `docker ps` shows `healthy`, open
 <http://localhost:8080>. A restart takes 1 to 1.5 minutes.
+
+Have Claude Code? [It can install bento for you](docs/install-with-claude-code.md).
 
 Prefer `docker run`? The [guide](docs/guide.md#what-happens-on-the-first-start) has the command
 and what each install step does.
@@ -72,6 +75,7 @@ assistant work in the room, see [Connect your assistant](docs/guide.md#connect-y
 
 | | |
 |---|---|
+| [Install with Claude Code](docs/install-with-claude-code.md) | What to say to Claude, what it does, and what you do yourself |
 | [User guide](docs/guide.md) | Settings, making an agent, Slack, data, upgrades, backups, troubleshooting |
 | [How it fits together](docs/architecture.md) | The services, how a request travels, and what happens at boot |
 | [Building the image](docs/building.md) | What each folder holds and how the image is made |

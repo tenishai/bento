@@ -17,6 +17,7 @@ jobs:
       - name: Shell scripts
         run: |
           git ls-files '*.sh' | xargs shellcheck --severity=error --shell=bash
+          sh -n env.sh   # the image build reads it with a plain sh
           shellcheck --severity=error box/bento-cbl box/bento-check box/healthy overlays/kobo/gh
       - name: Versions agree
         run: tests/check-versions.sh
@@ -27,12 +28,16 @@ jobs:
           git -C /tmp/kobo apply --check "$PWD/patches/kobo-sidebar-links.patch"
       - name: Chat's door and settings
         run: python tests/check_chat.py
+      - name: The addresses a person gives the box
+        run: python tests/check_links.py
       - name: The suite's packages install together
         run: |
           eval "$(sed -n 's/^ARG \(CABAL=.*\)/\1/p' suite/Dockerfile)"
           pip install -q "tenish-cabal==$CABAL" "tenish-techne[vectors]==$TECHNE" \
             "tenish-daedalus[a2a,slack,aws]==$DAEDALUS" "tenish-gojira==$GOJIRA"
           pip check
+      - name: ergon's setup page, its routes and rights
+        run: python tests/check_ergon.py
       - name: gojira-k8s against the pinned gojira
         run: python tests/check_render.py
       - name: gojira-k8s keeps to its own namespaces and moves an agent's memory

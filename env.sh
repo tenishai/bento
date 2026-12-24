@@ -36,7 +36,7 @@ export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@tenish.ai}             # kobo's sign-in 
 export ADMIN_PASSWORD=${ADMIN_PASSWORD:-k0b0}                   # its password; set your own with -e ADMIN_PASSWORD on a shared network
 export CABAL_TAG=v0.7.1 TECHNE_TAG=v0.21.0 SERO_TAG=v0.1.6
 # cabal, techne, daedalus and gojira install from PyPI at these versions (suite/Dockerfile).
-export BAB_TAG=v0.4.56 KOBO_TAG=v0.3.137 DAEDALUS_TAG=v0.19.1 GOJIRA_TAG=v1.10.6
+export BAB_TAG=v0.4.56 KOBO_TAG=v0.3.137 DAEDALUS_TAG=v0.19.1 GOJIRA_TAG=v1.10.6 ERGON_TAG=v0.3.0
 export OPENBAO_CHART=0.28.4 HELM_VERSION=v3.19.0
 export PATH=/opt/helm3:/root/.local/bin:$PATH
 export GIT_TERMINAL_PROMPT=0
@@ -73,6 +73,34 @@ chat_keys() {
   kubectl -n open-webui get secret chat-keys >/dev/null 2>&1 || kubectl -n open-webui create secret generic chat-keys \
     --from-literal=WEBUI_SECRET_KEY="$(rand)" --from-literal=OAUTH_CLIENT_SECRET="$(rand)" --from-literal=DEX_COOKIE_KEY="$(openssl rand -hex 16)" >/dev/null
 }
+# The Work link in kobo's sidebar, for a Work page served somewhere else (ergon's). kobo refuses to
+# start on an address it can't use, so a bad one is dropped here.
+work_on() {
+  WORK_URL=${WORK_URL:-}
+  [ -n "$WORK_URL" ] || return 1
+  # grep checks line by line, so a line break is made a space, which no address may hold.
+  local port='[0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]'
+  printf '%s' "$WORK_URL" | tr '\n' ' ' | grep -qxE "https?://[A-Za-z0-9][A-Za-z0-9.-]*(:($port))?(/[A-Za-z0-9._/-]*)?(#[A-Za-z0-9._/-]*)?" && return 0
+  echo "No Work link: WORK_URL ($WORK_URL) must be like https://192.168.1.20:8445/work"; return 1
+}
+# ergon's setup helper (phase 85) is on with Chat, unless ERGON_SETUP=off. ergon itself is a separate
+# install, made from the helper's page.
+export ERGON_IMAGE=${ERGON_IMAGE:-ghcr.io/tenishai/ergon:$ERGON_TAG}
+setup_on() { [ "${ERGON_SETUP:-on}" != off ] && chat_on >/dev/null; }
+# ergon is installed here. Turning its setup page off leaves it its sign-in, its address and its tools in Chat.
+ergon_in() { kubectl -n ergon get svc ergon-serve >/dev/null 2>&1; }
+# kubectl apply that prints only what changed, and fails when kubectl does.
+applied() { local out; out=$(kubectl apply "$@") || return 1; printf '%s\n' "$out" | grep -v unchanged || true; }
+# Made once: ergon's secret at Dex, the helper's keys, and the token ergon's own page and tools take.
+ergon_keys() {
+  # Made only when missing: applying it bare would take off the labels cluster-scoped.yaml gives `ergon`,
+  # and with them its Pod Security level.
+  local n; for n in ergon-setup ergon; do kubectl get ns $n >/dev/null 2>&1 || kubectl create ns $n >/dev/null || return 1; done
+  kubectl -n ergon-setup get secret ergon-setup-oidc >/dev/null 2>&1 || kubectl -n ergon-setup create secret generic ergon-setup-oidc --from-literal=client-secret="$(rand)" >/dev/null
+  kubectl -n ergon-setup get secret ergon-setup-keys >/dev/null 2>&1 || kubectl -n ergon-setup create secret generic ergon-setup-keys \
+    --from-literal=token="$(rand)" --from-literal=session="$(openssl rand -hex 32)" --from-literal=model="$(rand)" >/dev/null
+  kubectl -n ergon get secret ergon-serve >/dev/null 2>&1 || kubectl -n ergon create secret generic ergon-serve --from-literal=token="$(rand)" >/dev/null
+}
 # kobo's API for the phases. With sign-in (phase 65 stored ROOM_URL) the calls go through Traefik
 # at the box's address with a session from Dex's password form; without it, a port-forward.
 kobo_api() {
@@ -95,4 +123,22 @@ kc() {
   if [ -z "${KHP:-}" ]; then curl -s "$@"; return; fi
   curl -s --cacert /tmp/bento-ca.crt --connect-to "$KHP:traefik.kube-system.svc.cluster.local:443" \
     -b $KJ -c $KJ -H "Origin: $KOBO" "$@"
+}
+
+# The box's address changes when Docker gives a new container another one. sero's and ergon's
+# network rules name the API server by address, so put the current one in before anything needs it.
+api_moved() {
+  local ns name fix api
+  api=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}:{.subsets[0].ports[0].port}' 2>/dev/null)
+  case $api in *.*:*) ;; *) echo "can't read the API server's address"; return 0 ;; esac
+  for ns in sero ergon ergon-runners; do
+    kubectl -n $ns get networkpolicy -o json 2>/dev/null | jq -r --arg ip "${api%:*}/32" --argjson port "${api##*:}" '
+      .items[] | . as $p
+      | [ .spec.egress // [] | to_entries[] | .key as $r | select(any(.value.ports[]?; .port == $port))
+          | .value.to // [] | to_entries[] | select((.value.ipBlock.cidr // "") | endswith("/32")) | select(.value.ipBlock.cidr != $ip)
+          | {op: "replace", path: "/spec/egress/\($r)/to/\(.key)/ipBlock/cidr", value: $ip} ]
+      | select(length > 0) | "\($p.metadata.name) \(tojson)"' | while read -r name fix; do
+        kubectl -n $ns patch networkpolicy "$name" --type=json -p "$fix" || exit 1
+      done || return 1
+  done
 }
