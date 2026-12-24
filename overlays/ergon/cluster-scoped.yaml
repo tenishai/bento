@@ -1,6 +1,7 @@
 # What ergon needs that belongs to no namespace, made here by bento because ergon's setup helper has
 # rights in ergon's two namespaces only. It is `ergon render <set> --cluster-scoped` for a set named
-# ergon, with the image left open. Print it again when ergon's version moves.
+# ergon, with the image
+# left open: phase 85 allows this bento's ergon, and the one that is installed until it's updated. Print it again when ergon's version moves.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -40,7 +41,7 @@ spec:
   - expression: object.spec.containers.size() == 1 && !has(object.spec.initContainers)
       && !has(object.spec.ephemeralContainers)
     message: one container, no init or ephemeral containers
-  - expression: object.spec.containers[0].image == '@IMAGE@'
+  - expression: object.spec.containers[0].image in [@IMAGES@]
     message: the runner image is fixed
   - expression: has(object.spec.runtimeClassName) && object.spec.runtimeClassName
       == 'gvisor'

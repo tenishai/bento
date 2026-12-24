@@ -32,7 +32,7 @@ for d in docs:
         assert "*" not in str(rule) and not {"escalate", "bind", "impersonate"} & set(rule["verbs"]), rule
 fixed = [d for d in yaml.safe_load_all((ROOT / "overlays/ergon/cluster-scoped.yaml").read_text()) if d]
 assert [d["kind"] for d in fixed] == ["Namespace", "Namespace", "ValidatingAdmissionPolicy", "ValidatingAdmissionPolicyBinding"]
-assert "@IMAGE@" in str(fixed)
+assert "containers[0].image in [@IMAGES@]" in str(fixed)
 # The room's model is read by one account, by name; the way to sero is sero's lane for programs only.
 model = [d for d in yaml.safe_load_all((ROOT / "overlays/ergon/model.yaml").read_text()) if d]
 assert [d["rules"] for d in model if d["kind"] == "Role"] == [[{"apiGroups": [""], "resources": ["secrets"], "resourceNames": ["agentgateway-room"], "verbs": ["get"]}]]

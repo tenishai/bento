@@ -13,7 +13,9 @@ if ! setup_on; then
   exit 0
 fi
 ergon_keys
-sed "s|@IMAGE@|$ERGON_IMAGE|" $KIT/overlays/ergon/cluster-scoped.yaml | kubectl apply -f - | grep -v unchanged || true
+NOW=$(kubectl -n ergon get deploy ergon-serve -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)
+IMAGES="'$ERGON_IMAGE'"; [ -z "$NOW" ] || [ "$NOW" = "$ERGON_IMAGE" ] || IMAGES="$IMAGES, '$NOW'"
+sed "s|@IMAGES@|$IMAGES|" $KIT/overlays/ergon/cluster-scoped.yaml | kubectl apply -f - | grep -v unchanged || true
 kubectl apply -f $KIT/overlays/ergon/sero-lane.yaml | grep -v unchanged || true
 kubectl -n $N create configmap box-model-door --from-file=$KIT/overlays/chat/door.py --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 sed "s/@SETTINGS@/$(sha256sum < $KIT/overlays/chat/door.py | cut -c1-16)/" $KIT/overlays/ergon/model.yaml | kubectl apply -f - | grep -v unchanged || true
