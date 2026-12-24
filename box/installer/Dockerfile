@@ -12,7 +12,7 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/d
 COPY env.sh /root/kit/env.sh
 # Repos (manifests only) at the kit's pinned tags; nothing is cloned at run time.
 RUN . /root/kit/env.sh && for x in "cabal $CABAL_TAG" "sero $SERO_TAG" "bab $BAB_TAG" "kobo $KOBO_TAG"; do \
-      set -- $x; clone $1 $2; done \
+      set -- $x; clone $1 $2 || { echo "could not clone tenishai/$1 at $2"; exit 1; }; done \
  && mkdir /charts && /opt/helm3/helm pull openbao --repo https://openbao.github.io/openbao-helm --version $OPENBAO_CHART -d /charts \
  && /opt/helm3/helm pull external-secrets --repo https://charts.external-secrets.io --version 2.6.0 -d /charts && ls /charts
 COPY overlays /root/kit/overlays
