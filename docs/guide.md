@@ -233,7 +233,7 @@ of Chat too. Logging out of Chat leaves you signed in to kobo.
 
 [ergon](https://github.com/tenishai/ergon) adds developers that write code on a GitHub repo, and three
 reviewers that check pull requests. It's optional. The box carries only its setup page; ergon itself
-is downloaded when you approve setting it up.
+is downloaded when you approve setting it up (about 550 MB, once).
 
 Ask for it in Chat: "can we set up ergon?" or "I need a couple of developers". onigiri writes a plan and
 gives you a link. **Nothing changes until you approve the plan on that page.** There you:
