@@ -1,6 +1,6 @@
 # The room's model for ergon's workers (phase 85), under one name, `box`: Chat's door (door.py) again, with
-# a key of its own. A model or key changed in kobo's settings reaches the workers with no restart. It stays
-# when the setup page is turned off, because ergon goes on using it.
+# a key of its own. A model or key changed in kobo's settings reaches the workers with no restart. When
+# the setup page is turned off it stays if ergon is installed, because ergon goes on using it.
 apiVersion: v1
 kind: ServiceAccount
 metadata: {name: box-model, namespace: ergon-setup}

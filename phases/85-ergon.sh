@@ -20,7 +20,8 @@ if ! setup_on; then
     kubectl -n $N delete deploy/ergon-setup svc/ergon-setup ingressroute/ergon-setup secret/ergon-setup-env --ignore-not-found >/dev/null
     echo "ergon's setup page turned off"
   fi
-  if ergon_in; then routes ergon; fi
+  if ergon_in; then routes ergon
+  else kubectl -n $N delete deploy/box-model svc/box-model --ignore-not-found >/dev/null; fi   # only ergon's workers use it
   exit 0
 fi
 ergon_keys
@@ -33,7 +34,7 @@ applied -f $KIT/overlays/ergon/sero-lane.yaml
 kubectl -n $N create configmap box-model-door --from-file=$KIT/overlays/chat/door.py --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 sed "s/@SETTINGS@/$(sha256sum < $KIT/overlays/chat/door.py | cut -c1-16)/" $KIT/overlays/ergon/model.yaml | applied -f -
 key() { kubectl -n $N get secret ergon-setup-keys -o jsonpath="{.data.$1}" | base64 -d; }
-# BENTO_LISTEN is Docker's <address>:<port>:80, or <port>:80.
+# BENTO_LISTEN is Docker's <address>:<port>:80 (443 with sign-in), or the same without the address.
 PORT=${BENTO_LISTEN:-8080:80}; PORT=${PORT%:*}; PORT=${PORT##*:}; case $PORT in ""|*[!0-9]*) PORT=8080 ;; esac
 API=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}:{.subsets[0].ports[0].port}')
 trap 'rm -f /tmp/setup.env' EXIT; umask 077

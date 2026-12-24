@@ -260,7 +260,8 @@ takes the one-time code.
   the new one. Their calls aren't counted in kobo's Usage page. As in Chat, a model on Bedrock or Vertex
   doesn't work for them.
 - **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its
-  Work page and its tools in Chat. Only the setup page and its tools go.
+  Work page and its tools in Chat. Only the setup page and its tools go. Without ergon, nothing
+  of it is left running.
 
 ## Cloud tools
 
