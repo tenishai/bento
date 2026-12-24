@@ -1,26 +1,28 @@
-"""The links phase 70 gives kobo's sidebar, and which WORK_URL values make one."""
+"""The addresses a person gives the box: through the entrypoint, then each phase's check of its own."""
 import os
 import subprocess
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
+SH = os.environ.get("BOX_SH", "sh")   # the box's is BusyBox
 phase = (ROOT / "phases/70-kobo.sh").read_text()
 part = phase[phase.index("LINKS= MCP= END="):phase.index('if [ -n "${ROOM_URL:-}" ]')]
 CHAT, WORK = "http://127.0.0.1:8081", "https://192.168.1.20:8445/work"
 
 entry = (ROOT / "box/entrypoint.sh").read_text()
 fill = entry[entry.index("yq1() {"):entry.index("\ndone\n", entry.index("yq1() {"))] + "\ndone"
-NAMES = "ROOM_URL SLACK_URL CHAT_URL ADMIN_EMAIL ADMIN_PASSWORD MODEL_BASE MODEL_ID BOOT INSTALLER CONFIG CONFIG_DIR PUID PGID"
+TYPED = "ROOM_URL SLACK_URL CHAT_URL WORK_URL ADMIN_EMAIL MODEL_BASE MODEL_ID PUID PGID ADMIN_PASSWORD".split()
+NAMES = [*TYPED, "BOOT", "INSTALLER", "CONFIG", "CONFIG_DIR"]
 
 
-def carried(work):
-    """WORK_URL as the boot Job gets it, after the entrypoint has written the Job."""
+def carried(value, name="WORK_URL"):
+    """A setting as the boot Job gets it, after the entrypoint has written the Job."""
     with tempfile.TemporaryDirectory() as out:
-        env = {**os.environ, **dict.fromkeys(NAMES.split(), ""), "WORK_URL": work, "M": out}
-        subprocess.run(["bash", "-euc", fill.replace("/opt/bento/manifests", str(ROOT / "box/manifests"))], env=env, check=True)
-        line = next(x for x in (Path(out) / "bento-bootstrap.yaml").read_text().splitlines() if "name: WORK_URL" in x)
-    start, end = "            - {name: WORK_URL, value: '", "'}"
+        env = {**os.environ, **dict.fromkeys(NAMES, ""), name: value, "M": out}
+        subprocess.run([SH, "-euc", fill.replace("/opt/bento/manifests", str(ROOT / "box/manifests"))], env=env, check=True)
+        line = next(x for x in (Path(out) / "bento-bootstrap.yaml").read_text().splitlines() if f"name: {name}," in x)
+    start, end = f"            - {{name: {name}, value: '", "'}"
     assert line.startswith(start) and line.endswith(end), line
     value = line[len(start):-len(end)]
     assert "'" not in value.replace("''", ""), line   # nothing ends the quoted string early
@@ -43,5 +45,33 @@ for good in ("http://127.0.0.1:8090", "https://work.example/", "https://work.exa
     assert good in links("", good), good
 for bad in ("work.example", "ftp://work.example", "https://", "https://work.example:65536", 'https://x/w\n"}, {a: "', "https://x/w\nhttps://x/w", 'https://x/"}, {a: "', "https://x/a b", "https://me:pw@x", "javascript:alert(1)", "https://x/w#a#b", "https://x/w#a&b\\", "https://x/'}, {a: '"):
     assert links("", bad) == links("", bad, str) == "|", bad   # also without the entrypoint before it
-assert carried("https://x/w#a&b\\ 'c'\n") == "https://x/w#a&b\\ 'c' "
+
+# Nothing a person types stops the box at the entrypoint, or changes on the way to its phase.
+for name in TYPED:
+    assert carried("https://x/w#a&b\\ 'c' \"d\"", name) == "https://x/w#a&b\\ 'c' \"d\"", name
+    assert name == "ADMIN_PASSWORD" or carried("a\nb\n", name) == "a b ", name
+
+
+def says(script, **env):
+    out = subprocess.run(["bash", "-euc", script], cwd=ROOT, env={**os.environ, **env}, capture_output=True, text=True)
+    return out.returncode, out.stdout
+
+
+# ROOM_URL: a bad one stops the phase, because without it the room has no sign-in.
+signin = (ROOT / "phases/65-signin.sh").read_text()
+signin = signin[signin.index("ROOM_URL=${ROOM_URL%/}\ncase"):signin.index("\nH=")] + '\necho "ok $ROOM_URL"'
+for good in ("https://192.168.1.20:8443", "https://room.example", "https://room.example:8443/"):
+    assert says(signin, ROOM_URL=carried(good, "ROOM_URL")) == (0, f"ok {good.rstrip('/')}\n"), good
+for bad in ("http://room.example", "https://", "https://room.example/#home", "https://room.example/kobo", "https://room.example:8443#", "room.example"):
+    code, out = says(signin, ROOM_URL=carried(bad, "ROOM_URL"))
+    assert code == 1 and "must be https://" in out, (bad, code, out)
+# SLACK_URL: a bad one is as if it were not given.
+slack = phase[phase.index("case ${SLACK_URL:-} in *["):phase.index("case ${SLACK_URL:-} in\n")] + 'echo "<$SLACK_URL>"'
+for good in ("https://m.tailnet.ts.net", "https://m.tailnet.ts.net/box/"):
+    assert says(slack, SLACK_URL=carried(good, "SLACK_URL")) == (0, f"<{good}>\n"), good
+for bad in ("https://m.tailnet.ts.net/#x", 'https://m"}', "https://m\n"):
+    code, out = says(slack, SLACK_URL=carried(bad, "SLACK_URL"))
+    assert code == 0 and "as if it were not given" in out and out.endswith("<>\n"), (bad, code, out)
+# CHAT_URL: chat_on says why.
+assert "Chat is off" in says(". ./env.sh; chat_on || :", CHAT_URL=carried("http://127.0.0.1:8081/#x", "CHAT_URL"), ROOM_URL="")[1]
 print("links ok")

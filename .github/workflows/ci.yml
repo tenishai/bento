@@ -27,7 +27,7 @@ jobs:
           git -C /tmp/kobo apply --check "$PWD/patches/kobo-sidebar-links.patch"
       - name: Chat's door and settings
         run: python tests/check_chat.py
-      - name: The sidebar's links
+      - name: The addresses a person gives the box
         run: python tests/check_links.py
       - name: The suite's packages install together
         run: |
