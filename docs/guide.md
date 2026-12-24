@@ -342,7 +342,8 @@ docker compose pull && docker compose up -d
 With `docker run`: `docker pull ghcr.io/tenishai/bento:latest`, `docker rm -f bento`, then your
 `docker run` command again with the same volume and folder.
 
-Each image tag other than `latest` is the commit it was built from; set `BENTO_TAG` to stay on one.
+`latest` is the newest build. A version tag such as `v0.1.0` is a release, and any other tag is the
+commit it was built from. Set `BENTO_TAG` to stay on one.
 Going back to an older image on newer data is untested.
 
 The first start on a new image copies every volume (agents' memories, cabal, sero, bab's
