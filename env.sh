@@ -118,3 +118,21 @@ kc() {
   curl -s --cacert /tmp/bento-ca.crt --connect-to "$KHP:traefik.kube-system.svc.cluster.local:443" \
     -b $KJ -c $KJ -H "Origin: $KOBO" "$@"
 }
+
+# The box's address changes when Docker gives a new container another one. sero's and ergon's
+# network rules name the API server by address, so put the current one in before anything needs it.
+api_moved() {
+  local ns name fix api
+  api=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}:{.subsets[0].ports[0].port}' 2>/dev/null)
+  case $api in *.*:*) ;; *) echo "can't read the API server's address"; return 0 ;; esac
+  for ns in sero ergon ergon-runners; do
+    kubectl -n $ns get networkpolicy -o json 2>/dev/null | jq -r --arg ip "${api%:*}/32" --argjson port "${api##*:}" '
+      .items[] | . as $p
+      | [ .spec.egress // [] | to_entries[] | .key as $r | select(any(.value.ports[]?; .port == $port))
+          | .value.to // [] | to_entries[] | select((.value.ipBlock.cidr // "") | endswith("/32")) | select(.value.ipBlock.cidr != $ip)
+          | {op: "replace", path: "/spec/egress/\($r)/to/\(.key)/ipBlock/cidr", value: $ip} ]
+      | select(length > 0) | "\($p.metadata.name) \(tojson)"' | while read -r name fix; do
+        kubectl -n $ns patch networkpolicy "$name" --type=json -p "$fix"
+      done
+  done
+}

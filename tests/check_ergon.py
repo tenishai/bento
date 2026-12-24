@@ -41,3 +41,30 @@ assert [r["match"] for d in lane if d["kind"] == "IngressRoute" for r in d["spec
 caller = next(c for c in yaml.safe_load((ROOT / "overlays/sero/config.yaml").read_text())["service_callers"] if c["name"] == "ergon-setup")
 assert caller["namespaces"] == ["ergon"]
 print("ergon's setup page: routes and rights are as they should be")
+
+# A box whose address changed: only the API server's rule in sero's and ergon's policies moves.
+import json, os, subprocess, tempfile  # noqa: E401, E402
+policy = {"items": [{"metadata": {"name": "p"}, "spec": {"egress": [
+    {"to": [{"ipBlock": {"cidr": "169.254.169.254/32"}}], "ports": [{"port": 80}]},
+    {"to": [{"ipBlock": {"cidr": "0.0.0.0/0"}}], "ports": [{"port": 443}]},
+    {"to": [{"ipBlock": {"cidr": "172.17.0.7/32"}}], "ports": [{"port": 6443}]}]}},
+    {"metadata": {"name": "none"}, "spec": {}}]}
+with tempfile.TemporaryDirectory() as d:
+    (Path(d) / "kubectl").write_text(f"""#!/bin/sh
+case "$*" in
+  *endpoints*) printf '172.17.0.10:6443' ;;
+  "-n ergon-runners get"*) exit 1 ;;
+  *"get networkpolicy"*) cat {d}/policy ;;
+  *) echo "$*" >> {d}/patched ;;
+esac
+""")
+    (Path(d) / "kubectl").chmod(0o755)
+    fn = "api_moved() {" + (ROOT / "env.sh").read_text().split("\napi_moved() {")[1].split("\n}\n")[0] + "\n}\napi_moved"
+    for ip, patched in (("172.17.0.7", 2), ("172.17.0.10", 0)):
+        (Path(d) / "policy").write_text(json.dumps(policy).replace("172.17.0.7", ip))
+        (Path(d) / "patched").write_text("")
+        subprocess.run(["bash", "-euc", fn], check=True, env={**os.environ, "PATH": f"{d}:{os.environ['PATH']}"})
+        lines = (Path(d) / "patched").read_text().splitlines()
+        assert len(lines) == patched, (ip, lines)
+        assert all("/spec/egress/2/to/0/ipBlock/cidr" in x and "172.17.0.10/32" in x and "/egress/0/" not in x for x in lines), lines
+print("address ok")

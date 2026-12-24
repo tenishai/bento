@@ -4,6 +4,7 @@ cd /root/sero
 helm_repo openbao https://openbao.github.io/openbao-helm
 # OpenBao goes in namespace sero, where sero's NetworkPolicy expects it.
 kubectl create ns sero --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+api_moved
 helm upgrade --install sero-openbao $OPENBAO_REF --version $OPENBAO_CHART --namespace sero \
   -f deploy/openbao/values/values-base.yaml -f deploy/openbao/values/values-dev.yaml -f $KIT/overlays/sero-oidc/openbao-values-home.yaml >/dev/null && echo "openbao: installed"
 # The StatefulSet is OnDelete: an upgraded spec reaches the pod only when the pod is recreated.

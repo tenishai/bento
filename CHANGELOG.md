@@ -126,6 +126,10 @@ What changes for someone running bento. Images are tagged with the commit they w
 
 ### Fixed
 
+- **An upgrade no longer fails when Docker gives the box a new address.** The network rules for sero
+  and its OpenBao name the API server by address, and kept the old one, so OpenBao could not start
+  and the install stopped at phase 55. Each start now corrects that address first, in sero's
+  namespace and in ergon's.
 - A `#` or an odd character in `ROOM_URL`, `CHAT_URL`, `SLACK_URL`, `ADMIN_EMAIL`, `MODEL_BASE`,
   `MODEL_ID`, `PUID` or `PGID` no longer stops the box from starting with only a `sed` error. A bad `ROOM_URL` stops
   the install with a line that says what it must look like, a bad `CHAT_URL` turns Chat off, and a
