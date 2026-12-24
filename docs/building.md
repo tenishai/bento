@@ -63,7 +63,7 @@ a desktop-class machine. Step by step:
 2. `box/installer/Dockerfile` builds `bento-installer:dev` on `bento-base:dev` (cbl, kubectl
    and jq come from it) and adds git, helm, the repos' manifests and the charts.
 3. The box without images is built as `bento:seed` and started as `bento-seed`.
-   Our five images and the installer are imported into its containerd; its bootstrap Job
+   Our images and the installer are imported into its containerd; its bootstrap Job
    installs the suite and pulls every published image.
 4. The seed's images are exported with `ctr -n k8s.io images export --platform linux/<arch>`
    into `/opt/bento/images/`: k3s's own (`docker.io/rancher/*`) into `00-k3s-system.tar`,

@@ -67,9 +67,9 @@ flowchart TD
 - **Every boot runs every install phase**, and each checks before it creates, so a box that is already
   installed only unseals OpenBao and moves on. A phase must never undo what someone changed or
   deleted (see [AGENTS.md](../AGENTS.md)).
-- **The lanes run side by side.** The rooms lane waits on the other two at two points: phase 70
-  needs bab's Secret from phase 60, and External Secrets from phase 55 before it makes `onigiri`.
-  Phase 85 adds a route in sero's namespace, which phase 50 makes first thing.
+- **The lanes run side by side.** The rooms lane waits on the other two at three points: phase 70
+  needs bab's Secret from phase 60, and External Secrets from phase 55 before it makes `onigiri`;
+  phase 85 needs sero's namespace, which phase 50 makes first thing, for a route of its own.
 - **State that has to survive a reboot** (cabal's login token, its Fernet key, OpenBao's init file)
   is on the `bootstrap-state` volume claim.
 - **Starting downloads nothing.** Every image the box runs was pulled during the build's seed boot and

@@ -24,9 +24,10 @@ step() {
   if bash /root/kit/phases/$1*.sh 2>&1 | sed -u "s/^/[$1] /"; then echo "=== phase $1 done $(date -u +%T)"
   else echo "=== phase $1 FAILED $(date -u +%T)"; return 1; fi
 }
-# The three lanes run side by side. The rooms lane needs two things from the others: phase 70 waits
+# The three lanes run side by side. The rooms lane needs three things from the others: phase 70 waits
 # for bab's Secret, which phase 60 makes in the permissions lane, and, before it makes onigiri, for
-# External Secrets, which phase 55 installs in the secrets lane. Every lane
+# External Secrets, which phase 55 installs in the secrets lane; phase 85 waits for sero's namespace,
+# which phase 50 makes first thing in the secrets lane. Every lane
 # is waited for even when another has failed: the pod's exit would kill it halfway, and phase 50
 # must not stop between creating OpenBao's key and saving it.
 ( step 30; step 40; step 45; step 65; step 70; step 80; step 85 ) & ROOMS=$!
