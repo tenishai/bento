@@ -5,6 +5,8 @@ and a release's image with its version too.
 
 ## Unreleased
 
+## 0.1.0 (2026-12-24)
+
 The first numbered version. Before it, images had only a commit for a tag. If you ran one of those, read Upgrading,
 Changed and Fixed too.
 
@@ -116,20 +118,24 @@ Changed and Fixed too.
   in bento, kobo or `box/stub-model.py`. Either way it says to ignore phase 70's "the next start
   tries again" in the log tail above it, which is advice for a running box. `docs/building.md` says
   a real model fails the build the same way.
-- **Newer services:** kobo 0.3.137, bab 0.4.56, daedalus 0.19.1, gojira 1.10.6 and sero 0.1.6. In kobo,
+- **Newer services:** cabal 0.9.0, techne 0.22.0, kobo 0.3.137, bab 0.4.56, daedalus 0.19.1, gojira 1.10.6
+  and sero 0.1.6. ergon, new in the box, is 0.3.0. In kobo,
   each connection on an agent's Access tab offers Off or Full read, and Full read waits for a reviewer.
   Write access and any other permission are asked for through your assistant and reviewed, and a waiting
   request can be taken back. An agent with access to many services opens their tools on demand. gojira's
   pages and messages are in plainer words, and its apps list no longer runs it out of memory. A bab
   connection check can pass with a warning; bab's new Azure tools aren't offered here, because they need a
   Google identity a box doesn't have. daedalus puts the fixed part of an agent's prompt first, so a
-  provider can cache it. kobo runs its database migrations when it first starts after an upgrade.
+  provider can cache it. kobo and cabal run their database migrations when they first start after an upgrade.
 - The first install is at least 2 minutes faster: the secrets and permissions services
   now install beside kobo, not before it. The install log marks which phase each
   line came from.
 
 ### Fixed
 
+- **On Linux, agents reach a model server that listens only on Docker's own address.** `host.docker.internal`
+  meant one address to the box and another to what runs inside it, so such a server answered a check from the
+  box while kobo's first page said nothing answered.
 - **An upgrade restarts everything that still runs an old image.** The last phase does that, but it
   crashed when the box still held an image whose tag had moved on, and the start was marked done
   anyway. It handles such an image now, and a failure there stops the install.

@@ -37,6 +37,7 @@ for d in docs:
 fixed = [d for d in yaml.safe_load_all((ROOT / "overlays/ergon/cluster-scoped.yaml").read_text()) if d]
 assert [d["kind"] for d in fixed] == ["Namespace", "Namespace", "ValidatingAdmissionPolicy", "ValidatingAdmissionPolicyBinding"]
 assert "containers[0].image in [@IMAGES@]" in str(fixed)
+assert "metadata.name in ['runner-prudence', 'runner-temperance', 'runner-constance']" in fixed[2]["spec"]["validations"][0]["expression"]
 # The room's model is read by one account, by name; the way to sero is sero's lane for programs only.
 model = [d for d in yaml.safe_load_all((ROOT / "overlays/ergon/model.yaml").read_text()) if d]
 assert [d["rules"] for d in model if d["kind"] == "Role"] == [[{"apiGroups": [""], "resources": ["secrets"], "resourceNames": ["agentgateway-room"], "verbs": ["get"]}]]

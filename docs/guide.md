@@ -243,18 +243,36 @@ gives you a link. **Nothing changes until you approve the plan on that page.** T
 1. Pick the repo, if you didn't name one.
 2. Pick what the developers run on: the room's first model, or Claude Code on your own login.
 3. Paste a GitHub token for the reviewers and add the key the page shows to the repo, so the developers
-   can push. The token goes to the box's secret store, never to Chat or a model.
+   can push. The token goes to the box's secret store, never to Chat or a model. The
+   reviewers post as the token's account. With your own account's token, the verdict on a pull request
+   you open is a comment, because GitHub doesn't let an account approve its own. If you want real
+   approvals, use a token from a second account that has access to the repo.
 4. Press **Approve**. A box with no sign-in also asks for a one-time code, which proves it's you and not a
-   web page open in the same browser. Read it with
-   `docker exec bento kubectl -n ergon-setup logs deploy/ergon-setup`.
+   web page open in the same browser. This prints the newest one, at the end of the line:
 
-Then ask in Chat for work: "have a developer fix issue 12", "how is it going?". The **Work** link in
-kobo's sidebar shows what is in progress and what needs you. Until ergon is installed it opens the setup
-page. On a box with no sign-in, both answer only on the machine the box runs on, as long as its port is
-published on `127.0.0.1`, which is the default. To reach the box from other machines, turn on
-[sign-in](#sign-in-and-https). Programs inside the box, your agents included, can open both too. They can
-read what is there, but not propose a plan, which takes the setup page's own token, or approve one, which
-takes the one-time code.
+   ```bash
+   docker exec bento kubectl -n ergon-setup logs deploy/ergon-setup | grep 'page is' | tail -1
+   ```
+
+Then give it work in Chat:
+
+1. Ask, and say what you want done: "have a developer fix this: ...", with the issue's text pasted in. The
+   developers have the repo's deploy key and no GitHub token, so they can't read a private repo's issues.
+2. Ask "how is it going?" until the answer names the branch the developer pushed.
+3. Open the pull request from that branch yourself, then give Chat its number: "ask the reviewers to check
+   pull request 3". They check it and post on it. Labelling it `ready-for-review` on GitHub does the same;
+   a new repo doesn't have that label, so create it once, under **Issues**, **Labels**.
+
+**To change what ergon runs on**, remove it and set it up again: ask for each in Chat. Leave "Also delete
+ergon's data" unticked, and the deploy key already on the repo keeps working. The page asks for the GitHub
+token again.
+
+The **Work** link in kobo's sidebar shows what is in progress and what needs you. Until ergon is
+installed it opens the setup page. On a box with no sign-in, both answer only on the machine the box runs
+on, as long as its port is published on `127.0.0.1`, which is the default. To reach the box from other
+machines, turn on [sign-in](#sign-in-and-https). Programs inside the box, your agents included, can open
+both too. They can read what is there, but not propose a plan, which takes the setup page's own token, or
+approve one, which takes the one-time code.
 
 - **What the setup page can touch.** Only ergon's own two namespaces, `ergon` and `ergon-runners`. It
   can't change kobo, your agents or the rest of the box.

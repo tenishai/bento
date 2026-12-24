@@ -9,7 +9,9 @@ Claude does the steps below and stops where it needs you. These are yours to do:
 
 - Give the box its model, on its first page.
 - If the box has sign-in: put its password in `.env`, and press **Allow** when Claude connects.
-- If you want ergon: enter the GitHub token and approve the plan, on the box's setup page.
+- If you want ergon: enter the GitHub token and approve the plan, on the box's setup page. With your
+  own account's token, the verdict on a pull request you open is a comment, because GitHub doesn't let an
+  account approve its own. For real approvals, use a second account's token.
 
 **Never paste a key, token or password to Claude.** They go into a page of the box, or that `.env` file.
 
@@ -67,6 +69,8 @@ hold everything the person has made.
    Then call `setup_status` and `propose_plan`, and give the person the link it returns. They enter the
    GitHub token and approve on that page themselves: don't open it for them, and don't read them the
    one-time code. On a box with sign-in, have them ask for it in Chat instead ("can we set up ergon?").
-   When they say they approved, call `plan_status` and report what it says. See [ergon](guide.md#ergon).
+   When they say they approved, call `plan_status` and report what it says. Then tell them how to give it
+   work: ask in Chat with the issue's text pasted in, open the pull request from the branch the developer
+   pushes, then ask Chat to have the reviewers check it. See [ergon](guide.md#ergon).
 9. **Say what they have:** the box's address, the Chat link in its sidebar, where the data is (the
    `bento-data` volume and the `config` folder), and `docker compose stop` to stop it.
