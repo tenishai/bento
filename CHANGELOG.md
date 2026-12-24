@@ -1,6 +1,7 @@
 # Changelog
 
-What changes for someone running bento. Images are tagged with the commit they were built from.
+What changes for someone running bento. Images are tagged with the commit they were built from,
+and a release's image with its version too.
 
 ## Unreleased
 

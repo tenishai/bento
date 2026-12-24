@@ -129,7 +129,8 @@ Box-only behaviour:
 
 ## Publish
 
-Images are tagged with the commit they were built from, and `latest`. Build on an x86_64 and an
+Images are tagged with the commit they were built from, and `latest`. A release's image also gets its
+version. Build on an x86_64 and an
 arm64 machine from the same commit, push each under its own tag, then join them under the
 commit's tag so Docker pulls the one for its machine and the run commands don't change:
 
@@ -138,4 +139,5 @@ C=$(git rev-parse --short HEAD); I=ghcr.io/tenishai/bento
 docker tag bento:dev $I:$C-amd64 && docker push $I:$C-amd64   # on the x86_64 machine
 docker tag bento:dev $I:$C-arm64 && docker push $I:$C-arm64   # on the arm64 machine
 docker buildx imagetools create -t $I:$C -t $I:latest $I:$C-amd64 $I:$C-arm64
+docker buildx imagetools create -t $I:v0.1.0 $I:$C            # a release: its git tag, on the same commit
 ```
