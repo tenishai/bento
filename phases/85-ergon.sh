@@ -29,6 +29,8 @@ ergon_keys
 # Namespace sero is phase 50's, in another lane.
 for _ in $(seq 1 60); do kubectl get ns sero >/dev/null 2>&1 && break; sleep 3; done
 NOW=$(kubectl -n ergon get deploy ergon-serve -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)
+# The name goes into the policy's rule as text, so it may hold only what an image's name can.
+case $NOW in *[!A-Za-z0-9._:/@-]*) echo "ergon-serve's image isn't a name this box can allow; only $ERGON_IMAGE may run the reviewers' checks"; NOW= ;; esac
 IMAGES="'$ERGON_IMAGE'"; [ -z "$NOW" ] || [ "$NOW" = "$ERGON_IMAGE" ] || IMAGES="$IMAGES, '$NOW'"
 sed "s|@IMAGES@|$IMAGES|" $KIT/overlays/ergon/cluster-scoped.yaml | applied -f -
 applied -f $KIT/overlays/ergon/sero-lane.yaml

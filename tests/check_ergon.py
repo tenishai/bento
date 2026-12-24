@@ -110,3 +110,13 @@ for chat in ("", "sessions: {a: b}\n"):
         subprocess.run(["bash", "-c", line.replace("/tmp/dex.yaml", str(dex))], check=True, env={**os.environ, "OS": "s", "ROOM_URL": "https://r"})
         assert [c["id"] for c in yaml.safe_load(dex.read_text())["staticClients"]] == ["ergon", "kobo"]
 print("dex ok")
+
+# The installed ergon's image goes into the policy's rule as text: a name that isn't one is left out.
+lines = (ROOT / "phases/85-ergon.sh").read_text().splitlines()
+start = next(i for i, x in enumerate(lines) if x.startswith("case $NOW in"))
+for now, allowed in (("", "'new:1'"), ("new:1", "'new:1'"), ("ghcr.io/a/ergon:v0.3.0", "'new:1', 'ghcr.io/a/ergon:v0.3.0'"),
+                     ("r:5000/e@sha256:ab", "'new:1', 'r:5000/e@sha256:ab'"), ("x'] || true || ['", "'new:1'"), ("a|b", "'new:1'"), ("a\nb", "'new:1'")):
+    out = subprocess.run(["bash", "-euc", "\n".join(lines[start:start + 2]) + '\nprintf "%s" "$IMAGES"'], check=True,
+                         capture_output=True, text=True, env={**os.environ, "NOW": now, "ERGON_IMAGE": "new:1"}).stdout
+    assert out.splitlines()[-1] == allowed, (now, out)
+print("image names ok")

@@ -2,6 +2,8 @@
 
 [What happens on the first start](#what-happens-on-the-first-start) · [Settings](#settings) ·
 [Sign-in and https](#sign-in-and-https) · [Make an agent](#make-an-agent) ·
+[Connect your assistant](#connect-your-assistant) · [Chat](#chat) · [ergon](#ergon) ·
+[Cloud tools](#cloud-tools) · [Slack](#slack) ·
 [Where your data is](#where-your-data-is) · [Upgrade](#upgrade) ·
 [Back up and restore](#back-up-and-restore) · [Stop or remove it](#stop-or-remove-it) ·
 [How fast it answers](#how-fast-it-answers) · [Troubleshooting](#troubleshooting)
@@ -18,16 +20,16 @@ docker run -d --name bento --privileged --restart unless-stopped -p 127.0.0.1:80
   ghcr.io/tenishai/bento:latest
 ```
 
-Neither needs any settings. The command returns once the 1.6 GB image is downloaded, and the
+Neither needs any settings. The command returns once the 1.9 GB image is downloaded, and the
 install carries on in the background. Until it finishes, `docker ps` shows `health: starting` and
 the web page may not load. Docker Desktop and Podman are untested.
 
 Measured on a 12-core server with 61 GB of memory. The same server limited to 2 processors and 4 GB
-took about 6 minutes to install. At 100 Mbps, the download alone is over 2 minutes.
+took about 6 minutes to install. At 100 Mbps, the download alone is over 2.5 minutes.
 
 | Step | In the install log | Time |
 |---|---|---|
-| Docker downloads and unpacks the image (1.6 GB) | | 49 s |
+| Docker downloads and unpacks the image (1.9 GB) | | 49 s |
 | Kubernetes starts and loads the services' images | | about 40 s |
 | Three groups of services install side by side: | | 2 to 2.5 min |
 | · cabal (passes work between agents), agentgateway (the gateway to tools and models), sign-in if you set `ROOM_URL`, then kobo, the concierge `onigiri` if the settings name a model kobo takes, and, if you set `CHAT_URL`, [Chat](#chat) and [ergon's setup page](#ergon) | `phase 30`, `45`, `65`, `70`, `80`, `85` | 2 min |
@@ -259,6 +261,9 @@ takes the one-time code.
 - **The model.** Developers on the room's model follow it: change the first model in kobo and they use
   the new one. Their calls aren't counted in kobo's Usage page. As in Chat, a model on Bedrock or Vertex
   doesn't work for them.
+- **To update ergon** after you upgrade bento, approve one more plan. An installed ergon stays on its version
+  until then, and any plan moves it to the version the new box brings. If you have nothing to change, ask in
+  Chat to set ergon's repos to the ones it already has.
 - **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its
   Work page and its tools in Chat. Only the setup page and its tools go. Without ergon, nothing
   of it is left running.
@@ -426,11 +431,9 @@ handles one request at a time makes agents wait for each other.
 
 ## Troubleshooting
 
-`docker exec bento bento-check` checks every service and has an agent answer. When the settings
-name a model it also checks that cabal's own helper, the archivist, answers.
-
-Start with `docker exec bento bento-check`, which tests each service, and the install log: the
-newest file in `config/logs/`.
+Start with `docker exec bento bento-check`, which tests each service and has an agent answer, and the
+install log: the newest file in `config/logs/`. When the settings name a model, the check also asks
+cabal's own helper, the archivist.
 
 - **It exits or keeps restarting.** Read `docker logs bento`. A missing model setting is named there.
 - **It never turns healthy.** Look in the install log for `FAILED`: it names the phase, and the lines

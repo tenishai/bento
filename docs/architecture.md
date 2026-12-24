@@ -17,6 +17,7 @@ moves between them, and what happens at boot. To run bento, see the [README](../
 | [daedalus](https://github.com/tenishai/daedalus) | The runtime every agent runs on: the `daedalus-runtime` image, with the agent's bundle mounted in |
 | [techne](https://github.com/tenishai/techne) | Each agent's memory, kept on the data volume |
 | dex | Sign-in, when `ROOM_URL` is set |
+| [Open WebUI](https://github.com/open-webui/open-webui) | [Chat](guide.md#chat), on port 8081, when `CHAT_URL` is set. It calls the room's models through a small proxy of its own, not through agentgateway, and reaches kobo's tools over MCP |
 | ergon's setup page and `box-model` | The page that sets up [ergon](guide.md#ergon), and its developers' way to the room's first model. With Chat, unless `ERGON_SETUP=off`; an installed ergon keeps `box-model` |
 | Traefik | Port 80 (or 443 with sign-in) to kobo and `/work`, port 8081 to Chat, and port 8089, which only pods reach, from ergon's setup page to sero |
 
