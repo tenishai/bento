@@ -32,7 +32,7 @@ tenishai repos, installs our packages from PyPI and pulls public images. A key p
 stays in the seed container, which is deleted; the image doesn't carry it.
 
 The versions are pinned in `env.sh`: k3s v1.36.3, cabal v0.7.1, liminal v0.12.0,
-techne v0.21.0, sero v0.1.5, bab v0.4.45, kobo v0.3.120, daedalus v0.18.0, gojira v1.10.3,
+techne v0.21.0, sero v0.1.5, bab v0.4.45, kobo v0.3.120, daedalus v0.18.0, gojira v1.10.3, ergon v0.3.0 (its setup page),
 OpenBao chart 0.28.4, External Secrets chart 2.6.0, helm v3.19.0. agentgateway v1.8.1 is pinned in
 `overlays/agentgateway/agentgateway.yaml`. gVisor release 20261222.0 is pinned in `box/Dockerfile`, with
 the checksum of each processor's download.
@@ -55,7 +55,7 @@ a desktop-class machine. Step by step:
    (`bento-base:dev`, 1.2 GB) with cabal (and liminal inside it), liminal, techne,
    daedalus (a2a, slack and aws extras; no Claude Agent SDK or Vertex) and gojira installed
    from PyPI at the kit's versions, plus kubectl, litestream and tini. `cabal:bento`,
-   `liminal:bento`, `daedalus-runtime:bento` and `gojira-k8s:bento` are thin images on it
+   `liminal:bento`, `daedalus-runtime:bento`, `ergon-setup:bento` and `gojira-k8s:bento` are thin images on it
    that set only the user, command and files, so the base is stored once. It also builds
    kobo on a kobo-base without gcloud (`kobo:bento`, 726 MB; kobo's painted avatars fail
    with a warning and the agent still composes).
@@ -80,7 +80,7 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 |---|---|
 | `compose.yaml`, `.env.example` | The Docker Compose setup |
 | `box/` | The container: Dockerfile, entrypoint, the boot Job's manifests, the build |
-| `phases/` | The install steps the boot Job runs (30 cabal, 40 liminal, 45 agentgateway, 50/55 sero, 60 bab, 65 sign-in, 70 kobo, 75 gojira-k8s, 80 Chat, 90 restarts after an upgrade), and 99, the checks `bento-check` runs |
+| `phases/` | The install steps the boot Job runs (30 cabal, 40 liminal, 45 agentgateway, 50/55 sero, 60 bab, 65 sign-in, 70 kobo, 75 gojira-k8s, 80 Chat, 85 ergon's setup page, 90 restarts after an upgrade), and 99, the checks `bento-check` runs |
 | `overlays/` | Our patches and manifests for each service |
 | `patches/` | Our change to kobo, applied to its source before it is built |
 | `env.sh` | Versions of every service, and the model settings |
