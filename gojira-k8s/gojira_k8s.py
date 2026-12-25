@@ -370,6 +370,8 @@ def _gone() -> list[tuple[str, str]]:
     an agent counts only if this process once read its folder, another agent it read is still
     there, and GONE_PASSES passes in a row found it gone."""
     agents = _agents()
+    if not agents:
+        return []  # a new box: kobo hasn't made the folder yet
     try:
         os.listdir(Path(CFG["rooms_root"]) / "agents")
         there = {n for n, _ in agents if _has_folder(n)}

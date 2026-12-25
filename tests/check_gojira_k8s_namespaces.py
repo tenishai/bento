@@ -232,6 +232,10 @@ root, cluster = box("onigiri", seen=False)
 cluster.names += ["demo", "helper"]
 assert passes(10) == [] and not cluster.deleted
 
+# A new box, before kobo made the folder: no agents, so no warning either.
+root, cluster = box(seen=False)
+assert passes(2) == [] and g._said == [""]
+
 # kobo's own delete still works at once, the last agent included.
 root, cluster = box("onigiri")
 shutil.rmtree(root / "agents" / "onigiri")
