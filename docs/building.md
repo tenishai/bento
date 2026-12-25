@@ -35,7 +35,7 @@ tenishai repos, installs our packages from PyPI and pulls public images. A key p
 stays in the seed container, which is deleted; the image doesn't carry it.
 
 The versions are pinned in `env.sh`: k3s v1.36.3, cabal v0.9.0,
-techne v0.22.0, sero v0.1.6, bab v0.4.56, kobo v0.3.137, daedalus v0.19.1, gojira v1.10.6, ergon v0.3.0 (its setup page),
+techne v0.22.0, sero v0.1.6, bab v0.4.56, kobo v0.3.138, daedalus v0.19.1, gojira v1.10.6, ergon v0.3.0 (its setup page),
 OpenBao chart 0.28.4, External Secrets chart 2.6.0, helm v3.19.0. agentgateway v1.8.1 is pinned in
 `overlays/agentgateway/agentgateway.yaml`. gVisor release 20261222.0 is pinned in `box/Dockerfile`, with
 the checksum of each processor's download.
