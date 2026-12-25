@@ -14,9 +14,9 @@ def sub(old, new, count=1):
 # no operator_id, so `cbl login` can never succeed.
 sub('    data_dir = "/data"\n', '    data_dir = "/data"\n    operator_id = "operator"\n'
     # the operator token lasts 1 h, and an expired one can only be replaced
-    # with a bootstrap code, which cabal issues only at startup. A day suits one person
-    # at home; a shared install should keep the hour.
-    '    operator_token_ttl_seconds = 86400\n')
+    # with a bootstrap code, which cabal issues only at startup. Thirty days, so a
+    # machine asleep for a while still has one (env.sh, cabal_login); a shared install should keep the hour.
+    '    operator_token_ttl_seconds = 2592000\n')
 open(p, "w").write(s)
 
 # the image phase 10 builds, on the base every other service shares.

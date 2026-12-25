@@ -125,6 +125,46 @@ kc() {
     -b $KJ -c $KJ -H "Origin: $KOBO" "$@"
 }
 
+# The operator login to cabal, in /root/.cabal/token: phase 30 at each start, and box/renew-login.sh
+# every hour. It lasts 30 days (overlays/cabal/patch-config.py) and is renewed about weekly. cabal
+# can't renew one it refuses (it ended while the machine slept, say): that takes a login code, which
+# cabal writes to its log when it starts, good once and for five minutes. With no code that works,
+# cabal is restarted for one, and tasks running then are cut off.
+login_state() {   # what cabal says to the login: 200, 401, or 000 when it doesn't answer
+  local s i; [ -s /root/.cabal/token ] || { echo 401; return; }
+  for i in 1 2 3 4 5; do
+    s=$(printf 'Authorization: Bearer %s' "$(cat /root/.cabal/token)" | curl -s -m 10 -o /dev/null -w '%{http_code}' -H @- "$CABAL_URL/admin/agents" || true)
+    [ "$s" = 000 ] || break; sleep 3
+  done; echo "$s"
+}
+login_left() {   # seconds left on the login
+  python3 -c 'import base64, json, time
+b = open("/root/.cabal/token").read().split(".")[1]
+print(int(json.loads(base64.urlsafe_b64decode(b + "=" * (-len(b) % 4)))["exp"] - time.time()))'
+}
+code_login() {
+  local code; code=$(kubectl -n cabal logs deploy/cabal-core -c cabal-core 2>/dev/null | grep 'cabal.bootstrap_code' | tail -1 | sed -E 's/.*code=([A-Za-z0-9_-]+).*/\1/' || true)
+  [ -n "$code" ] && cbl login --code "$code" >/dev/null 2>&1
+}
+cabal_login() (   # a subshell: leaving it lets go of the lock
+  exec 9>/root/.cabal/login.lock; flock 9   # phase 30 and the hourly job can meet while the box starts
+  s=$(login_state)
+  case $s in
+    200) [ "$(login_left)" -lt $((23 * 86400)) ] || exit 0
+      cbl token renew >/dev/null || exit 1
+      echo "cabal login: renewed" ;;
+    401) if ! code_login; then
+        echo "cabal login: none that works; restarting cabal for a new code"
+        kubectl -n cabal rollout restart deploy/cabal-core >/dev/null
+        kubectl -n cabal rollout status deploy/cabal-core --timeout=240s || exit 1
+        [ "$CABAL_URL" != http://127.0.0.1:7400 ] || pf cabal cabal-core 7400:7400 9>&-   # it outlives this, so not with the lock
+        code_login || { echo "cabal login: FAILED"; exit 1; }
+      fi
+      echo "cabal login: ok" ;;
+    *) echo "cabal login: cabal doesn't answer ($s)"; exit 1 ;;
+  esac
+)
+
 # The box's address changes when Docker gives a new container another one. sero's and ergon's
 # network rules name the API server by address, so put the current one in before anything needs it.
 api_moved() {

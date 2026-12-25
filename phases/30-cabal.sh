@@ -22,6 +22,10 @@ if [ -n "$MODEL_ID" ]; then python3 $KIT/overlays/cabal/set-model.py k8s | tee /
 fi
 grep -q 'set-model: changed' /tmp/set-model.out && RESTART=1
 if grep -q '^    \[liminal\]' k8s/configmap.yaml; then python3 $KIT/overlays/cabal/drop-liminal.py k8s; RESTART=1; fi
+# A box from bento 0.1.0 or before gave its login a day; cabal's settings are kept across upgrades.
+if grep -q '^    operator_token_ttl_seconds = 86400$' k8s/configmap.yaml; then
+  sed -i 's/^    operator_token_ttl_seconds = 86400$/    operator_token_ttl_seconds = 2592000/' k8s/configmap.yaml; RESTART=1
+fi
 kubectl apply -k k8s/ 2>&1 | grep -v unchanged || true
 # The key reaches cabal-core as MODEL_API_KEY ("none" for a server that takes no key).
 OLD=$(kubectl -n cabal get secret model-key -o jsonpath='{.data.key}' 2>/dev/null || true)
@@ -38,18 +42,7 @@ kubectl -n cabal rollout status deploy/cabal-core --timeout=300s
 command -v cbl >/dev/null || uv tool install -q --python 3.12 "tenish-cabal==${CABAL_TAG#v}"
 pf cabal cabal-core 7400:7400
 export CABAL_URL=http://127.0.0.1:7400
-# An expired operator token can't be renewed: restart cabal for a new code.
-if [ -s /root/.cabal/token ] && cbl token renew 2>&1 | grep -qi "expired\|log in again"; then
-  rm -f /root/.cabal/token
-  kubectl -n cabal rollout restart deploy/cabal-core >/dev/null; kubectl -n cabal rollout status deploy/cabal-core --timeout=240s
-  pf cabal cabal-core 7400:7400
-fi
-if [ ! -s /root/.cabal/token ]; then
-  # the code lasts 5 minutes from pod start and is logged twice.
-  CODE=$(kubectl -n cabal logs deploy/cabal-core -c cabal-core | grep 'cabal.bootstrap_code' | tail -1 | sed -E 's/.*code=([A-Za-z0-9_-]+).*/\1/')
-  cbl login --code "$CODE" >/dev/null 2>&1 && echo "cbl login: ok" || { echo "cbl login: FAILED"; exit 1; }
-  unset CODE
-fi
+cabal_login
 # An install from before liminal was dropped still runs it. Its token reads the secrets cabal keeps
 # and lasts a year, so cabal is told to refuse it first; if that fails, the next start tries again.
 if kubectl get ns liminal >/dev/null 2>&1; then

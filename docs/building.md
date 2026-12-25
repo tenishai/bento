@@ -104,6 +104,7 @@ LAN): it should go healthy with `kubectl get events -A | grep -c "Successfully p
 | `manifests/bento-gvisor.yaml` | RuntimeClass `gvisor`, for pods that run untrusted code |
 | `installer/Dockerfile` | The Job's image: kubectl, helm 3, `cbl`, the repos at the kit's tags, the OpenBao and External Secrets charts |
 | `bootstrap.sh` | Runs phases 30-85, in three lanes side by side, then 90, against a persistent `/state` |
+| `renew-login.sh` | Keeps the box's login to cabal alive and hands it to kobo (the token-renew CronJob) |
 | `bento-check` | Runs phase 99 as a Job and prints the table |
 | `bento-cbl` | cabal's CLI inside cabal-core, with kobo's operator token |
 | `healthy` | The Docker health check: this boot's bootstrap Job completed |
@@ -128,7 +129,9 @@ Box-only behaviour:
 - The entrypoint writes `agent/etc/containerd/config-v3.toml.tmpl`, which adds gVisor's `runsc` to
   containerd for RuntimeClass `gvisor`. k3s doesn't detect gVisor by itself. It replaces any template
   already in the data volume, on every boot.
-- The `kobo-token-renew` CronJob renews kobo's 24 h cabal token every 12 h.
+- The `kobo-token-renew` CronJob looks at the box's cabal login every hour. The login lasts 30 days and
+  is renewed about weekly; one that has ended is replaced, which can restart cabal. kobo reads it only at
+  start, so it restarts when the login changes.
 
 ## Publish
 

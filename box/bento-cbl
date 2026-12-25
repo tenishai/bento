@@ -2,7 +2,7 @@
 # cabal's CLI against this box, from the host:
 #   docker exec -it bento bento-cbl chat archivist
 #   docker exec bento bento-cbl dispatch onigiri 'Who are you?'
-# It runs cbl inside cabal-core with the operator token kobo holds (renewed every 12 h by the
+# It runs cbl inside cabal-core with the operator token kobo holds (kept fresh by the
 # kobo-token-renew CronJob), so there is no login step.
 set -eu
 T=$(kubectl -n kobo get secret kobo-cabal -o jsonpath='{.data.CABAL_OPERATOR_TOKEN}' 2>/dev/null | base64 -d)
