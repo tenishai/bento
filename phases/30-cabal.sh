@@ -26,7 +26,7 @@ if grep -q '^    \[liminal\]' k8s/configmap.yaml; then python3 $KIT/overlays/cab
 if grep -q '^    operator_token_ttl_seconds = 86400$' k8s/configmap.yaml; then
   sed -i 's/^    operator_token_ttl_seconds = 86400$/    operator_token_ttl_seconds = 2592000/' k8s/configmap.yaml; RESTART=1
 fi
-kubectl apply -k k8s/ 2>&1 | grep -v unchanged || true
+applied -k k8s/
 # The key reaches cabal-core as MODEL_API_KEY ("none" for a server that takes no key).
 OLD=$(kubectl -n cabal get secret model-key -o jsonpath='{.data.key}' 2>/dev/null || true)
 printf '%s' "${MODEL_API_KEY:-none}" > /tmp/model-key

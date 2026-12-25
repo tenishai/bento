@@ -28,6 +28,8 @@ jobs:
           git -C /tmp/kobo apply --check "$PWD/patches/kobo-sidebar-links.patch"
       - name: Chat's door and settings
         run: python tests/check_chat.py
+      - name: Install steps stop at a refused change
+        run: python tests/check_phases.py
       - name: Settings an older box kept
         run: python tests/check_cabal.py
       - name: The addresses a person gives the box

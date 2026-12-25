@@ -11,6 +11,10 @@ and a release's image with its version too.
   won't start, and `docker logs bento` says what to set. Your data stays as it is. Any browser already
   signed in with the old password stays signed in for up to 7 days.
 
+- **A start can now stop where it used to carry on.** If Kubernetes refuses a change during the install, that step
+  stops and its log says why. A box that has been hiding such a problem will say `FAILED` at the next start and
+  show as unhealthy; what was running keeps running.
+
 ### Changed
 
 - **A box opened to other machines needs a password of its own.** With `ROOM_URL` set, bento no longer has a
@@ -24,6 +28,9 @@ and a release's image with its version too.
 
 ### Fixed
 
+- **An install step no longer carries on after Kubernetes refuses its change.** Most steps ignored it, so after an
+  upgrade a service could go on running its old version while the install looked fine.
+- OpenBao's key is checked on disk before the install goes on, and a full disk stops the install before the key is made.
 - `bento-check` no longer fails "archivist chat" when the reply starts with a blank line, and it shows the error when there is one.
 - onigiri waits for an agent that is restarting before it says the agent failed.
 - pip in the images is 26.3.1, which fixes the known advisories in the one Python's image brings.

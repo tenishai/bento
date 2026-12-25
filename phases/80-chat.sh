@@ -83,10 +83,10 @@ if [ -n "${ROOM_URL:-}" ]; then
 else LOCAL=1 MCP=http://127.0.0.1:9099/mcp AUTH=none; fi
 # 2. The app. The hash restarts it when a setting, the door or the box's certificate changes.
 SUM=$(cat /tmp/chat.env $KIT/overlays/chat/door.py /tmp/onigiri.md $([ $LOCAL = 1 ] || echo /state/tls/bundle.pem) | sha256sum | cut -c1-16); rm -f /tmp/chat.env
-sed -e "s/@SETTINGS@/$SUM/" -e "s/@LOCAL_MCP@/$LOCAL/" -e "s|@ROOM@|${ROOM_URL:-kobo (http://127.0.0.1:8080 unless you changed the port)}|" $KIT/overlays/chat/chat.yaml | kubectl apply -f - | grep -v unchanged || true
+sed -e "s/@SETTINGS@/$SUM/" -e "s/@LOCAL_MCP@/$LOCAL/" -e "s|@ROOM@|${ROOM_URL:-kobo (http://127.0.0.1:8080 unless you changed the port)}|" $KIT/overlays/chat/chat.yaml | applied -f -
 # 3. Its route. With no sign-in it answers this machine's names only, as kobo's MCP server does.
 if [ $LOCAL = 1 ]; then
-  kubectl apply -f - <<Y | grep -v unchanged || true
+  applied -f - <<Y
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: {name: chat-person, namespace: $N}

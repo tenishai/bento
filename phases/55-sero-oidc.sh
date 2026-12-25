@@ -2,7 +2,7 @@
 . /root/kit/env.sh; set -eu
 API=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}:{.subsets[0].ports[0].port}')
 echo "control plane endpoint: $API"
-kubectl apply -f $KIT/overlays/sero-oidc/issuer-discovery.yaml | grep -v unchanged || true
+applied -f $KIT/overlays/sero-oidc/issuer-discovery.yaml
 # sero's NetworkPolicy: replace the RFC 5737 API-server placeholder with the real endpoint.
 kubectl kustomize /root/sero/k8s/base | python3 -c "
 import sys, yaml
@@ -44,14 +44,14 @@ phase team-onboarding "{\"apply\":true,\"team\":\"ergon\",\"cluster\":\"bento\",
 # a chart elsewhere); install the same pinned chart from here.
 helm_repo external-secrets https://charts.external-secrets.io
 helm upgrade --install external-secrets $ESO_REF --version 2.6.0 --namespace external-secrets \
-  --create-namespace --set installCRDs=true --wait --timeout 5m >/dev/null && echo "eso: installed"
+  --create-namespace --set installCRDs=true --wait --timeout 5m >/dev/null; echo "eso: installed"
 kubectl label namespace external-secrets sero.dev/eso=true --overwrite >/dev/null
 kubectl create ns demo --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 phase app-onboarding '{"apply":true,"team":"home","app":"demo","cluster":"bento","k8s_namespace":"demo"}'
 STORE=$(kubectl get clustersecretstore -o name | grep sero-home-demo- | head -1 | cut -d/ -f2)
 curl -s -H "$H" -H 'Content-Type: application/json' $U/namespaces/home/secrets \
   -d '{"path":"apps/demo/creds","env":"dev","values":{"greeting":"hello from bento"},"apply":true}' | jq -c '{applied, action}'
-cat <<Y | kubectl apply -f - | grep -v unchanged || true
+cat <<Y | applied -f -
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata: {name: demo-creds, namespace: demo}
