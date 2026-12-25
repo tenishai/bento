@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-PHASES = sorted(p for p in (ROOT / "phases").glob("*.sh") if not p.name.startswith("99-"))  # 99 only reports
+PHASES = sorted(p for p in (ROOT / "phases").glob("*.sh") if not p.name.startswith("99-"))  # 99 is the final check: it reports a failure and goes on
 CHANGES = re.compile(r"\b(kubectl\b[^|;&]*\bapply\b|applied\b|helm upgrade\b)")
 
 
