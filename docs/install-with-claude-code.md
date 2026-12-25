@@ -40,7 +40,7 @@ hold everything the person has made.
    [sign-in and https](guide.md#sign-in-and-https).
 3. **Get it and start it.** `git clone https://github.com/tenishai/bento && cd bento`. For sign-in, copy
    `.env.example` to `.env` and fill in the settings that section of the guide names, all but
-   `ADMIN_PASSWORD`: the person puts that in themselves. Then `docker compose up -d`.
+   `ADMIN_PASSWORD`: the person puts that in themselves, and the box won't start without it. When they say it's there, `docker compose up -d`.
 4. **Wait until it's healthy:** `docker inspect -f '{{.State.Health.Status}}' bento`, every 15 seconds.
    The first start takes about 4 minutes after the download. After 10 minutes, read the newest file in
    `config/logs/` and look for `FAILED`.

@@ -65,10 +65,27 @@ def says(script, **env):
 signin = (ROOT / "phases/65-signin.sh").read_text()
 signin = signin[signin.index("ROOM_URL=${ROOM_URL%/}\ncase"):signin.index("\nH=")] + '\necho "ok $ROOM_URL"'
 for good in ("https://192.168.1.20:8443", "https://room.example", "https://room.example:8443/"):
-    assert says(signin, ROOM_URL=carried(good, "ROOM_URL")) == (0, f"ok {good.rstrip('/')}\n"), good
+    assert says(signin, ROOM_URL=carried(good, "ROOM_URL"), ADMIN_PASSWORD="p") == (0, f"ok {good.rstrip('/')}\n"), good
 for bad in ("http://room.example", "https://", "https://room.example/#home", "https://room.example/kobo", "https://room.example:8443#", "room.example"):
     code, out = says(signin, ROOM_URL=carried(bad, "ROOM_URL"))
     assert code == 1 and "must be https://" in out, (bad, code, out)
+# A box with sign-in doesn't start without a password of its own, and says so before it changes anything.
+start = entry[:entry.index("# k3s will not start without")]
+assert says(signin, ROOM_URL="https://room.example", ADMIN_PASSWORD="")[0] == 1   # the phase as well
+assert "mkdir" not in start and "ip route" not in start
+
+
+def starts(room, password=""):
+    env = {**os.environ, "ROOM_URL": room, "ADMIN_PASSWORD": password, "MODEL_ID": ""}
+    out = subprocess.run([SH, "-c", start + "\necho started"], env=env, capture_output=True, text=True)
+    assert (out.returncode, out.stdout) in ((0, "started\n"), (1, "")), out
+    assert out.returncode == 0 or "ADMIN_PASSWORD" in out.stderr, out
+    return out.returncode == 0
+
+
+assert starts("") and starts("", "k0b0")   # no sign-in, so no password
+for room in ("https://192.168.1.20:8443", "https://room.example", "https://localhost:8443", "x"):
+    assert not starts(room) and not starts(room, "k0b0") and starts(room, "it's # mine"), room
 # SLACK_URL: a bad one is as if it were not given.
 slack = phase[phase.index("case ${SLACK_URL:-} in *["):phase.index("case ${SLACK_URL:-} in\n")] + 'echo "<$SLACK_URL>"'
 for good in ("https://m.tailnet.ts.net", "https://m.tailnet.ts.net/box/"):

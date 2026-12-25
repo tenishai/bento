@@ -24,7 +24,8 @@ bento is for trying the suite on a machine and network you trust.
   can ask for `runtimeClassName: gvisor`, which puts gVisor's own kernel between them and the host's;
   bento's own services don't use it. gVisor's kernel itself runs inside the privileged container.
 - Without `ROOM_URL`, kobo has no sign-in: anyone who can reach the published port is an admin.
-- With `ROOM_URL`, the admin password is `k0b0` until you set `ADMIN_PASSWORD`.
+- With `ROOM_URL`, the box has one account, an admin, and anyone who can reach the address can try its
+  password. There is no default: bento won't start until you set `ADMIN_PASSWORD`.
 - With `SLACK_URL`, the box tells that address apart by the name a request asks for. A tunnel that
   rewrites that name to a local one hands the caller the whole of kobo: carry only `/slack` through
   it, or keep the name.
