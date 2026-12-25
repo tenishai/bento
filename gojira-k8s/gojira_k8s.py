@@ -11,6 +11,7 @@ Front door: kobo's folder-delivery hook. kobo POSTs {"name", "path"} to
 import json
 import logging
 import os
+import stat
 import subprocess
 import tempfile
 import threading
@@ -346,11 +347,74 @@ def remove(name: str) -> dict:
     return {"name": name, "removed": r.stdout.strip().splitlines()}
 
 
+#: How many passes in a row must find an agent's folder gone before the agent is removed.
+GONE_PASSES = 3
+_seen: set[str] = set()      # agents whose folder this process has read
+_missed: dict[str, int] = {}  # agent -> passes in a row its folder was gone
+_said: list[str] = [""]      # the last reason for keeping an agent, so it is logged once
+
+
+def _has_folder(name: str) -> bool:
+    """Whether the agent's folder is there. Raises OSError when that can't be told (an unreadable
+    or broken mount), which is not the same as gone."""
+    try:
+        return stat.S_ISREG(os.stat(Path(CFG["rooms_root"]) / "agents" / name / "bundle" / "agent.yaml").st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
+def _gone() -> list[tuple[str, str]]:
+    """The deployed agents that really look deleted. Removing one takes its memory with it, and a
+    missing /config folder looks just like every agent deleted at once (issue 53). kobo's
+    destroy calls /remove, so this only catches what that missed, and it can afford to wait:
+    an agent counts only if this process once read its folder, another agent it read is still
+    there, and GONE_PASSES passes in a row found it gone."""
+    agents = _agents()
+    if not agents:
+        return []  # a new box: kobo hasn't made the folder yet
+    try:
+        os.listdir(Path(CFG["rooms_root"]) / "agents")
+        there = {n for n, _ in agents if _has_folder(n)}
+    except OSError as exc:
+        _forget()
+        return _keep(f"removing nothing: the agents' folder can't be read ({exc.__class__.__name__})")
+    _seen.update(there)
+    lost = {n for n, _ in agents} - there
+    for n in [n for n in _missed if n not in lost]:
+        del _missed[n]
+    if not lost:
+        _said[0] = ""
+        return []
+    if not there:
+        _forget()
+        return _keep(f"removing nothing: no agent has a folder any more ({', '.join(sorted(lost))})")
+    if unknown := lost - _seen:
+        _keep(f"not removing {', '.join(sorted(unknown))}: no folder, and none read since this started")
+    for n in sorted(lost & _seen):
+        _missed[n] = _missed.get(n, 0) + 1
+        if _missed[n] == 1:
+            log.info("agent %s's folder is gone; removing the agent if %d passes in a row agree", n, GONE_PASSES)
+    return [(n, ns) for n, ns in agents if _missed.get(n, 0) >= GONE_PASSES]
+
+
+def _forget() -> None:
+    """The folder went away whole: what was read before proves nothing about what comes back."""
+    _seen.clear()
+    _missed.clear()
+
+
+def _keep(why: str) -> list[tuple[str, str]]:
+    if why != _said[0]:
+        log.warning("%s. Check kobo's agents folder (kobo/agents in the folder mounted at /config, if there is one); "
+                    "to remove an agent, delete it in kobo", why)
+        _said[0] = why
+    return []
+
+
 def reconcile() -> list[str]:
-    """kobo's folder mode sends no hook on destroy: it removes the folder.
-    Remove every agent this target deployed whose folder is gone, memory included."""
-    gone = [(n, ns) for n, ns in _agents()
-            if not (Path(CFG["rooms_root"]) / "agents" / n / "bundle" / "agent.yaml").is_file()]
+    """Remove every agent this target deployed whose folder is gone, memory included, for a
+    destroy whose /remove call never arrived."""
+    gone = _gone()
     for name, ns in gone:
         if ns == name and ns != CFG["namespace"]:
             # Its own namespace, which this target made and labelled: remove it whole.
@@ -369,7 +433,7 @@ def redeploy_all() -> None:
     for name in sorted({n for n, _ in _agents()}):
         folder = Path(CFG["rooms_root"]) / "agents" / name
         if not (folder / "bundle" / "agent.yaml").is_file():
-            continue  # reconcile removes it
+            continue  # deleted, or its folder isn't mounted: reconcile decides
         try:
             deploy(name, str(folder))
         except Exception:
