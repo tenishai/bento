@@ -56,14 +56,18 @@ spec:
         - {name: state, persistentVolumeClaim: {claimName: bootstrap-state}}
         - {name: config, hostPath: {path: "@CONFIG_DIR@", type: Directory}}
 ---
-# kobo holds the operator login's token, which lasts 24 h, and never renews
-# it. Renew it every 12 h and hand kobo the new one.
+# kobo holds the operator login's token and never renews it. Look every hour, and hand kobo a new
+# one when it changes, about weekly (box/renew-login.sh). Hourly, because after the machine wakes
+# the next look can be a whole interval away. The deadline keeps a long sleep from counting as
+# more missed runs than Kubernetes accepts.
 apiVersion: batch/v1
 kind: CronJob
 metadata: {name: kobo-token-renew, namespace: bento}
 spec:
-  schedule: "17 */12 * * *"
+  schedule: "17 * * * *"
+  startingDeadlineSeconds: 7200
   concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
   jobTemplate:
     spec:
       backoffLimit: 2
@@ -76,17 +80,6 @@ spec:
             - name: renew
               image: "@INSTALLER@"
               imagePullPolicy: Never
-              command:
-                - bash
-                - -c
-                - |
-                  set -eu
-                  ln -sfn /state/cabal /root/.cabal
-                  export CABAL_URL=http://cabal-core.cabal.svc.cluster.local:7400
-                  cbl token renew >/dev/null
-                  kubectl -n kobo create secret generic kobo-cabal --from-file=CABAL_OPERATOR_TOKEN=/root/.cabal/token \
-                    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-                  kubectl -n kobo rollout restart deploy/kobo >/dev/null
-                  kubectl -n kobo rollout status deploy/kobo --timeout=300s
+              command: [bash, /root/kit/box/renew-login.sh]
               volumeMounts: [{name: state, mountPath: /state}]
           volumes: [{name: state, persistentVolumeClaim: {claimName: bootstrap-state}}]

@@ -75,8 +75,8 @@ if [ "$(kubectl -n kobo get secret kobo-cabal -o jsonpath='{.data.CABAL_OPERATOR
   # kobo's admin calls need an `operator` token, and since cabal issue 403
   # cabal issues those only through bootstrap or /auth/renew (stack's dogfood source
   # `cabal-token:service:kobo:operator` is refused). kobo never renews, so this stopgap
-  # hands it the operator login's token, which lasts operator_token_ttl_seconds (24 h here).
-  # Compared on every boot: in a box that was off for a day, kobo's copy has expired.
+  # hands it the operator login's token. Compared on every boot, and every hour by
+  # box/renew-login.sh, which is what replaces kobo's copy while the box runs.
   kubectl -n kobo create secret generic kobo-cabal --from-file=CABAL_OPERATOR_TOKEN=/root/.cabal/token \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
   kubectl -n kobo rollout restart deploy/kobo >/dev/null 2>&1 || true

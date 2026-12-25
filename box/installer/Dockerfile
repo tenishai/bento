@@ -18,5 +18,5 @@ RUN . /root/kit/env.sh && for x in "cabal $CABAL_TAG" "sero $SERO_TAG" "bab $BAB
 COPY overlays /root/kit/overlays
 COPY phases /root/kit/phases
 COPY gojira-k8s /root/kit/gojira-k8s
-COPY box/bootstrap.sh /root/kit/box/bootstrap.sh
+COPY box/bootstrap.sh box/renew-login.sh /root/kit/box/
 ENTRYPOINT ["bash", "/root/kit/box/bootstrap.sh"]

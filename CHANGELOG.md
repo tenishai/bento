@@ -24,6 +24,11 @@ and a release's image with its version too.
   only when it has read that folder since it started, another agent's folder is still there, and three checks in a row agree.
   Deleting an agent in kobo works as before. If kobo says a delete failed, press Destroy again:
   bento no longer always cleans up after a failed one.
+- **kobo keeps working after the computer sleeps for a day or more.** kobo's login to cabal lasted 24
+  hours. If it ended during a sleep, kobo couldn't use cabal until the box was restarted. The login now lasts 30 days and is
+  renewed about weekly. One that has ended is replaced within an hour of waking; that can restart cabal, which
+  cuts off tasks running then. kobo also restarts about weekly now, not every 12 hours.
+- On a new box, the job that renews that login no longer fails while the box is still installing.
 
 ## 0.1.0 (2026-12-24)
 
