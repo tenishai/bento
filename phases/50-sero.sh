@@ -21,8 +21,9 @@ if jq -e '.initialized==false' /tmp/st >/dev/null; then
   # lose; the reply is read back, and only then takes the file's name.
   KEY=$(readlink -f /root/.bao-init.json); umask 077
   head -c 16384 /dev/zero > "$KEY.new" || { echo "can't write $KEY.new, so OpenBao was not set up: is the disk full?"; exit 1; }
-  $B operator init -key-shares=1 -key-threshold=1 -format=json > "$KEY.new"
-  jq -e '(.unseal_keys_b64[0] | length > 0) and (.root_token | length > 0)' "$KEY.new" >/dev/null \
+  $B operator init -key-shares=1 -key-threshold=1 -format=json > "$KEY.new" || true  # what came back decides, below
+  # -s: jq 1.6 calls an empty file fine.
+  [ -s "$KEY.new" ] && jq -e '(.unseal_keys_b64[0] | length > 0) and (.root_token | length > 0)' "$KEY.new" >/dev/null \
     || { echo "OpenBao's key was not saved; what there is of it is in $KEY.new"; exit 1; }
   sync "$KEY.new"; mv "$KEY.new" "$KEY"; umask 022
 fi

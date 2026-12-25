@@ -2,6 +2,7 @@
 version running and the install looking fine (issue 59)."""
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -57,7 +58,7 @@ block = text[text.index("  KEY=$(readlink"):text.index('umask 022\n', text.index
 GOOD = '{"unseal_keys_b64": ["k"], "root_token": "t"}'
 
 
-def init(reply, writable=True):
+def init(reply, writable=True, old_jq=False):
     """The file phase 50 leaves (None: none), whether it asked for a key, and the run."""
     with tempfile.TemporaryDirectory() as d:
         key = Path(d) / "state" / "bao-init.json"
@@ -67,8 +68,14 @@ def init(reply, writable=True):
         (Path(d) / "link").symlink_to(key)
         (Path(d) / "bao").write_text(f"#!/bin/sh\ntouch {d}/asked\n{reply}\n")
         (Path(d) / "bao").chmod(0o755)
+        env = {**os.environ, "B": f"{d}/bao"}
+        if old_jq:  # jq 1.6 exits 0 on an empty file
+            (Path(d) / "bin").mkdir()
+            (Path(d) / "bin/jq").write_text(f'#!/bin/sh\nfor f; do :; done\n[ -s "$f" ] || exit 0\nexec {shutil.which("jq")} "$@"\n')
+            (Path(d) / "bin/jq").chmod(0o755)
+            env["PATH"] = f"{d}/bin:{env['PATH']}"
         r = subprocess.run(["bash", "-c", "set -eu\n" + block.replace("/root/.bao-init.json", f"{d}/link")],
-                           capture_output=True, text=True, env={**os.environ, "B": f"{d}/bao"})
+                           capture_output=True, text=True, env=env)
         mode = oct(key.stat().st_mode & 0o777) if key.exists() else None
         return key.read_text().strip() if key.exists() else None, mode, (Path(d) / "asked").exists(), r
 
@@ -78,7 +85,11 @@ assert (got, mode, asked, r.returncode) == (GOOD, "0o600", True, 0), (got, mode,
 got, _, asked, r = init(f"echo '{GOOD}'", writable=False)
 assert got is None and not asked and r.returncode == 1 and "is the disk full?" in r.stdout, (got, asked, r)
 for reply in ("echo '{\"unseal_keys_b64\": [\"k'", "exit 1", "true", "echo '{\"unseal_keys_b64\": [], \"root_token\": \"t\"}'"):
-    got, _, _, r = init(reply)
-    assert got is None and r.returncode != 0, (reply, got, r)
+    for old_jq in (False, True):
+        got, _, _, r = init(reply, old_jq=old_jq)
+        assert got is None and r.returncode == 1 and "what there is of it is in" in r.stdout, (reply, old_jq, got, r)
+# The connection dropped after the whole reply came: the key is there, so it is kept.
+got, _, _, r = init(f"echo '{GOOD}'; exit 1")
+assert got == GOOD and r.returncode == 0, (got, r)
 print(f"{len(PHASES)} phases stop at a refused change")
 sys.exit(0)
