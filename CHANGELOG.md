@@ -5,6 +5,13 @@ and a release's image with its version too.
 
 ## Unreleased
 
+### Fixed
+
+- **A missing or unreadable `/config` folder no longer deletes your agents and their memory.** bento
+  removed every agent whose folder it couldn't find, checking twice a minute. It now removes one that way
+  only when it has read that folder since it started, another agent's folder is still there, and three checks in a row agree.
+  Deleting an agent in kobo works as before.
+
 ## 0.1.0 (2026-12-24)
 
 The first numbered version. Before it, images had only a commit for a tag. If you ran one of those, read Upgrading,
