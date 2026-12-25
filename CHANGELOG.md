@@ -5,6 +5,18 @@ and a release's image with its version too.
 
 ## Unreleased
 
+### Upgrading
+
+- **If your box has `ROOM_URL` and no `ADMIN_PASSWORD`, set one before you upgrade.** Until you do, bento
+  won't start, and `docker logs bento` says what to set. Your data stays as it is. Any browser already
+  signed in with the old password stays signed in for up to 7 days.
+
+### Changed
+
+- **A box opened to other machines needs a password of its own.** With `ROOM_URL` set, bento no longer starts
+  on the default password, `k0b0`. That account is an admin and can approve ergon's plans. A box with no
+  `ROOM_URL` has no sign-in and doesn't change.
+
 ### Fixed
 
 - **A missing or unreadable `/config` folder no longer deletes your agents and their memory.** bento

@@ -69,6 +69,25 @@ for good in ("https://192.168.1.20:8443", "https://room.example", "https://room.
 for bad in ("http://room.example", "https://", "https://room.example/#home", "https://room.example/kobo", "https://room.example:8443#", "room.example"):
     code, out = says(signin, ROOM_URL=carried(bad, "ROOM_URL"))
     assert code == 1 and "must be https://" in out, (bad, code, out)
+# A box other machines can reach doesn't start on the default password, and says so before it changes anything.
+start = entry[:entry.index("# k3s will not start without")]
+assert "mkdir" not in start and "ip route" not in start
+
+
+def starts(room, password=""):
+    env = {**os.environ, "ROOM_URL": room, "ADMIN_PASSWORD": password, "MODEL_ID": ""}
+    out = subprocess.run([SH, "-c", start + "\necho started"], env=env, capture_output=True, text=True)
+    assert (out.returncode, out.stdout) in ((0, "started\n"), (1, "")), out
+    assert out.returncode == 0 or "ADMIN_PASSWORD" in out.stderr, out
+    return out.returncode == 0
+
+
+here = ("", "https://localhost", "https://localhost:8443/", "https://127.0.0.1", "https://127.0.0.1:8443")
+network = ("https://192.168.1.20:8443", "https://room.example", "https://localhost.example", "https://127.0.0.1.example:8443", "http://192.168.1.20")
+for room in here:
+    assert starts(room) and starts(room, "k0b0"), room
+for room in network:
+    assert not starts(room) and not starts(room, "k0b0") and starts(room, "it's # mine"), room
 # SLACK_URL: a bad one is as if it were not given.
 slack = phase[phase.index("case ${SLACK_URL:-} in *["):phase.index("case ${SLACK_URL:-} in\n")] + 'echo "<$SLACK_URL>"'
 for good in ("https://m.tailnet.ts.net", "https://m.tailnet.ts.net/box/"):

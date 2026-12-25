@@ -33,7 +33,7 @@ model_check() {
 }
 export HOME_EMAIL=${HOME_EMAIL:-admin@home.lan}                 # the one person this install trusts
 export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@tenish.ai}             # kobo's sign-in account (box with ROOM_URL); a login name, no mail is sent
-export ADMIN_PASSWORD=${ADMIN_PASSWORD:-k0b0}                   # its password; set your own with -e ADMIN_PASSWORD on a shared network
+export ADMIN_PASSWORD=${ADMIN_PASSWORD:-k0b0}                   # its password; box/entrypoint.sh refuses this default unless ROOM_URL is on this machine
 export CABAL_TAG=v0.9.0 TECHNE_TAG=v0.22.0 SERO_TAG=v0.1.6
 # cabal, techne, daedalus and gojira install from PyPI at these versions (suite/Dockerfile).
 export BAB_TAG=v0.4.56 KOBO_TAG=v0.3.137 DAEDALUS_TAG=v0.19.1 GOJIRA_TAG=v1.10.6 ERGON_TAG=v0.3.0

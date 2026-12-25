@@ -4,6 +4,14 @@ set -eu
 # The model is optional here: with none, the room asks for it on its first page.
 : "${MODEL_ID:=}" "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
 [ -z "$MODEL_ID" ] || [ -n "$MODEL_BASE$MODEL_API_KEY" ] || { echo "MODEL_ID is set: also set MODEL_BASE (a self-hosted OpenAI-style server) or MODEL_API_KEY (a hosted model)" >&2; exit 1; }
+# ROOM_URL opens the box to other machines, and its one account is an admin: the default password,
+# which anyone can look up, is only for an address on this machine.
+case "${ROOM_URL:-}" in ''|https://localhost|https://localhost[:/]*|https://127.0.0.1|https://127.0.0.1[:/]*) ;; *)
+  case "${ADMIN_PASSWORD:-}" in ''|k0b0)
+    echo "ROOM_URL is set, so other machines can reach this box: give its admin account a password of your own. Set ADMIN_PASSWORD (in .env with Docker Compose, or -e ADMIN_PASSWORD='choose-your-own' with docker run), then start the box again. It can't be k0b0, the default. Nothing was changed." >&2
+    exit 1 ;;
+  esac ;;
+esac
 # k3s will not start without a default route (its air-gap docs say add a dummy one). A
 # network with no way out, such as a Docker --internal network, has none.
 ip route | grep -q "^default" || ip route add default dev eth0
