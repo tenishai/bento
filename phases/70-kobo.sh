@@ -37,7 +37,7 @@ rm -f /tmp/kobo-bab-token
 if [ -n "${CONFIG:-}" ]; then
   # Host folder (box/entrypoint.sh): kobo's data in /config/kobo, kobo running as PUID:PGID.
   sed -e "s/@PUID@/$PUID/g" -e "s/@PGID@/$PGID/g" $O/patch-config-host.yaml >> $O/kustomization.yaml
-  kubectl apply -f $KIT/overlays/kobo/config-host.yaml | grep -v unchanged || true
+  applied -f $KIT/overlays/kobo/config-host.yaml
   # A box that ran without the folder has its rooms in the kobo-data volume: copy them over once.
   if [ ! -e /config/kobo/kobo.db ] && kubectl -n kobo get deploy kobo -o jsonpath='{.spec.template.spec.volumes[0].persistentVolumeClaim.claimName}' 2>/dev/null | grep -qx kobo-data; then
     echo "copying kobo's data from the kobo-data volume to /config/kobo"
@@ -60,7 +60,7 @@ case ${SLACK_URL:-} in
     if [ "$(slack_host "$SLACK_URL")" = "$(slack_host "${ROOM_URL:-}")" ]; then
       kubectl -n kobo delete ingressroute/slack-door middleware/slack-door-https middleware/slack-door-closed --ignore-not-found >/dev/null
     else
-      sed "s/@SLACK_HOST@/$(slack_host "$SLACK_URL")/g" $KIT/overlays/kobo/slack-door.yaml | kubectl apply -f - | grep -v unchanged || true
+      sed "s/@SLACK_HOST@/$(slack_host "$SLACK_URL")/g" $KIT/overlays/kobo/slack-door.yaml | applied -f -
     fi ;;
   *)
     [ -z "${SLACK_URL:-}" ] || echo "SLACK_URL must start with https://; Slack is set up as if it were not given"
@@ -69,7 +69,7 @@ case ${SLACK_URL:-} in
 esac
 [ -z "$LINKS" ] || echo "sidebar_links: [$LINKS]" >> $O/config.yaml
 [ -z "$MCP" ] || echo "mcp: {$MCP}" >> $O/config.yaml
-kubectl apply -f /root/kobo/k8s/cluster/rbac.yaml | grep -v unchanged || true
+applied -f /root/kobo/k8s/cluster/rbac.yaml
 [ -s /root/.cabal/token ] || { echo "no cbl login; run phase 30 first"; exit 1; }
 if [ "$(kubectl -n kobo get secret kobo-cabal -o jsonpath='{.data.CABAL_OPERATOR_TOKEN}' 2>/dev/null | base64 -d)" != "$(cat /root/.cabal/token)" ]; then
   # kobo's admin calls need an `operator` token, and since cabal issue 403
@@ -81,7 +81,7 @@ if [ "$(kubectl -n kobo get secret kobo-cabal -o jsonpath='{.data.CABAL_OPERATOR
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
   kubectl -n kobo rollout restart deploy/kobo >/dev/null 2>&1 || true
 fi
-kubectl apply -k $O | grep -v unchanged || true
+applied -k $O
 kubectl -n kobo rollout status deploy/kobo --timeout=300s
 # kobo's directory storage expects the skills catalog folder; it creates only personas/ itself.
 kubectl -n kobo exec deploy/kobo -- mkdir -p /data/catalogs/skills

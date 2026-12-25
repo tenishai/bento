@@ -90,7 +90,7 @@ fi
 kubectl -n kobo create secret generic dex-config --from-file=config.yaml=/tmp/dex.yaml --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 rm -f /tmp/dex.yaml
 kubectl -n kobo create configmap dex-web --from-file=$KIT/overlays/dex/web --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-sed "s/@SESSIONS@/$SESSIONS/" $KIT/overlays/dex/dex.yaml | kubectl apply -f - | grep -v unchanged || true
+sed "s/@SESSIONS@/$SESSIONS/" $KIT/overlays/dex/dex.yaml | applied -f -
 kubectl -n kobo rollout restart deploy/dex >/dev/null
 kubectl -n kobo rollout status deploy/dex --timeout=180s
 if [ -n "${CONFIG:-}" ]; then cp $S/ca.crt /config/ca.crt && chown "$PUID:$PGID" /config/ca.crt; fi

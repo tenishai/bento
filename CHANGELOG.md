@@ -11,6 +11,10 @@ and a release's image with its version too.
   won't start, and `docker logs bento` says what to set. Your data stays as it is. Any browser already
   signed in with the old password stays signed in for up to 7 days.
 
+- **A start can now stop where it used to carry on.** If Kubernetes refuses a change during the install, that step
+  stops and its log says why. A box that has been hiding such a problem will say `FAILED` at the next start; what was
+  running keeps running.
+
 ### Changed
 
 - **A box opened to other machines needs a password of its own.** With `ROOM_URL` set, bento no longer has a
@@ -19,6 +23,9 @@ and a release's image with its version too.
 
 ### Fixed
 
+- **An install step no longer carries on after Kubernetes refuses its change.** Most steps ignored it, so after an
+  upgrade a service could go on running its old version while the install looked fine.
+- OpenBao's key is checked on disk before the install goes on, and a full disk stops the install before the key is made.
 - **A missing or unreadable `/config` folder no longer deletes your agents and their memory.** bento
   removed every agent whose folder it couldn't find, checking twice a minute. It now removes one that way
   only when it has read that folder since it started, another agent's folder is still there, and three checks in a row agree.

@@ -13,5 +13,5 @@ kubectl -n agentgateway create configmap agentgateway-jwks --from-file=jwks.json
 # Until kobo writes its own: a config that offers nobody anything.
 kubectl -n agentgateway get secret agentgateway-config >/dev/null 2>&1 \
   || kubectl -n agentgateway create secret generic agentgateway-config --from-file=config.yaml=$KIT/overlays/agentgateway/config-empty.yaml >/dev/null
-kubectl apply -f $KIT/overlays/agentgateway/agentgateway.yaml | grep -v unchanged || true
+applied -f $KIT/overlays/agentgateway/agentgateway.yaml
 kubectl -n agentgateway rollout status deploy/agentgateway --timeout=180s

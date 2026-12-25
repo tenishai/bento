@@ -11,8 +11,8 @@ if ! kubectl -n bab get secret bab-secrets >/dev/null 2>&1; then
   kubectl -n bab create secret generic bab-secrets --from-literal=BAB_DATABASE_URL="postgresql+psycopg://bab:$PW@postgres:5432/bab" --from-literal=BAB_FGA_TOKEN=$FGA --from-literal=BAB_CONSOLE_TOKEN=$(rand) >/dev/null
   unset PW FGA
 fi
-kubectl apply -f /root/bab/k8s/cluster/tokenreview.yaml | grep -v unchanged || true
-kubectl apply -k /root/bab/k8s/overlays/home | grep -v unchanged || true
+applied -f /root/bab/k8s/cluster/tokenreview.yaml
+applied -k /root/bab/k8s/overlays/home
 kubectl -n bab rollout status sts/postgres --timeout=240s
 kubectl -n bab rollout status deploy/openfga --timeout=240s
 kubectl -n bab rollout status deploy/bab --timeout=300s

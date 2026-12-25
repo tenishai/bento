@@ -16,7 +16,7 @@ NEW=$(kubectl -n kobo get secret model-key -o json | jq -c .data)
 if [ -n "${CONFIG:-}" ]; then ROOMS_HOSTPATH=/config/kobo
 else ROOMS_HOSTPATH=$(kubectl get pv "$(kubectl -n kobo get pvc $PVC -o jsonpath='{.spec.volumeName}')" -o jsonpath='{.spec.hostPath.path}{.spec.local.path}'); fi
 sed -e "s#@AGENT_ENV@#$AGENT_ENV#" -e "s#kobo-data#$PVC#g" -e "s#@ROOMS_HOSTPATH@#$ROOMS_HOSTPATH#" -e "s#DAEDALUS_TAG#$DAEDALUS_TAG#" \
-  $KIT/overlays/gojira-k8s/gojira-k8s.yaml | kubectl apply -f - | grep -v unchanged || true
+  $KIT/overlays/gojira-k8s/gojira-k8s.yaml | applied -f -
 kubectl -n kobo rollout status deploy/gojira-k8s --timeout=180s
 # Agents deployed before a switch of volume still mount the old one: point them at kobo's.
 for d in $(kubectl -n kobo get deploy -l gojira.dev/agent -o jsonpath='{range .items[*]}{.metadata.name}={.spec.template.spec.volumes[0].persistentVolumeClaim.claimName}{"\n"}{end}'); do
