@@ -5,6 +5,8 @@ and a release's image with its version too.
 
 ## Unreleased
 
+## 0.2.0 (2026-12-25)
+
 ### Upgrading
 
 - **If your box has `ROOM_URL` and no `ADMIN_PASSWORD`, set one before you upgrade.** Until you do, bento
@@ -15,11 +17,17 @@ and a release's image with its version too.
   stops and its log says why. A box that has been hiding such a problem will say `FAILED` at the next start and
   show as unhealthy; what was running keeps running.
 
+- **If you have ergon, update it after the box:** ask for it in Chat and approve the plan. ergon 0.3.0's login to its own
+  cabal ends 30 days after ergon was installed, and the Work page and work tools stop then. Updating later still repairs it.
+
 ### Changed
 
 - **A box opened to other machines needs a password of its own.** With `ROOM_URL` set, bento no longer has a
   default password, and it refuses the old one, `k0b0`. That account is an admin and can approve ergon's plans. A box with no
   `ROOM_URL` has no sign-in and doesn't change.
+
+- **ergon 0.4.0** (was 0.3.0). If you have ergon, ask in Chat to update it after you upgrade the box. Its login to its own cabal no
+  longer ends 30 days after it was installed, which stopped the Work page and the work tools.
 
 - **kobo 0.3.138** (was 0.3.137). **Replace** is now on every connection that takes something typed, so a password or key
   can be entered again without removing the connection and losing the access given on it.
