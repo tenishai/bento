@@ -18,6 +18,8 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
  && chmod +x /usr/local/bin/kubectl && kubectl version --client \
  && curl -fsSL https://github.com/benbjohnson/litestream/releases/download/v0.3.13/litestream-v0.3.13-linux-${arch}.tar.gz \
     | tar -xz -C /usr/local/bin litestream && litestream version
+# The image's own pip has known advisories (fixed from 26.2.0).
+RUN pip install --no-cache-dir pip==26.3.1
 # daedalus without the Claude Agent SDK or Vertex.
 RUN pip install --no-cache-dir "tenish-cabal==${CABAL}" \
       "tenish-techne[vectors]==${TECHNE}" "tenish-daedalus[a2a,slack,aws]==${DAEDALUS}" "tenish-gojira==${GOJIRA}" \
