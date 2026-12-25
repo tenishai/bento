@@ -21,6 +21,9 @@ and a release's image with its version too.
   default password, and it refuses the old one, `k0b0`. That account is an admin and can approve ergon's plans. A box with no
   `ROOM_URL` has no sign-in and doesn't change.
 
+- **kobo 0.3.138** (was 0.3.137). **Replace** is now on every connection that takes something typed, so a password or key
+  can be entered again without removing the connection and losing the access given on it.
+
 ### Added
 
 - `bento-check` tests that network rules are enforced on this machine. They are what keeps ergon's workers from
