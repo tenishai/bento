@@ -185,6 +185,10 @@ def passes(n):
     return [name for _ in range(n) for name in g.reconcile()]
 
 
+assert g.GONE_PASSES == 3
+warned = []
+g.log.warning = lambda msg, *a: warned.append(msg % a)
+
 # One agent deleted while another stays: removed, but only once enough passes agree.
 root, cluster = box("onigiri", "demo")
 shutil.rmtree(root / "agents" / "demo")
@@ -226,15 +230,31 @@ try:
 finally:
     g.os.stat = real_stat
 
+# The folder can't be listed, though a file in it can: one agent's file looks gone, and it stays.
+root, cluster = box("onigiri", "demo")
+shutil.rmtree(root / "agents" / "demo")
+real_listdir, warned[:] = g.os.listdir, []
+def refuse(path):  # noqa: E302
+    raise PermissionError(13, "Permission denied")
+g.os.listdir = refuse
+try:
+    assert passes(10) == [] and not cluster.deleted
+finally:
+    g.os.listdir = real_listdir
+assert len(warned) == 1 and "PermissionError" in warned[0], warned  # said why, once
+
 # A box started on an old volume without its /config: kobo starts empty, bento makes onigiri again,
 # and the other agents' folders were never read by this process (issue 47).
 root, cluster = box("onigiri", seen=False)
 cluster.names += ["demo", "helper"]
+warned[:] = []
 assert passes(10) == [] and not cluster.deleted
+assert len(warned) == 1 and "not removing demo, helper" in warned[0], warned
 
 # A new box, before kobo made the folder: no agents, so no warning either.
 root, cluster = box(seen=False)
-assert passes(2) == [] and g._said == [""]
+warned[:] = []
+assert passes(2) == [] and not warned
 
 # kobo's own delete still works at once, the last agent included.
 root, cluster = box("onigiri")

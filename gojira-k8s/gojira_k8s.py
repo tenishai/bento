@@ -351,7 +351,7 @@ def remove(name: str) -> dict:
 GONE_PASSES = 3
 _seen: set[str] = set()      # agents whose folder this process has read
 _missed: dict[str, int] = {}  # agent -> passes in a row its folder was gone
-_said: list[str] = [""]      # the last reason for removing nothing, so it is logged once
+_said: list[str] = [""]      # the last reason for keeping an agent, so it is logged once
 
 
 def _has_folder(name: str) -> bool:
@@ -377,7 +377,7 @@ def _gone() -> list[tuple[str, str]]:
         there = {n for n, _ in agents if _has_folder(n)}
     except OSError as exc:
         _forget()
-        return _keep(f"the agents' folder can't be read ({exc.__class__.__name__})")
+        return _keep(f"removing nothing: the agents' folder can't be read ({exc.__class__.__name__})")
     _seen.update(there)
     lost = {n for n, _ in agents} - there
     for n in [n for n in _missed if n not in lost]:
@@ -387,11 +387,13 @@ def _gone() -> list[tuple[str, str]]:
         return []
     if not there:
         _forget()
-        return _keep(f"no agent has a folder any more ({', '.join(sorted(lost))})")
+        return _keep(f"removing nothing: no agent has a folder any more ({', '.join(sorted(lost))})")
     if unknown := lost - _seen:
-        _keep(f"no folder since this started for {', '.join(sorted(unknown))}")
-    for n in lost & _seen:
+        _keep(f"not removing {', '.join(sorted(unknown))}: no folder, and none read since this started")
+    for n in sorted(lost & _seen):
         _missed[n] = _missed.get(n, 0) + 1
+        if _missed[n] == 1:
+            log.info("agent %s's folder is gone; removing the agent if %d passes in a row agree", n, GONE_PASSES)
     return [(n, ns) for n, ns in agents if _missed.get(n, 0) >= GONE_PASSES]
 
 
@@ -403,7 +405,8 @@ def _forget() -> None:
 
 def _keep(why: str) -> list[tuple[str, str]]:
     if why != _said[0]:
-        log.warning("removing nothing: %s. Check the folder mounted at /config; to remove an agent, delete it in kobo", why)
+        log.warning("%s. Check kobo's agents folder (kobo/agents in the folder mounted at /config, if there is one); "
+                    "to remove an agent, delete it in kobo", why)
         _said[0] = why
     return []
 
