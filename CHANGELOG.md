@@ -13,8 +13,8 @@ and a release's image with its version too.
 
 ### Changed
 
-- **A box opened to other machines needs a password of its own.** With `ROOM_URL` set, bento no longer starts
-  on the default password, `k0b0`. That account is an admin and can approve ergon's plans. A box with no
+- **A box opened to other machines needs a password of its own.** With `ROOM_URL` set, bento no longer has a
+  default password, and it refuses the old one, `k0b0`. That account is an admin and can approve ergon's plans. A box with no
   `ROOM_URL` has no sign-in and doesn't change.
 
 ### Fixed

@@ -18,6 +18,7 @@ fi
 ROOM_URL=${ROOM_URL%/}
 case $ROOM_URL in https://*[!A-Za-z0-9.:-]*) false ;; https://*) ;; *) false ;; esac || {
   echo "ROOM_URL ($ROOM_URL) must be https:// and an address, with a port if it has one and nothing after that"; exit 1; }
+[ -n "$ADMIN_PASSWORD" ] || { echo "ROOM_URL needs ADMIN_PASSWORD"; exit 1; }
 H=$(echo "$ROOM_URL" | sed -E 's#^https://([^/:]+).*#\1#')
 S=/state/tls; mkdir -p $S
 # 1. The CA is made once and kept; the serving certificate is re-made when the address changes.
@@ -54,7 +55,6 @@ fi
 python -c 'import json, sys; print(json.dumps({"stringData": dict(zip(["ROOM_URL", "ADMIN_EMAIL", "ADMIN_PASSWORD"], sys.argv[1:]))}))' \
   "$ROOM_URL" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" > /tmp/sign-in.json
 kubectl -n kobo patch secret kobo-sign-in --type=merge --patch-file /tmp/sign-in.json >/dev/null; rm -f /tmp/sign-in.json
-[ "$ADMIN_PASSWORD" != k0b0 ] || echo "kobo sign-in uses the default password k0b0; set ADMIN_PASSWORD to change it"
 g() { kubectl -n kobo get secret kobo-sign-in -o jsonpath="{.data.$1}" | base64 -d; }
 HASH=$(python -W ignore -c 'import crypt, sys; print(crypt.crypt(sys.argv[1], crypt.mksalt(crypt.METHOD_BLOWFISH, rounds=1024)))' "$(g ADMIN_PASSWORD)")
 # 3. Dex, rendered for this address. Its store is memory: a restart only signs Dex itself out;
