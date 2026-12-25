@@ -1,13 +1,17 @@
 . /root/kit/env.sh; set -u
 export CABAL_URL=http://127.0.0.1:7400
 ok() { printf "%-34s %s\n" "$1" "$2"; }
+# The reply in `cbl chat archivist`'s output, on one line: a model may start with a blank line. The
+# chat's own next prompt and "bye." aren't part of it.
+reply() { sed -n '/^> archivist:/,$p' | sed -e '1s/^> archivist: *//' -e 's/^> *$//' -e 's/^bye\.$//' | tr '\n' ' ' | sed -e 's/^ *//' -e 's/ *$//'; }
 pf cabal cabal-core 7400:7400; pf sero sero 8000:8000; pf bab bab 8081:8080; pf kobo kobo 8082:80; kobo_api
 # cabal's own personas call the model named in the settings, not the room's: with none this check is skipped.
 if [ -z "$MODEL_ID" ]; then
 ok "cabal: archivist chat" "SKIP cabal's own personas have no model (MODEL_ID is not set); agents use the room's"
 else
-r=$(timeout 300 cbl chat archivist <<<'In one sentence, what are you?' 2>&1 | grep '^> archivist:' | head -1)
-ok "cabal: archivist chat" "$(echo "$r" | grep -q '^> archivist: *[^ ]' && echo PASS || echo FAIL) ${r:0:90}"   # an empty reply is a failed model call
+r=$(timeout 300 cbl chat archivist <<<'In one sentence, what are you?' 2>/tmp/chat-err | reply)
+e=$(grep -m1 -iE 'error|could not reach|no token' /tmp/chat-err || true)
+ok "cabal: archivist chat" "$([ -n "$r" ] && [ -z "$e" ] && echo PASS || echo FAIL) ${e:-${r:0:90}}"   # an empty reply is a failed model call
 fi
 H="x-forwarded-email: $HOME_EMAIL"
 r=$(curl -s -H "$H" http://127.0.0.1:8000/api/namespaces)
@@ -64,6 +68,35 @@ r=$(timeout 180 kubectl -n bento run "$P" --rm -i --restart=Never --quiet --imag
   --overrides='{"spec":{"runtimeClassName":"gvisor","automountServiceAccountToken":false}}' --command -- uname -r 2>&1 | tail -1)
 kubectl -n bento delete pod "$P" --ignore-not-found --wait=false >/dev/null 2>&1   # if the timeout cut --rm short
 ok "gvisor: runtime class" "$(echo "$r" | grep -q -- '-gvisor$' && echo PASS || echo FAIL) kernel=${r:0:60}"
+# Network rules: what keeps ergon's workers from going out except through its proxy. k3s enforces them
+# with the host's kernel, so on a host where that doesn't work nothing else looks wrong. One pod reaches
+# the cluster's DNS server by its Service (routed, as traffic out of the box is) and by its pod address (the
+# same bridge); under a rule that allows nothing out it must reach neither. No outside address is
+# needed, so it works offline.
+kubectl -n bento delete pod,networkpolicy -l bento/check=network --ignore-not-found --wait=false >/dev/null 2>&1   # left by an interrupted check
+P=network-check-$(date +%s)
+DNS="$(kubectl -n kube-system get svc kube-dns -o jsonpath='{.spec.clusterIP}') $(kubectl -n kube-system get pods -l k8s-app=kube-dns --field-selector=status.phase=Running -o jsonpath='{.items[0].status.podIP}')"
+kubectl -n bento run "$P" --restart=Never --quiet --image="$IMG" --image-pull-policy=Never --labels="bento/check=network,bento/check-name=$P" \
+  --overrides='{"spec":{"automountServiceAccountToken":false,"terminationGracePeriodSeconds":0}}' --command -- sleep 300 >/dev/null 2>&1
+kubectl -n bento wait --for=condition=Ready "pod/$P" --timeout=90s >/dev/null 2>&1
+# The addresses the pod can open a connection to; "?" when the pod itself couldn't be asked.
+reached() {
+  local x; x=$(kubectl -n bento exec "$P" -- bash -c 'for a in "$@"; do timeout 3 bash -c "exec 3<>/dev/tcp/$a/53" 2>/dev/null && echo "$a"; done; echo asked' _ $DNS 2>/dev/null | tr '\n' ' ')
+  case $x in *"asked ") x=${x%asked }; echo "${x% }" ;; *) echo "?" ;; esac
+}
+r=$(reached)
+if [ "$r" != "$DNS" ]; then ok "network rules are enforced" "FAIL can't tell: with no rule the test pod reached '$r', not '$DNS'"
+else
+  kubectl apply -f - >/dev/null <<Y
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: $P, namespace: bento, labels: {bento/check: network}}
+spec: {podSelector: {matchLabels: {bento/check-name: $P}}, policyTypes: [Egress], egress: []}
+Y
+  for i in $(seq 1 10); do r=$(reached); [ -z "$r" ] && break; sleep 2; done   # k3s puts a rule in within seconds
+  ok "network rules are enforced" "$([ -z "$r" ] && echo PASS || echo "FAIL a pod that may reach nothing still reaches: $r (? means it couldn't be asked). ergon's limits on what its workers reach don't hold on this machine")"
+fi
+kubectl -n bento delete pod,networkpolicy -l bento/check=network --ignore-not-found --wait=false >/dev/null 2>&1
 if kubectl -n open-webui get deploy chat >/dev/null 2>&1; then
 r=$(kubectl -n open-webui exec deploy/chat -c open-webui -- python -c '
 import json, os, sqlite3, urllib.request as u

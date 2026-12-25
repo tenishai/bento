@@ -42,6 +42,8 @@ jobs:
           pip check
       - name: ergon's setup page, its routes and rights
         run: python tests/check_ergon.py
+      - name: How bento-check reads a reply
+        run: python tests/check_reply.py
       - name: gojira-k8s against the pinned gojira
         run: python tests/check_render.py
       - name: gojira-k8s keeps to its own namespaces and moves an agent's memory

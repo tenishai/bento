@@ -21,11 +21,19 @@ and a release's image with its version too.
   default password, and it refuses the old one, `k0b0`. That account is an admin and can approve ergon's plans. A box with no
   `ROOM_URL` has no sign-in and doesn't change.
 
+### Added
+
+- `bento-check` tests that network rules are enforced on this machine. They are what keeps ergon's workers from
+  reaching the internet except through its proxy.
+
 ### Fixed
 
 - **An install step no longer carries on after Kubernetes refuses its change.** Most steps ignored it, so after an
   upgrade a service could go on running its old version while the install looked fine.
 - OpenBao's key is checked on disk before the install goes on, and a full disk stops the install before the key is made.
+- `bento-check` no longer fails "archivist chat" when the reply starts with a blank line, and it shows the error when there is one.
+- onigiri waits for an agent that is restarting before it says the agent failed.
+- pip in the images is 26.3.1, which fixes the known advisories in the one Python's image brings.
 - **A missing or unreadable `/config` folder no longer deletes your agents and their memory.** bento
   removed every agent whose folder it couldn't find, checking twice a minute. It now removes one that way
   only when it has read that folder since it started, another agent's folder is still there, and three checks in a row agree.
