@@ -76,6 +76,8 @@ def init(reply, writable=True, old_jq=False):
             env["PATH"] = f"{d}/bin:{env['PATH']}"
         r = subprocess.run(["bash", "-c", "set -eu\n" + block.replace("/root/.bao-init.json", f"{d}/link")],
                            capture_output=True, text=True, env=env)
+        if key.exists():
+            assert not (key.parent / "bao-init.json.new").exists(), "a second copy of the key was left"
         mode = oct(key.stat().st_mode & 0o777) if key.exists() else None
         return key.read_text().strip() if key.exists() else None, mode, (Path(d) / "asked").exists(), r
 
