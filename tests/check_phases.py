@@ -51,5 +51,34 @@ r = applied('echo "deployment/a unchanged"')
 assert r.returncode == 0 and r.stdout.strip() == "went on", r
 r = applied('echo "The Deployment is invalid: field is immutable" >&2; exit 1')
 assert r.returncode != 0 and "went on" not in r.stdout and "immutable" in r.stderr, r
+# OpenBao's key: made only when it can be written, and put in place only when it is whole.
+text = (ROOT / "phases/50-sero.sh").read_text()
+block = text[text.index("  KEY=$(readlink"):text.index('umask 022\n', text.index("  KEY=$(readlink")) + len("umask 022\n")]
+GOOD = '{"unseal_keys_b64": ["k"], "root_token": "t"}'
+
+
+def init(reply, writable=True):
+    """The file phase 50 leaves (None: none), whether it asked for a key, and the run."""
+    with tempfile.TemporaryDirectory() as d:
+        key = Path(d) / "state" / "bao-init.json"
+        key.parent.mkdir()
+        if not writable:  # a folder in its way, which root can't write to either
+            (key.parent / "bao-init.json.new").mkdir()
+        (Path(d) / "link").symlink_to(key)
+        (Path(d) / "bao").write_text(f"#!/bin/sh\ntouch {d}/asked\n{reply}\n")
+        (Path(d) / "bao").chmod(0o755)
+        r = subprocess.run(["bash", "-c", "set -eu\n" + block.replace("/root/.bao-init.json", f"{d}/link")],
+                           capture_output=True, text=True, env={**os.environ, "B": f"{d}/bao"})
+        mode = oct(key.stat().st_mode & 0o777) if key.exists() else None
+        return key.read_text().strip() if key.exists() else None, mode, (Path(d) / "asked").exists(), r
+
+
+got, mode, asked, r = init(f"echo '{GOOD}'")
+assert (got, mode, asked, r.returncode) == (GOOD, "0o600", True, 0), (got, mode, asked, r)
+got, _, asked, r = init(f"echo '{GOOD}'", writable=False)
+assert got is None and not asked and r.returncode == 1 and "is the disk full?" in r.stdout, (got, asked, r)
+for reply in ("echo '{\"unseal_keys_b64\": [\"k'", "exit 1", "true", "echo '{\"unseal_keys_b64\": [], \"root_token\": \"t\"}'"):
+    got, _, _, r = init(reply)
+    assert got is None and r.returncode != 0, (reply, got, r)
 print(f"{len(PHASES)} phases stop at a refused change")
 sys.exit(0)

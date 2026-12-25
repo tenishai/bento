@@ -50,7 +50,7 @@ print("cabal settings ok")
 
 ROOT = Path(__file__).parents[1]
 phase = (ROOT / "phases/30-cabal.sh").read_text()
-longer = phase[phase.index("if grep -q '^    operator_token_ttl_seconds"):phase.index("kubectl apply -k k8s/")]
+longer = phase[phase.index("if grep -q '^    operator_token_ttl_seconds"):phase.index("applied -k k8s/")]
 for had in ("86400", "2592000", "3600"):   # only the day an earlier bento wrote is changed, and only once
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / "k8s").mkdir()
