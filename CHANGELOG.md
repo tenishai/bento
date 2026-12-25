@@ -12,8 +12,8 @@ and a release's image with its version too.
   signed in with the old password stays signed in for up to 7 days.
 
 - **A start can now stop where it used to carry on.** If Kubernetes refuses a change during the install, that step
-  stops and its log says why. A box that has been hiding such a problem will say `FAILED` at the next start; what was
-  running keeps running.
+  stops and its log says why. A box that has been hiding such a problem will say `FAILED` at the next start and
+  show as unhealthy; what was running keeps running.
 
 ### Changed
 
