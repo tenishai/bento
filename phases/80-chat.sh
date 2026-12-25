@@ -22,6 +22,7 @@ k() { kubectl -n $N get secret chat-keys -o jsonpath="{.data.$1}" | base64 -d; }
 # 1. Settings. What a person changes in Chat's own admin pages is kept in its database and wins.
 # Follow-up suggestions and tags are off: each is one more call to the model after every answer, and
 # on a small model that takes one at a time the next answer waits for them.
+# Open WebUI's release notes don't open by themselves: they are about its versions, not the box's.
 {
   cat <<Y
 WEBUI_URL=$CHAT_URL
@@ -40,6 +41,7 @@ DEFAULT_MODEL_METADATA={"toolIds": [$TOOLS]}
 DEFAULT_MODEL_PARAMS={"function_calling": "native"}
 BYPASS_EMBEDDING_AND_RETRIEVAL=true
 OFFLINE_MODE=true
+DEFAULT_INTERFACE_SETTINGS={"showChangelog": false}
 Y
   if [ -n "${ROOM_URL:-}" ]; then
     # The same Dex account as kobo. Logging out of kobo ends Chat's session too. The account is made
@@ -65,11 +67,12 @@ AIOHTTP_CLIENT_SSL_CERT_FILE=/ca/bundle.pem
 Y
   else
     # No sign-in: Traefik names the one person, by the account sign-in would use, so turning
-    # ROOM_URL on later finds the same conversations.
+    # ROOM_URL on later finds the same conversations. The name shown is the one kobo has for them.
     P=${CHAT_URL##*:}
     cat <<Y
 CORS_ALLOW_ORIGIN=http://127.0.0.1:$P;http://localhost:$P
 WEBUI_AUTH_TRUSTED_EMAIL_HEADER=X-Bento-Person
+WEBUI_AUTH_TRUSTED_NAME_HEADER=X-Bento-Name
 Y
     [ $SETUP != on ] || echo "ERGON_SETUP_TOKEN=$(kubectl -n ergon-setup get secret ergon-setup-keys -o jsonpath='{.data.token}' | base64 -d)"
     [ $SETUP = off ] || echo "ERGON_SERVE_TOKEN=$(kubectl -n ergon get secret ergon-serve -o jsonpath='{.data.token}' | base64 -d)"
@@ -90,7 +93,7 @@ if [ $LOCAL = 1 ]; then
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: {name: chat-person, namespace: $N}
-spec: {headers: {customRequestHeaders: {X-Bento-Person: "$ADMIN_EMAIL"}}}
+spec: {headers: {customRequestHeaders: {X-Bento-Person: "$ADMIN_EMAIL", X-Bento-Name: "$HOME_EMAIL"}}}
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute

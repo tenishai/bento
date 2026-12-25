@@ -36,6 +36,8 @@ and a release's image with its version too.
 - OpenBao's key is checked on disk before the install goes on, and a full disk stops the install before the key is made.
 - `bento-check` no longer fails "archivist chat" when the reply starts with a blank line, and it shows the error when there is one.
 - onigiri waits for an agent that is restarting before it says the agent failed.
+- On a new box, Chat no longer opens with Open WebUI's release notes, and with no sign-in it greets you by the name kobo has
+  for you, `admin@home.lan`, not `admin@tenish.ai`. Chat on an existing box keeps the name and settings it has.
 - pip in the images is 26.3.1, which fixes the known advisories in the one Python's image brings.
 - **A missing or unreadable `/config` folder no longer deletes your agents and their memory.** bento
   removed every agent whose folder it couldn't find, checking twice a minute. It now removes one that way
