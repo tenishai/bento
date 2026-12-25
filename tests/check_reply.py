@@ -1,5 +1,6 @@
-"""bento-check's archivist check reads the whole reply: one that starts with a blank line is a reply, and
-only the chat's own prompt and goodbye is not (issue 46)."""
+"""What bento-check reads from its helpers. The archivist's whole reply: one that starts with a blank line
+is a reply, and only the chat's own prompt and goodbye is not (issue 46). And what the network check's
+pod reaches: a pod that couldn't be asked must never look like one that reaches nothing (issue 60)."""
 import re
 import subprocess
 from pathlib import Path
@@ -16,4 +17,10 @@ for out, want in (
         ("", "")):                    # cbl stopped before it asked
     got = subprocess.run(["bash", "-c", f"{FN}\nreply"], input=HEAD + out + END, capture_output=True, text=True, check=True).stdout
     assert got == want, (out, got)
-print("replies are read whole")
+FN = re.search(r"^reached\(\) \{\n.*?^\}$", TEXT, re.M | re.S)[0]
+for kubectl, want in (("echo 10.43.0.10; echo 10.42.0.5; echo asked", "10.43.0.10 10.42.0.5"),
+                      ("echo asked", ""), ("exit 1", "?"), ("echo 10.43.0.10; exit 1", "?")):
+    got = subprocess.run(["bash", "-c", f"set -u; P=p DNS='a b'; kubectl() {{ ( {kubectl} ); }}\n{FN}\nreached"],
+                         capture_output=True, text=True, check=True).stdout.strip("\n")
+    assert got == want, (kubectl, got)
+print("replies and the network check are read right")

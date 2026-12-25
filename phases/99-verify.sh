@@ -80,7 +80,10 @@ kubectl -n bento run "$P" --restart=Never --quiet --image="$IMG" --image-pull-po
   --overrides='{"spec":{"automountServiceAccountToken":false,"terminationGracePeriodSeconds":0}}' --command -- sleep 300 >/dev/null 2>&1
 kubectl -n bento wait --for=condition=Ready "pod/$P" --timeout=90s >/dev/null 2>&1
 # The addresses the pod can open a connection to; "?" when the pod itself couldn't be asked.
-reached() { kubectl -n bento exec "$P" -- bash -c 'for a in "$@"; do timeout 3 bash -c "exec 3<>/dev/tcp/$a/53" 2>/dev/null && echo "$a"; done; echo asked' _ $DNS 2>/dev/null | tr '\n' ' ' | grep asked | sed 's/ *asked *$//' || echo "?"; }
+reached() {
+  local x; x=$(kubectl -n bento exec "$P" -- bash -c 'for a in "$@"; do timeout 3 bash -c "exec 3<>/dev/tcp/$a/53" 2>/dev/null && echo "$a"; done; echo asked' _ $DNS 2>/dev/null | tr '\n' ' ')
+  case $x in *"asked ") x=${x%asked }; echo "${x% }" ;; *) echo "?" ;; esac
+}
 r=$(reached)
 if [ "$r" != "$DNS" ]; then ok "network rules are enforced" "FAIL can't tell: with no rule the test pod reached '$r', not '$DNS'"
 else
@@ -91,7 +94,7 @@ metadata: {name: $P, namespace: bento, labels: {bento/check: network}}
 spec: {podSelector: {matchLabels: {bento/check-name: $P}}, policyTypes: [Egress], egress: []}
 Y
   for i in $(seq 1 10); do r=$(reached); [ -z "$r" ] && break; sleep 2; done   # k3s puts a rule in within seconds
-  ok "network rules are enforced" "$([ -z "$r" ] && echo PASS || echo "FAIL a pod that may reach nothing still reaches $r. ergon's limits on what its workers reach don't hold on this machine")"
+  ok "network rules are enforced" "$([ -z "$r" ] && echo PASS || echo "FAIL a pod that may reach nothing still reaches: $r (? means it couldn't be asked). ergon's limits on what its workers reach don't hold on this machine")"
 fi
 kubectl -n bento delete pod,networkpolicy -l bento/check=network --ignore-not-found --wait=false >/dev/null 2>&1
 if kubectl -n open-webui get deploy chat >/dev/null 2>&1; then
