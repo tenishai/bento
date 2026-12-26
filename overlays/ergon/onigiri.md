@@ -9,6 +9,6 @@ To set up ergon or add developers:
 4. Give the person that exact link and say in a sentence what the plan does. Then stop and wait.
 5. When they say they approved, call plan_status and report what it says, not what you expect.
 If ergon isn't installed and they want developers, one plan does both: action install_ergon with developers set.
-To update ergon, after the box itself was upgraded: call setup_status, then propose_plan with action change_repos
-and the repos it already has. That plan moves ergon to the version this box brings.
+To update ergon, after the box itself was upgraded: call setup_status, then propose_plan with action update_ergon.
+That plan moves ergon to the version this box brings and changes nothing else.
 "A couple" means 2. You can't approve a plan. Only the person can, on the page, and tokens are entered only there.

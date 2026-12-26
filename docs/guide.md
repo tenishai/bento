@@ -283,9 +283,9 @@ approve one, which takes the one-time code.
   the new one. Their calls aren't counted in kobo's Usage page. As in Chat, a model on Bedrock or Vertex
   doesn't work for them.
 - **To update ergon** after you upgrade bento, approve one more plan. An installed ergon stays on its version
-  until then, and any plan moves it to the version the new box brings. If you have nothing to change, ask in
-  Chat to update ergon: the plan sets its repos to the ones it already has. It needs the setup page, so not
-  with `ERGON_SETUP=off`.
+  until then. Ask in Chat to update ergon: that plan changes only its version. Any other plan moves it to the
+  version the new box brings too. The setup page says when the two differ. It needs the setup page, so not with
+  `ERGON_SETUP=off`.
 - **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its
   Work page and its tools in Chat. Only the setup page and its tools go. Without ergon, nothing
   of it is left running.
@@ -380,7 +380,7 @@ A box with `ROOM_URL` and no `ADMIN_PASSWORD` won't start on a version after 0.1
 
 If the box has ergon, [update it](#ergon) afterwards: it stays on its version until you do.
 
-`latest` is the newest build. A version tag such as `v0.1.0` is a release, and any other tag is the
+`latest` is the newest build. A version tag such as `v0.2.0` is a release, and any other tag is the
 commit it was built from. Set `BENTO_TAG` to stay on one.
 Going back to an older image on newer data is untested.
 
@@ -473,6 +473,10 @@ cabal's own helper, the archivist.
   never turned healthy, the next start deletes `onigiri` and makes it again by itself; if that fails
   too, destroy `onigiri` in kobo and restart the box. If the box is healthy, it won't be remade:
   destroy it and make an agent of your own.
+- **`bento-check` fails "network rules are enforced".** If it says a pod that may reach nothing still reaches
+  something, this machine isn't applying Kubernetes network rules, so ergon's developers and reviewers could reach
+  the internet without going through its proxy. Don't run ergon there until the check passes. If it says it
+  can't tell, run it again.
 - **The browser warns about the certificate.** [Trust the box's CA](#sign-in-and-https).
 
 Found a bug? [Open an issue](https://github.com/tenishai/bento/issues) with the `bento-check` table.

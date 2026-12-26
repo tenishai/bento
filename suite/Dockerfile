@@ -49,7 +49,7 @@ CMD ["/bundle"]
 
 # ergon's setup helper (phase 85). Its suite packages are in the base already, so only ergon is added.
 FROM base AS ergon-setup
-ARG ERGON=0.3.0
+ARG ERGON=0.4.0
 # Another place to install it from (a branch's archive on GitHub), for trying an unreleased one.
 ARG ERGON_FROM=
 RUN pip install --no-cache-dir --no-deps "${ERGON_FROM:-tenish-ergon==${ERGON}}" && ergon setup serve --help >/dev/null
