@@ -52,7 +52,8 @@ hold everything the person has made.
    Claude Code loads a new server when it starts, so the person may have to restart it and say "carry on
    with installing bento".
 7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
-   the person its answer. That is the first time the model is used, so a wrong key or address shows up
+   the person its answer. If the first message gets "The room did not answer", the agent is still starting:
+   wait 15 seconds and ask again. That answer is the first time the model is used, so a wrong key or address shows up
    here and not before.
 8. **Offer ergon,** and skip this step if they don't want it: developers that write code on a GitHub repo and
    reviewers for its pull requests. On a box with no sign-in, connect to its setup tools. This keeps the

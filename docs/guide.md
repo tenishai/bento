@@ -3,7 +3,7 @@
 [What happens on the first start](#what-happens-on-the-first-start) · [Settings](#settings) ·
 [Sign-in and https](#sign-in-and-https) · [Make an agent](#make-an-agent) ·
 [Connect your assistant](#connect-your-assistant) · [Chat](#chat) · [ergon](#ergon) ·
-[Cloud tools](#cloud-tools) · [Slack](#slack) ·
+[Cloud tools](#cloud-tools) · [Tool servers](#tool-servers) · [Slack](#slack) ·
 [Where your data is](#where-your-data-is) · [Upgrade](#upgrade) ·
 [Back up and restore](#back-up-and-restore) · [Stop or remove it](#stop-or-remove-it) ·
 [How fast it answers](#how-fast-it-answers) · [Troubleshooting](#troubleshooting)
@@ -292,17 +292,30 @@ approve one, which takes the one-time code.
 
 ## Cloud tools
 
-An agent can work with AWS, Google Cloud, and the workloads in a Google Cloud project's clusters.
-bab serves the tools, and the box has all three turned on. The Google Cloud and cluster tools only
-read. In AWS, an agent can change something only when its permission is above read access.
+**A box on your own machine can't connect AWS or Google Cloud yet.** kobo still lists both under **Admin**,
+**Integrations**, but the access service, bab, has to prove who it is to the cloud, and here it can't:
 
-1. In kobo, open **Admin**, **Integrations**, and connect the account or the project.
-2. kobo then puts that cloud's tools on the box's gateway.
-3. Give an agent a permission on the connection. It reaches the cloud on a short-lived session of
-   its own, so it never holds your key.
+- **Google Cloud:** bab takes its identity from the metadata server that Google runs for its own machines. Anywhere
+  else, kobo says "the permission service refused its gcp identity". The tools for a project's clusters use the same
+  connection, so they don't work either.
+- **AWS:** bab signs in with a token from the box's own Kubernetes, and AWS has to fetch that Kubernetes' public keys.
+  Their address, `kubernetes.default.svc.cluster.local`, works only inside the box, so AWS can't reach it.
 
-Until you connect an account, no cloud tool is offered to any agent. The list is `BAB_TOOLS` in
-`overlays/bab/bab.yaml` (`aws,gcp,k8s`). It isn't a setting you pass to the container.
+There is no setting for a key file. [Issue 67](https://github.com/tenishai/bento/issues/67) tracks this.
+
+The tools themselves are on (`BAB_TOOLS` in `overlays/bab/bab.yaml`). No agent is offered a cloud tool until an
+account is connected.
+
+## Tool servers
+
+An admin can connect an MCP server in kobo under **Admin**, **Integrations**, then give an agent a permission on
+it. The server's address has to start with `https://`, and its certificate has to come from a public authority such
+as Let's Encrypt. That holds for a server on this same machine too: `http://host.docker.internal:<port>` is refused,
+and a self-signed certificate fails, even one the box itself made.
+
+The box adds the connection's token to every call it sends. If your server passes a caller's token on to something else, turn
+that off. `kubernetes-mcp-server` does so by default, and its calls to the cluster then fail with a 401. Set
+`cluster_auth_mode = "kubeconfig"` in its config.
 
 ## Slack
 
@@ -477,6 +490,8 @@ cabal's own helper, the archivist.
   something, this machine isn't applying Kubernetes network rules, so ergon's developers and reviewers could reach
   the internet without going through its proxy. Don't run ergon there until the check passes. If it says it
   can't tell, run it again.
+- **A new agent says "The room did not answer".** kobo can call an agent ready a few seconds before it has finished
+  starting. Wait about 15 seconds and ask again.
 - **The browser warns about the certificate.** [Trust the box's CA](#sign-in-and-https).
 
 Found a bug? [Open an issue](https://github.com/tenishai/bento/issues) with the `bento-check` table.
