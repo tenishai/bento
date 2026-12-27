@@ -298,8 +298,8 @@ approve one, which takes the one-time code.
 - **Google Cloud:** bab takes its identity from the metadata server that Google runs for its own machines. Anywhere
   else, kobo says "the permission service refused its gcp identity". The tools for a project's clusters use the same
   connection, so they don't work either.
-- **AWS:** bab signs in with a token from the box's own Kubernetes, and AWS has to fetch that Kubernetes' public keys
-  from an address on the internet. A box has none.
+- **AWS:** bab signs in with a token from the box's own Kubernetes, and AWS has to fetch that Kubernetes' public keys.
+  Their address, `kubernetes.default.svc.cluster.local`, works only inside the box, so AWS can't reach it.
 
 There is no setting for a key file. [Issue 67](https://github.com/tenishai/bento/issues/67) tracks this.
 

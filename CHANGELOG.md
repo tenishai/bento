@@ -5,6 +5,12 @@ and a release's image with its version too.
 
 ## Unreleased
 
+### Added
+
+- `bento-check` tests that an agent can call a tool: from its own pod, through agentgateway and bab, to a small test server
+  that exists only while the check runs. It also tests that calls nobody allowed are refused. The test connection is removed
+  afterwards; bab's history keeps a line for each run.
+
 ### Changed
 
 - The guide now says that a box on your own machine can't connect AWS or Google Cloud yet, and that a tool server
