@@ -5,6 +5,11 @@ and a release's image with its version too.
 
 ## Unreleased
 
+### Changed
+
+- The guide now says that a box on your own machine can't connect AWS or Google Cloud yet, and that a tool server
+  needs an `https://` address with a public certificate. It said before that both clouds worked.
+
 ## 0.2.0 (2026-12-25)
 
 ### Upgrading
