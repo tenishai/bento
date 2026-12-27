@@ -179,7 +179,7 @@ other=$(in_room call "$GW" bento-check-mcp_echo x)         # a real token, of a 
 nobody=$(from_agent "$GW" bento-check-mcp_echo x none)     # no token at all: the gateway
 seen=$(kubectl -n kobo logs $T -c server | sort | uniq -c | xargs)
 bad=; for n in early write behind other nobody; do case ${!n} in refused*) ;; *) bad="$bad $n: ${!n:0:90};" ;; esac; done
-case $write in "refused HTTP 4"*|failed*) ;; *) bad="$bad the gateway let write by;" ;; esac
+case $write in "refused HTTP 4"*) ;; *) bad="$bad the gateway let write by;" ;; esac
 [ "$seen" = "1 called echo by $A" ] || bad="$bad the server saw: ${seen:-nothing};"
 ok "tools: other calls are refused" "$([ -z "$bad" ] && echo PASS || echo FAIL)$bad"
 # The room's own gateway takes this agent's token, and nobody without one. With no server connected, or none this

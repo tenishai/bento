@@ -50,10 +50,12 @@ assert tools.call(url, "echo", "hello", None)[0] == "refused"
 
 error = json.dumps({"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "message": "no"}}).encode()
 events = b'event: message\ndata: {"jsonrpc":"2.0","method":"notifications/message"}\n\ndata: ' + error + b"\n\n"
-assert tools.call(says(200, error), "echo", "x", "t") == ("refused", "no")
-assert tools.call(says(200, events, "text/event-stream"), "echo", "x", "t") == ("refused", "no")
+broken = error.replace(b"-32602", b"-32603")   # "upstream unreachable" and the like: nobody said no
+assert tools.call(says(200, error), "echo", "x", "t")[0] == "refused"
+assert tools.call(says(200, error.replace(b"-32602", b"-32001")), "echo", "x", "t")[0] == "refused"
+assert tools.call(says(200, events, "text/event-stream"), "echo", "x", "t")[0] == "refused"
 assert tools.call(says(400, error), "echo", "x", "t")[0] == "refused"
-for status, body in ((400, b"bad request"), (500, b"oops"), (404, b""), (502, error), (200, b"not json"), (200, b"")):
+for status, body in ((200, broken), (400, broken), (400, b"bad request"), (500, b"oops"), (404, b""), (502, error), (200, b"not json"), (200, b"")):
     assert tools.call(says(status, body), "echo", "x", "t")[0] == "failed", (status, body)
 assert tools.call("http://127.0.0.1:1/mcp", "echo", "x", "t")[0] == "failed"
 print("tool calls are read right")

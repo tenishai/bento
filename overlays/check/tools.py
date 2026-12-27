@@ -160,6 +160,16 @@ def post(url, token, body, session=None):
     return None, session
 
 
+# The JSON-RPC errors that say no: bab's, and agentgateway's for a tool the caller may not use (which comes as an
+# HTTP 400). Any other error is a call that failed.
+NO = (-32001, -32602)
+
+
+def says_no(message):
+    error = message.get("error") if isinstance(message, dict) else None
+    return isinstance(error, dict) and error.get("code") in NO
+
+
 def call(url, tool, text, token):
     """How a call ended: `answered`, `refused` (somebody said no) or `failed` (nobody could say), and what was said."""
     try:
@@ -171,15 +181,17 @@ def call(url, tool, text, token):
                                         "params": {"name": tool, "arguments": {"text": text}}}, session)
     except urllib.error.HTTPError as e:
         body = e.read().decode(errors="replace")
-        # agentgateway answers a tool the caller may not use with a 400 that says so in JSON-RPC.
-        no = e.code in (401, 403) or (e.code == 400 and '"code":-32602' in body.replace(" ", ""))
+        try:
+            no = e.code in (401, 403) or (e.code == 400 and says_no(json.loads(body)))
+        except ValueError:
+            no = False
         return ("refused" if no else "failed"), f"HTTP {e.code} {body[:300]}"
     except (OSError, ValueError) as e:
         return "failed", f"{type(e).__name__}: {e}"
     if not said:
         return "failed", "no answer"
     if "error" in said:
-        return "refused", str(said["error"].get("message"))
+        return ("refused" if says_no(said) else "failed"), str(said["error"])[:300]
     result = said.get("result") or {}
     words = " ".join(c.get("text", "") for c in result.get("content") or [])
     return ("failed" if result.get("isError") else "answered"), words
