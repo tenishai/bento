@@ -97,6 +97,99 @@ Y
   ok "network rules are enforced" "$([ -z "$r" ] && echo PASS || echo "FAIL a pod that may reach nothing still reaches: $r (? means it couldn't be asked). ergon's limits on what its workers reach don't hold on this machine")"
 fi
 kubectl -n bento delete pod,networkpolicy -l bento/check=network --ignore-not-found --wait=false >/dev/null 2>&1
+# An agent's tool call, end to end: agent -> agentgateway -> bab -> the server. A box has no tool server until
+# someone connects one, and kobo takes only public https addresses, so this brings its own: one pod with a small
+# MCP server and a second agentgateway, whose file kobo's own code writes. The room's gateway and its file are
+# left alone. The agent calls from its own pod with its own token; the connection and the access given on it
+# exist only while this runs.
+if [ -z "$A" ] || [ "$(kubectl -n "$A" get deploy "$A" -o jsonpath='{.status.availableReplicas}' 2>/dev/null)" != 1 ]; then
+  ok "tools: an agent calls one" "SKIP no agent is running to call it"
+else
+T=tool-check TOK=$(rand) TOOLS=$KIT/overlays/check/tools.py
+AGW=$(kubectl -n agentgateway get deploy agentgateway -o jsonpath='{.spec.template.spec.containers[0].image}')
+KIMG=$(kubectl -n kobo get deploy kobo -o jsonpath='{.spec.template.spec.containers[0].image}')
+in_room() { kubectl -n kobo exec $T -c room -- python /check/tools.py "$@" 2>&1 | grep -v '^command terminated' | tail -1; }
+from_agent() { kubectl -n "$A" exec -i "deploy/$A" -- python - call "$@" <"$TOOLS" 2>&1 | grep -v '^command terminated' | tail -1; }
+tools_gone() {
+  kubectl -n kobo exec $T -c room -- python /check/tools.py remove >/dev/null 2>&1
+  kubectl -n kobo delete pod/$T configmap/$T --ignore-not-found --wait=${1:-false} --timeout=60s >/dev/null 2>&1
+}
+tools_gone true   # left by an interrupted check
+trap tools_gone EXIT
+kubectl -n agentgateway get configmap agentgateway-jwks -o jsonpath='{.data.jwks\.json}' >/tmp/tool-jwks.json
+kubectl -n kobo create configmap $T --from-file=tools.py="$TOOLS" --from-file=jwks.json=/tmp/tool-jwks.json >/dev/null
+kubectl apply -f - >/dev/null <<Y
+apiVersion: v1
+kind: Pod
+metadata: {name: $T, namespace: kobo}
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 0
+  initContainers:
+    - name: config
+      image: $KIMG
+      imagePullPolicy: Never
+      command: [python, /check/tools.py, config, "$A", /cfg/config.yaml]
+      env: [{name: KOBO_CONFIG, value: /config/config.yaml}]
+      volumeMounts: [{name: check, mountPath: /check}, {name: kobo, mountPath: /config}, {name: cfg, mountPath: /cfg}]
+  containers:
+    - name: server
+      image: $IMG
+      imagePullPolicy: Never
+      command: [python3, /check/tools.py, serve]
+      env: [{name: CHECK_TOKEN, value: "$TOK"}]
+      volumeMounts: [{name: check, mountPath: /check}]
+    - name: gateway
+      image: $AGW
+      imagePullPolicy: Never
+      args: ["-f", /cfg/config.yaml]
+      readinessProbe: {httpGet: {path: /healthz/ready, port: 15021}, periodSeconds: 2}
+      volumeMounts: [{name: check, mountPath: /jwks}, {name: cfg, mountPath: /cfg}]
+    # Where kobo's code talks to bab. Its token for the gateway is a real one, of a pod nobody gave access.
+    - name: room
+      image: $KIMG
+      imagePullPolicy: Never
+      command: [sleep, "600"]
+      env:
+        - {name: KOBO_CONFIG, value: /config/config.yaml}
+        - {name: KOBO_BAB_TOKEN, valueFrom: {secretKeyRef: {name: kobo-bab, key: KOBO_BAB_TOKEN}}}
+        - {name: CHECK_TOKEN, value: "$TOK"}
+        - {name: POD_IP, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+      volumeMounts: [{name: check, mountPath: /check}, {name: kobo, mountPath: /config}, {name: token, mountPath: /var/run/secrets/tool-gateway}]
+  volumes:
+    - {name: check, configMap: {name: $T}}
+    - {name: kobo, secret: {secretName: kobo-config}}
+    - {name: cfg, emptyDir: {}}
+    - {name: token, projected: {sources: [{serviceAccountToken: {audience: agentgateway, expirationSeconds: 3600, path: token}}]}}
+Y
+if ! kubectl -n kobo wait --for=condition=Ready pod/$T --timeout=120s >/dev/null 2>&1; then
+  ok "tools: an agent calls one" "FAIL the test pod did not start: $(kubectl -n kobo get pod $T -o json | jq -r '[.status.initContainerStatuses[]?, .status.containerStatuses[]?] | map(select(.ready | not) | .name + " " + ((.state.waiting // .state.terminated // {}).reason // "not ready")) | join(", ")' 2>&1 | head -c 200)"
+else
+GW=http://$(kubectl -n kobo get pod $T -o jsonpath='{.status.podIP}'):3000/mcp
+W=$(in_room connect)
+early=$(from_agent "$GW" bento-check-mcp_echo early)      # the gateway's rules would let this through; bab must not
+W=$W$(in_room allow "$A")
+for i in 1 2 3 4 5; do r=$(from_agent "$GW" bento-check-mcp_echo hello); [ "$r" = "answered hello for $A" ] && break; sleep 3; done
+ok "tools: an agent calls one" "$([ "$r" = "answered hello for $A" ] && echo PASS || echo FAIL) ${W:+$W; }${r:0:160}"
+# Each of these must be refused, and by its own guard. What reached the server settles it: one call, the allowed one.
+write=$(from_agent "$GW" bento-check-mcp_change x)        # a tool the agent wasn't given: the gateway (an HTTP 4xx)
+behind=$(from_agent http://bab.bab.svc.cluster.local:8080/mcp/bento-check change x)   # the same, going round the gateway: bab
+other=$(in_room call "$GW" bento-check-mcp_echo x)         # a real token, of a pod that is no agent: bab
+nobody=$(from_agent "$GW" bento-check-mcp_echo x none)     # no token at all: the gateway
+seen=$(kubectl -n kobo logs $T -c server | sort | uniq -c | xargs)
+bad=; for n in early write behind other nobody; do case ${!n} in refused*) ;; *) bad="$bad $n: ${!n:0:90};" ;; esac; done
+case $write in "refused HTTP 4"*|failed*) ;; *) bad="$bad the gateway let write by;" ;; esac
+[ "$seen" = "1 called echo by $A" ] || bad="$bad the server saw: ${seen:-nothing};"
+ok "tools: other calls are refused" "$([ -z "$bad" ] && echo PASS || echo FAIL)$bad"
+# The room's own gateway takes this agent's token, and nobody without one. With no server connected, or none this
+# agent may use, it answers a token it took with "failed to send message"; one it doesn't take is a 401.
+LIVE=http://agentgateway.agentgateway.svc.cluster.local:3000/mcp
+r=$(from_agent $LIVE "" x) n=$(from_agent $LIVE "" x none)
+ok "tools: the room's gateway" "$(case "$r/$n" in answered*/refused\ HTTP\ 401*) echo "PASS it takes $A's token" ;; "failed HTTP 500"*"failed to send message"*/refused\ HTTP\ 401*) echo "PASS it takes $A's token, and has no tools for it" ;; *) echo "FAIL with a token: ${r:0:80}, without: ${n:0:80}" ;; esac)"
+fi
+tools_gone; trap - EXIT
+fi
 if kubectl -n open-webui get deploy chat >/dev/null 2>&1; then
 r=$(kubectl -n open-webui exec deploy/chat -c open-webui -- python -c '
 import json, os, sqlite3, urllib.request as u
