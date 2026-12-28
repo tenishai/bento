@@ -90,6 +90,32 @@ ask("POST", "/v1/chat/completions", {**hello, "messages": [{"role": "system", "c
                                                            *hello["messages"], {"role": "system", "content": "Be brief."}]})
 assert seen["body"]["messages"] == [{"role": "system", "content": f"{words}\n\nBe kind.\n\nBe brief."}, *hello["messages"]], seen
 
+# The answer from before there was a model stays in Chat's conversation. No model sees it, under any name,
+# and what the person said around it is one message. Anything else that speaks of a model is left alone.
+door.read_state, door._seen = lambda: {}, (0.0, {})
+told = json.loads(ask("POST", "/v1/chat/completions", hello)[1])["choices"][0]["message"]
+door.read_state, door._seen = lambda: state, (0.0, {})
+def user(content): return {"role": "user", "content": content}  # noqa: E302, E704
+def text(content): return {"type": "text", "text": content}  # noqa: E302, E704
+picture = {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA"}}
+near = {"role": "assistant", "content": "You asked why I said: " + told["content"]}
+calls = {**told, "tool_calls": [{"id": "1", "type": "function", "function": {"name": "f", "arguments": "{}"}}]}
+fine = {"role": "assistant", "content": "Hello."}
+for sent, want in [
+    ([user("hi"), told, user("now?")], [user("hi\n\nnow?")]),
+    ([user("hi"), told, user("now?"), told, user("and now?")], [user("hi\n\nnow?\n\nand now?")]),
+    ([user("hi"), {**told, "content": [text(told["content"])]}, user("now?")], [user("hi\n\nnow?")]),
+    ([user("hi"), told, user([text("this?"), picture])], [user([text("hi"), text("this?"), picture])]),
+    ([user("hi"), fine, user("a"), told, user("b"), fine, user("c")], [user("hi"), fine, user("a\n\nb"), fine, user("c")]),
+    ([told, user("hi")], [user("hi")]),
+    ([user("hi"), near, user("now?")], None), ([user("a"), user("b")], None), ([user(told["content"])], None),
+    ([user("hi"), calls, {"role": "tool", "tool_call_id": "1", "content": "ok"}, user("now?")], None),
+]:
+    for name in ("onigiri", "mine"):
+        assert ask("POST", "/v1/chat/completions", {"model": name, "messages": sent})[0] == 200
+        got = seen["body"]["messages"]
+        assert (got[1:] if name == "onigiri" else got) == (want or sent), (name, sent, got)
+
 # No model sees a key a person pastes. Built from halves, so no scanner takes this file for a leak.
 keys = [a + b for a, b in [("ghp_", "a1B2" * 9), ("github_pat_", "a1B2_" * 9), ("glpat-", "a1B2-" * 5), ("sk-ant-", "api03-" + "x9-Y" * 12),
                            ("sk-", "proj-" + "x9Y" * 12), ("xoxb-", "123-456-abc"), ("AKIA", "ABCD" * 4), ("AIza", "a1B2x" * 7),

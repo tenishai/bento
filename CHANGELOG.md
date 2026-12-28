@@ -16,6 +16,12 @@ and a release's image with its version too.
 - The guide now says that a box on your own machine can't connect AWS or Google Cloud yet, and that a tool server
   needs an `https://` address with a public certificate. It said before that both clouds worked.
 
+### Fixed
+
+- In Chat, onigiri could keep saying it needed a model after you had given it one, for as long as you stayed in the same
+  conversation. It now carries on as normal. A conversation where it has already said so in its own words can stay
+  stuck: start a new chat.
+
 ## 0.2.0 (2026-12-25)
 
 ### Upgrading
