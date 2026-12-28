@@ -69,6 +69,13 @@ case ${SLACK_URL:-} in
 esac
 [ -z "$LINKS" ] || echo "sidebar_links: [$LINKS]" >> $O/config.yaml
 [ -z "$MCP" ] || echo "mcp: {$MCP}" >> $O/config.yaml
+# kobo reads these files only when it starts. Their hash on its pod restarts it when one changes, such
+# as when Chat is turned on later: until then kobo refuses Chat's connection (phase 80).
+cat >> $O/kustomization.yaml <<Y
+  - target: {kind: Deployment, name: kobo}
+    patch: |
+      - {op: add, path: /spec/template/metadata/annotations/bento~1config, value: "$(cat $O/config.yaml $O/org.yaml $O/gh | sha256sum | cut -c1-16)"}
+Y
 applied -f /root/kobo/k8s/cluster/rbac.yaml
 [ -s /root/.cabal/token ] || { echo "no cbl login; run phase 30 first"; exit 1; }
 if [ "$(kubectl -n kobo get secret kobo-cabal -o jsonpath='{.data.CABAL_OPERATOR_TOKEN}' 2>/dev/null | base64 -d)" != "$(cat /root/.cabal/token)" ]; then
