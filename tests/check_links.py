@@ -93,6 +93,25 @@ for good in ("https://m.tailnet.ts.net", "https://m.tailnet.ts.net/box/"):
 for bad in ("https://m.tailnet.ts.net/#x", 'https://m"}', "https://m\n"):
     code, out = says(slack, SLACK_URL=carried(bad, "SLACK_URL"))
     assert code == 0 and "as if it were not given" in out and out.endswith("<>\n"), (bad, code, out)
+# kobo restarts when its settings change, and only then: its pod carries their hash (issue 72).
+settings = phase[phase.index('[ -z "$LINKS" ] || echo "sidebar_links'):phase.index("applied -f /root/kobo/k8s/cluster/rbac.yaml")]
+assert "applied -k $O" in phase[phase.index(settings) + len(settings):]   # written before kobo is applied
+
+
+def pod_hash(mcp="", org="a"):
+    with tempfile.TemporaryDirectory() as o:
+        for name, text in {"config.yaml": "room: home\n", "org.yaml": org, "gh": "x", "kustomization.yaml": "patches:\n"}.items():
+            (Path(o) / name).write_text(text)
+        code, _ = says(f"set -u\n{settings}", O=o, LINKS="", MCP=mcp)
+        assert code == 0
+        line = next(x for x in (Path(o) / "kustomization.yaml").read_text().splitlines() if "annotations/bento~1config" in x)
+        value = line.rsplit('value: "', 1)[1].removesuffix('"}')
+        assert len(value) == 16, line
+        return value
+
+
+assert pod_hash() == pod_hash() != pod_hash(mcp='redirect_hosts: ["192.168.1.20:8444"]')
+assert pod_hash() != pod_hash(org="b")
 # CHAT_URL: chat_on says why.
 assert "Chat is off" in says(". ./env.sh; chat_on || :", CHAT_URL=carried("http://127.0.0.1:8081/#x", "CHAT_URL"), ROOM_URL="")[1]
 print("links ok")

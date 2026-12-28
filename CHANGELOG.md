@@ -21,6 +21,8 @@ and a release's image with its version too.
 - In Chat, onigiri could keep saying it needed a model after you had given it one, for as long as you stayed in the same
   conversation. It now carries on as normal. A conversation where it has already said so in its own words can stay
   stuck: start a new chat.
+- Turning Chat on for a box that was already installed with sign-in failed, and the box showed as unhealthy. kobo kept
+  its old settings and refused Chat's connection. kobo now restarts when bento changes its settings.
 
 ## 0.2.0 (2026-12-25)
 
