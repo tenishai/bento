@@ -7,7 +7,8 @@ Calls go straight to the model's server, so the room's per-agent spend limits do
 
 The first name in the list is `onigiri`: the first of those models (kobo keeps them in name order)
 with onigiri.md in front of the conversation. It is listed on a box with no model too, and says
-where to give it one.
+where to give it one. Chat saves that answer and sends it back with every later message, so it is
+taken out before a model sees the conversation: a model that reads it repeats it.
 
 Common kinds of keys and tokens (SECRET) are blanked before a model sees them. One that is split up,
 encoded, or of a kind not listed gets through, and Chat's own database has what the person typed.
@@ -45,6 +46,7 @@ KOBO = os.environ.get("KOBO_ADDRESS", "http://kobo.kobo.svc.cluster.local")
 NO_KEY = {"", "none", "no-auth", "sk-no-auth", "EMPTY"}   # kobo's marks for a server that takes no key
 MAX_BODY = 64 * 1024 * 1024   # a chat with pictures in it
 ONIGIRI = "onigiri"
+NO_MODEL = "I'm onigiri, and I need a model before I can talk."   # how _no_model starts, and how without_no_model knows it
 KEY = os.environ.get("DOOR_KEY", "")
 BOX = "box"
 ERGON = os.environ.get("ERGON_ADDRESS", "http://ergon-serve.ergon.svc.cluster.local:8090")
@@ -68,6 +70,31 @@ def blank_keys(value):
     if isinstance(value, dict):
         return {k: v if k == "url" and str(v).startswith("data:") else blank_keys(v) for k, v in value.items()}
     return value
+
+
+def parts_of(content) -> list:
+    """A message's content as a list of parts, whichever of the two shapes it came in."""
+    return [{"type": "text", "text": content}] if isinstance(content, str) else content or []
+
+
+def without_no_model(messages: list) -> list:
+    """The conversation without the door's own answer from before the room had a model.
+
+    What the person said on each side of it becomes one message: some models refuse two in a row."""
+    out, dropped = [], False
+    for m in messages:
+        said = m.get("content")
+        if m.get("role") == "assistant" and not m.get("tool_calls") and "".join(p.get("text") or "" for p in parts_of(said)).startswith(NO_MODEL):
+            dropped = True
+            continue
+        if dropped and out and out[-1].get("role") == m.get("role") == "user":
+            before = out[-1].get("content")
+            both = f"{before}\n\n{said}" if isinstance(before, str) and isinstance(said, str) else parts_of(before) + parts_of(said)
+            out[-1] = {**m, "content": both}
+        else:
+            out.append(m)
+        dropped = False
+    return out
 
 
 def as_onigiri(messages: list) -> list:
@@ -138,8 +165,7 @@ class Door(BaseHTTPRequestHandler):
 
     def _no_model(self, stream: bool) -> None:
         """onigiri's one answer on a box with no model Chat can use."""
-        text = ("I'm onigiri, and I need a model before I can talk. Open "
-                f"{os.environ.get('ROOM') or 'the room'} and give it one: a key from Anthropic or OpenAI, or the "
+        text = (f"{NO_MODEL} Open {os.environ.get('ROOM') or 'the room'} and give it one: a key from Anthropic or OpenAI, or the "
                 "address of a model you run. (Chat can't use a model on Bedrock or Vertex.) Then come back and say hello again.")
         reply = {"id": "no-model", "created": int(time.time()), "model": ONIGIRI}
         if not stream:
@@ -273,6 +299,8 @@ class Door(BaseHTTPRequestHandler):
                 asked = blank_keys(json.loads(body or b"{}"))
                 onigiri = asked.get("model") == ONIGIRI
                 model = next(iter(known.values()), None) if onigiri else known.get(asked.get("model"))
+                if asked.get("messages"):
+                    asked["messages"] = without_no_model(asked["messages"])
                 if onigiri:
                     asked["messages"] = as_onigiri(asked.get("messages") or [])
             except (ValueError, AttributeError, TypeError):
