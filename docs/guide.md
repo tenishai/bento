@@ -438,10 +438,12 @@ back to 0.3.0 partway: only the last two copies are kept, and each change of ver
    docker exec bento kubectl -n cabal logs deploy/cabal-core -c cabal-core --tail 5
    ```
 3. Put back `cabal_cabal-data` and `cabal_cabal-litestream-replica` with the commands above, both from the copy
-   dated when you upgraded to 0.3.0, not the newer one that step 1 made.
+   dated when you upgraded to 0.3.0, not the newer one that step 1 made. With `docker run`, use `docker stop bento`
+   and `docker start bento` around them.
 
-If you had updated ergon, it stays on 0.6.0 and keeps working. Chat and the setup page will offer to move it to the
-version 0.2.0 brings: don't approve that, or any other ergon plan, because the older ergon can't open its database.
+If ergon is on 0.6.0, whether you updated it or first installed it on 0.3.0, it stays there and keeps working. Chat
+and the setup page will offer to move it to the version 0.2.0 brings: don't approve that, or any other plan for ergon
+on the setup page, because the older ergon can't open its database.
 
 ## Back up and restore
 
