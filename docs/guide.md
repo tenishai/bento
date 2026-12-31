@@ -25,7 +25,8 @@ install carries on in the background. Until it finishes, `docker ps` shows `heal
 the web page may not load. Docker Desktop and Podman are untested.
 
 Measured on a 12-core server with 61 GB of memory. The same server limited to 2 processors and 4 GB
-took about 6 minutes to install. At 100 Mbps, the download alone is over 2.5 minutes.
+took about 6 minutes to install. At 100 Mbps, the download alone is over 2.5 minutes. The table is from an earlier
+version: four test installs of 0.3.0 took 4 to 6 minutes, not counting the download.
 
 | Step | In the install log | Time |
 |---|---|---|

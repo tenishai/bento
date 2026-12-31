@@ -42,7 +42,7 @@ hold everything the person has made.
    `.env.example` to `.env` and fill in the settings that section of the guide names, all but
    `ADMIN_PASSWORD`: the person puts that in themselves, and the box won't start without it. When they say it's there, `docker compose up -d`.
 4. **Wait until it's healthy:** `docker inspect -f '{{.State.Health.Status}}' bento`, every 15 seconds.
-   The first start takes about 4 minutes after the download. After 10 minutes, read the newest file in
+   The first start takes 4 to 6 minutes after the download. After 10 minutes, read the newest file in
    `config/logs/` and look for `FAILED`.
 5. **Hand over for the model.** Ask the person to open the box (<http://127.0.0.1:8080>, or its
    `ROOM_URL`) and answer the first page from the table above. A server on this same machine is
