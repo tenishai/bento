@@ -285,7 +285,7 @@ approve one, which takes the one-time code.
 - **To update ergon** after you upgrade bento, approve one more plan. An installed ergon stays on its version
   until then. Ask in Chat to update ergon: that plan changes only its version. Any other plan moves it to the
   version the new box brings too. The setup page says when the two differ. It needs the setup page, so not with
-  `ERGON_SETUP=off`.
+  `ERGON_SETUP=off`. The update restarts ergon and cuts off the tasks it is running, so let them finish first.
 - **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its
   Work page and its tools in Chat. Only the setup page and its tools go. Without ergon, nothing
   of it is left running.
@@ -393,7 +393,7 @@ A box with `ROOM_URL` and no `ADMIN_PASSWORD` won't start on a version after 0.1
 
 If the box has ergon, [update it](#ergon) afterwards: it stays on its version until you do.
 
-`latest` is the newest build. A version tag such as `v0.2.0` is a release, and any other tag is the
+`latest` is the newest build. A version tag such as `v0.3.0` is a release, and any other tag is the
 commit it was built from. Set `BENTO_TAG` to stay on one.
 Going back to an older image on newer data is untested.
 
@@ -490,6 +490,12 @@ cabal's own helper, the archivist.
   something, this machine isn't applying Kubernetes network rules, so ergon's developers and reviewers could reach
   the internet without going through its proxy. Don't run ergon there until the check passes. If it says it
   can't tell, run it again.
+- **`bento-check` fails a line that starts with "tools:".** "an agent calls one" means no agent can use a tool, so look at
+  bab and agentgateway in the table. If "other calls are refused" names a call that got through, disconnect your tool servers and
+  [report it privately](../SECURITY.md).
+- **kobo says it couldn't delete an agent.** Press **Destroy** again.
+- **Tasks were cut off after the machine woke up.** After a long sleep the box may have to restart cabal to renew its login,
+  which ends the tasks running then. Give them again.
 - **A new agent says "The room did not answer".** kobo can call an agent ready a few seconds before it has finished
   starting. Wait about 15 seconds and ask again.
 - **The browser warns about the certificate.** [Trust the box's CA](#sign-in-and-https).

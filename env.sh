@@ -34,9 +34,9 @@ model_check() {
 export HOME_EMAIL=${HOME_EMAIL:-admin@home.lan}                 # the one person this install trusts
 export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@tenish.ai}             # kobo's sign-in account (box with ROOM_URL); a login name, no mail is sent
 export ADMIN_PASSWORD=${ADMIN_PASSWORD:-}                       # its password; there is no default
-export CABAL_TAG=v0.9.0 TECHNE_TAG=v0.22.0 SERO_TAG=v0.1.6
+export CABAL_TAG=v0.10.0 TECHNE_TAG=v0.22.0 SERO_TAG=v0.1.6
 # cabal, techne, daedalus and gojira install from PyPI at these versions (suite/Dockerfile).
-export BAB_TAG=v0.4.56 KOBO_TAG=v0.3.138 DAEDALUS_TAG=v0.19.1 GOJIRA_TAG=v1.10.6 ERGON_TAG=v0.4.0
+export BAB_TAG=v0.4.56 KOBO_TAG=v0.3.138 DAEDALUS_TAG=v0.19.1 GOJIRA_TAG=v1.10.6 ERGON_TAG=v0.6.0
 export OPENBAO_CHART=0.28.4 HELM_VERSION=v3.19.0
 export PATH=/opt/helm3:/root/.local/bin:$PATH
 export GIT_TERMINAL_PROMPT=0
