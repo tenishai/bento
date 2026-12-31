@@ -10,10 +10,12 @@ and a release's image with its version too.
 ### Upgrading
 
 - **cabal's database changes format at the first start.** The box copies every volume first, as it does for each new image, so
-  there is a copy to go back to.
+  there is a copy to go back to. 0.2.0 can't open the new format: the guide has [the steps for going
+  back](docs/guide.md#go-back-from-030-to-020).
 
 - **If you have ergon, update it after the box:** ask for it in Chat and approve the plan. ergon's own cabal changes format then too.
-  Let running work finish first: the update restarts ergon.
+  Let running work finish first, because the update restarts ergon. If some time has passed since the box's upgrade,
+  [back up](docs/guide.md#back-up-and-restore) again: the box made its copy then, not now.
 
 - **ergon's reviewers cost more on Claude Code.** After the update, Prudence runs Claude Opus 5.6 at high effort, and Constance and
   Temperance run Sonnet 5.6. They find more and block more, and a review by all three goes from about $0.71 to $2.30 at list
@@ -28,7 +30,7 @@ and a release's image with its version too.
 ### Changed
 
 - **ergon 0.6.0** (was 0.4.0). A developer with a question now says so and stops, instead of guessing. Prudence's reviews name the
-  version of her instructions. ergon's new plans aren't part of a box yet.
+  version of her instructions. ergon's plans for longer work (`ergon plan`) aren't part of a box yet.
 
 - **cabal 0.10.0** (was 0.9.0). Tasks waiting for a busy or stopped agent no longer keep other agents' tasks from starting.
 
