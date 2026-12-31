@@ -36,7 +36,7 @@ docker compose up -d
 tail -f config/logs/install-*.log     # watch the install; appears after about a minute
 ```
 
-The first start takes about 4 minutes. When `docker ps` shows `healthy`, open
+The first start takes 4 to 6 minutes after the download. When `docker ps` shows `healthy`, open
 <http://localhost:8080>. A restart takes 1 to 1.5 minutes.
 
 Have Claude Code? [It can install bento for you](docs/install-with-claude-code.md).
