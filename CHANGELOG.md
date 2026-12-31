@@ -17,7 +17,7 @@ and a release's image with its version too.
 
 - **ergon's reviewers cost more on Claude Code.** After the update, Prudence runs Claude Opus 5.6 at high effort, and Constance and
   Temperance run Sonnet 5.6. They find more and block more, and a review by all three goes from about $0.71 to $2.30 at list
-  price, or uses that much more of your Claude plan. Reviewers on the box's own model don't change.
+  price, or uses that much more of your Claude plan. Reviewers on the box's own model keep that model.
 
 ### Added
 

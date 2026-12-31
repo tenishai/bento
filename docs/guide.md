@@ -261,7 +261,9 @@ Then give it work in Chat:
 
 1. Ask, and say what you want done: "have a developer fix this: ...", with the issue's text pasted in. The
    developers have the repo's deploy key and no GitHub token, so they can't read a private repo's issues.
-2. Ask "how is it going?" until the answer names the branch the developer pushed.
+2. Ask "how is it going?" until the answer says the work is done and names the branch the developer pushed.
+   If the developer has a question instead, the work isn't finished, even if there is a branch: answer in
+   Chat, and ask for a developer to carry on from that branch with your answer.
 3. Open the pull request from that branch yourself, then give Chat its number: "ask the reviewers to check
    pull request 3". They check it and post on it. Labelling it `ready-for-review` on GitHub does the same;
    a new repo doesn't have that label, so create it once, under **Issues**, **Labels**.
@@ -490,9 +492,11 @@ cabal's own helper, the archivist.
   something, this machine isn't applying Kubernetes network rules, so ergon's developers and reviewers could reach
   the internet without going through its proxy. Don't run ergon there until the check passes. If it says it
   can't tell, run it again.
-- **`bento-check` fails a line that starts with "tools:".** "an agent calls one" means no agent can use a tool, so look at
-  bab and agentgateway in the table. If "other calls are refused" names a call that got through, disconnect your tool servers and
-  [report it privately](../SECURITY.md).
+- **`bento-check` fails a line that starts with "tools:".** If "an agent calls one" says the test pod did not
+  start, the check couldn't run: fix the reason it names and run it again. Otherwise the test call failed, so look at the
+  "bab" and "the room's gateway" lines. "the room's gateway" means the gateway your agents use didn't take an agent's
+  token, or didn't refuse a call without one. If "other calls are refused" names a call that got through, disconnect
+  your tool servers and [report it privately](../SECURITY.md).
 - **kobo says it couldn't delete an agent.** Press **Destroy** again.
 - **Tasks were cut off after the machine woke up.** After a long sleep the box may have to restart cabal to renew its login,
   which ends the tasks running then. Give them again.

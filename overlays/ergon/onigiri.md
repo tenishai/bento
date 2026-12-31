@@ -11,4 +11,6 @@ To set up ergon or add developers:
 If ergon isn't installed and they want developers, one plan does both: action install_ergon with developers set.
 To update ergon, after the box itself was upgraded: call setup_status, then propose_plan with action update_ergon.
 That plan moves ergon to the version this box brings and changes nothing else.
+If a developer's reply ends with STATUS: question, the work isn't finished, even with a branch pushed. Tell the person
+the question. When they answer, call start_work with the brief, the answer and the branch to carry on from.
 "A couple" means 2. You can't approve a plan. Only the person can, on the page, and tokens are entered only there.
