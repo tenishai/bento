@@ -397,7 +397,8 @@ If the box has ergon, [update it](#ergon) afterwards: it stays on its version un
 
 `latest` is the newest build. A version tag such as `v0.3.0` is a release, and any other tag is the
 commit it was built from. Set `BENTO_TAG` to stay on one.
-Going back to an older image on newer data is untested.
+An older image can't always read newer data: [from 0.3.0 to 0.2.0](#go-back-from-030-to-020) takes a few steps, and
+other versions are untested.
 
 The first start on a new image copies every volume (agents' memories, cabal, sero, bab's
 database) into the `bento-data` volume, at `bento-volume-copies/<date>-<old version>`, before
@@ -421,6 +422,24 @@ docker run --rm -v bento-data:/d alpine sh -c \
    cp -a /d/bento-volume-copies/<copy>/<old folder>/. /d/storage/<current folder>/'
 docker compose start
 ```
+
+### Go back from 0.3.0 to 0.2.0
+
+0.2.0's cabal can't open the database 0.3.0 made, so cabal's two volumes have to go back too. cabal then holds
+what it held before the upgrade; everything else stays as it is now. The order matters: volumes put back before
+0.2.0 has started once are changed again.
+
+1. Set `BENTO_TAG=v0.2.0` in `.env` (with `docker run`, use that tag in the command) and start the box.
+2. Wait until this shows `Can't locate revision`, which can take five minutes. 0.2.0's cabal is then in place:
+
+   ```sh
+   docker exec bento kubectl -n cabal logs deploy/cabal-core -c cabal-core --tail 5
+   ```
+3. Put back `cabal_cabal-data` and `cabal_cabal-litestream-replica` with the commands above, both from the copy
+   dated when you upgraded to 0.3.0, not the newer one that step 1 made.
+
+If you had updated ergon, it stays on 0.6.0 and keeps working. Chat and the setup page will offer to move it to the
+version 0.2.0 brings: don't approve that, or any other ergon plan, because the older ergon can't open its database.
 
 ## Back up and restore
 
