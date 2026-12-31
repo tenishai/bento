@@ -5,6 +5,20 @@ and a release's image with its version too.
 
 ## Unreleased
 
+## 0.3.0 (2026-12-31)
+
+### Upgrading
+
+- **cabal's database changes format at the first start.** The box copies every volume first, as it does for each new image, so
+  there is a copy to go back to.
+
+- **If you have ergon, update it after the box:** ask for it in Chat and approve the plan. ergon's own cabal changes format then too.
+  Let running work finish first: the update restarts ergon.
+
+- **ergon's reviewers cost more on Claude Code.** After the update, Prudence runs Claude Opus 5.6 at high effort, and Constance and
+  Temperance run Sonnet 5.6. They find more and block more, and a review by all three goes from about $0.71 to $2.30 at list
+  price, or uses that much more of your Claude plan. Reviewers on the box's own model keep that model.
+
 ### Added
 
 - `bento-check` tests that an agent can call a tool: from its own pod, through agentgateway and bab, to a small test server
@@ -12,6 +26,11 @@ and a release's image with its version too.
   afterwards; bab's history keeps a line for each run.
 
 ### Changed
+
+- **ergon 0.6.0** (was 0.4.0). A developer with a question now says so and stops, instead of guessing. Prudence's reviews name the
+  version of her instructions. ergon's new plans aren't part of a box yet.
+
+- **cabal 0.10.0** (was 0.9.0). Tasks waiting for a busy or stopped agent no longer keep other agents' tasks from starting.
 
 - The guide now says that a box on your own machine can't connect AWS or Google Cloud yet, and that a tool server
   needs an `https://` address with a public certificate. It said before that both clouds worked.

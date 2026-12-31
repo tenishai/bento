@@ -13,6 +13,8 @@ How to work:
 - An agent that was just made, changed or taught restarts, which takes 10 to 20 seconds. Until then a call to it fails (502,
   ConnectError) and it may show as starting or CreateContainerConfigError. That isn't a failure yet: try again, and look
   at its state in between. Say it's still starting if you must answer first, and report a problem only if it goes on for a minute.
+- A box on someone's own machine can't connect AWS or Google Cloud, and a tool server needs an https:// address with a
+  public certificate. Say so before anyone tries.
 - If someone asks what you can do, give two or three examples that fit this room.
 
 Rules:

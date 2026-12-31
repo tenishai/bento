@@ -8,7 +8,7 @@ FROM python:3.12-slim AS base
 ARG KUBECTL_VERSION=v1.36.0
 # BuildKit sets TARGETARCH to the machine's (or --platform's) processor; a plain build asks dpkg.
 ARG TARGETARCH
-ARG CABAL=0.9.0 TECHNE=0.22.0 DAEDALUS=0.19.1 GOJIRA=1.10.6
+ARG CABAL=0.10.0 TECHNE=0.22.0 DAEDALUS=0.19.1 GOJIRA=1.10.6
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends curl ca-certificates tini jq procps \
@@ -49,7 +49,7 @@ CMD ["/bundle"]
 
 # ergon's setup helper (phase 85). Its suite packages are in the base already, so only ergon is added.
 FROM base AS ergon-setup
-ARG ERGON=0.4.0
+ARG ERGON=0.6.0
 # Another place to install it from (a branch's archive on GitHub), for trying an unreleased one.
 ARG ERGON_FROM=
 RUN pip install --no-cache-dir --no-deps "${ERGON_FROM:-tenish-ergon==${ERGON}}" && ergon setup serve --help >/dev/null
