@@ -407,7 +407,7 @@ volume. If there isn't room for it plus 1 GB, or the copy fails, the box stops a
 some space (deleting an older folder in `bento-volume-copies` counts), or set
 `BENTO_SKIP_VOLUME_COPY=1` for that one start and remove it afterwards: while it's set, every
 upgrade skips the copy. The copies keep whatever a volume held at the time, including data you
-later delete or keys you later rotate, until two more upgrades have replaced them.
+later delete or keys you later rotate, until two newer copies have replaced them.
 
 To put one volume back, stop the box and replace the current folder's contents with the copy's.
 Folders are named
@@ -427,9 +427,11 @@ docker compose start
 
 0.2.0's cabal can't open the database 0.3.0 made, so cabal's two volumes have to go back too. cabal then holds
 what it held before the upgrade; everything else stays as it is now. The order matters: volumes put back before
-0.2.0 has started once are changed again.
+0.2.0 has started once are changed again. Check first that the copy from your upgrade is still there, and don't switch
+back to 0.3.0 partway: only the last two copies are kept, and each change of version makes one.
 
-1. Set `BENTO_TAG=v0.2.0` in `.env` (with `docker run`, use that tag in the command) and start the box.
+1. Set `BENTO_TAG=v0.2.0` in `.env` and run `docker compose up -d`. With `docker run`: `docker rm -f bento`, then your
+   command with that tag.
 2. Wait until this shows `Can't locate revision`, which can take five minutes. 0.2.0's cabal is then in place:
 
    ```sh
