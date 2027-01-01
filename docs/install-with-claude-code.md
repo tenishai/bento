@@ -8,7 +8,8 @@ Open Claude Code in an empty folder, on the machine bento will run on, and say:
 Claude does the steps below and stops where it needs you. These are yours to do:
 
 - Give the box its model, on its first page.
-- If the box has sign-in: put its password in `.env`, and press **Allow** when Claude connects.
+- If the box has sign-in: put its password in `.env`, start Claude Code from a shell where you ran the
+  `export` line Claude gives you, and sign in to kobo from Claude Code's `/mcp` menu when step 6 asks.
 - If you want ergon: enter the GitHub token and approve the plan, on the box's setup page. With your
   own account's token, the verdict on a pull request you open is a comment, because GitHub doesn't let an
   account approve its own. For real approvals, use a second account's token.
@@ -34,13 +35,17 @@ hold everything the person has made.
 
 1. **Check the machine.** Docker has to run and allow `--privileged`. The box needs about 11 GB of disk
    and 3 GiB of memory. On a Mac it's tested with colima (`colima start --memory 4`); Docker Desktop is
-   untested. Ports 8080 and 8081 have to be free. If a container named `bento` or a volume named `bento-data` is already there,
+   untested. Ports 8080 and 8081 have to be free. With sign-in, check the ports in `BENTO_LISTEN` and `CHAT_LISTEN` instead once step 3 has set them; without a `CHAT_LISTEN`, 8081 is still used. If a container named `bento` or a volume named `bento-data` is already there,
    stop and ask: this may be an upgrade, which the [guide](guide.md#upgrade) covers.
-2. **Ask one question:** will bento be used only on this machine, or from others too? For others it needs
-   [sign-in and https](guide.md#sign-in-and-https).
+2. **Ask two questions.** Will bento be used only on this machine, or from others too? For others it needs
+   [sign-in and https](guide.md#sign-in-and-https). And do they want ergon (step 8)? Asking now lets step 6
+   add what this box needs before the one restart of Claude Code. With no sign-in that is kobo's server, and ergon's setup server if they want ergon. With sign-in it is only kobo's.
 3. **Get it and start it.** `git clone https://github.com/tenishai/bento && cd bento`. For sign-in, copy
    `.env.example` to `.env` and fill in the settings that section of the guide names, all but
-   `ADMIN_PASSWORD`: the person puts that in themselves, and the box won't start without it. When they say it's there, `docker compose up -d`.
+   `ADMIN_PASSWORD`: the person puts that in themselves, and the box won't start without it. If they want
+   ergon on a box with sign-in, also set `CHAT_LISTEN` and `CHAT_URL` as [Chat](guide.md#chat) shows
+   (the same host as `ROOM_URL`, https, a port of its own): Chat is off without them, and then there is
+   no way to set ergon up. When they say the password is there, `docker compose up -d`.
 4. **Wait until it's healthy:** `docker inspect -f '{{.State.Health.Status}}' bento`, every 15 seconds.
    The first start takes 4 to 6 minutes after the download. After 10 minutes, read the newest file in
    `config/logs/` and look for `FAILED`.
@@ -48,31 +53,57 @@ hold everything the person has made.
    `ROOM_URL`) and answer the first page from the table above. A server on this same machine is
    `host.docker.internal` to the box, not `localhost`, and on Linux it has to listen on more than
    `127.0.0.1` ([why](guide.md#a-model-server-on-this-machine)). Wait until they say it's done.
-6. **Connect yourself** with the command in [Connect your assistant](guide.md#connect-your-assistant).
-   Claude Code loads a new server when it starts, so the person may have to restart it and say "carry on
-   with installing bento".
+6. **Connect yourself** to the box. The commands are below; the guide's [Connect your assistant](guide.md#connect-your-assistant) section has the background.
+   Claude Code loads a new server when it starts, so it has to be restarted once. Add every server you
+   need before that restart. The commands use `--scope user` because Claude Code otherwise ties a server to the folder it was added in, and the person may restart it in another one. It makes the tools available in all their projects on this machine.
+
+   On a box with no sign-in where they want ergon, add ergon's setup tools too, in the same block. This
+   keeps the GitHub token out of the chat; Claude Code saves the box's setup token in its own settings, on
+   this machine. The box is healthy (step 4), so the token is there. If the box uses another port, use it in both commands:
+
+   ```sh
+   claude mcp add --scope user --transport http kobo http://127.0.0.1:8080/mcp
+   claude mcp add --scope user --transport http ergon-setup http://127.0.0.1:8080/work/setup/mcp --header \
+     "Authorization: Bearer $(docker exec bento sh -c 'kubectl -n ergon-setup get secret ergon-setup-keys -o jsonpath={.data.token} | base64 -d')"
+   ```
+
+   While the second command runs, anyone logged in to this machine can see the token in its process list.
+
+   On a box with no sign-in where they don't want ergon, run only the first command.
+
+   On a box with sign-in, first make Claude Code trust the box's certificate authority. Have the person
+   run this, in the shell they start Claude Code from, in the bento folder, before the restart:
+
+   ```sh
+   export NODE_EXTRA_CA_CERTS="$PWD/config/ca.crt"
+   ```
+
+   and add the same line to their shell profile, with the full absolute path to `config/ca.crt`. The
+   export is what makes the restart pick up the box's CA; the profile line is what keeps it working in
+   later shells. Then run the command with the box's own `ROOM_URL`, and nothing for ergon: it is set up
+   through Chat (step 8).
+
+   ```sh
+   claude mcp add --scope user --transport http kobo <ROOM_URL>/mcp
+   ```
+
+   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation, and says "carry on with installing bento". On a box with sign-in they do that from the shell with the export, then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**.
+
 7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
    the person its answer. If the first message gets "The room did not answer", the agent is still starting:
    wait 15 seconds and ask again. That answer is the first time the model is used, so a wrong key or address shows up
    here and not before.
-8. **Offer ergon,** and skip this step if they don't want it: developers that write code on a GitHub repo and
-   reviewers for its pull requests. On a box with no sign-in, connect to its setup tools. This keeps the
-   token out of the chat; Claude Code saves it in its own settings, on this machine:
+8. **Set up ergon,** and skip this step if they don't want it: developers that write code on a GitHub repo
+   and reviewers for its pull requests. On a box with no sign-in, its setup tools were added in step 6,
+   so no second restart is needed.
 
-   ```sh
-   claude mcp add --transport http ergon-setup http://127.0.0.1:8080/work/setup/mcp --header \
-     "Authorization: Bearer $(docker exec bento sh -c 'kubectl -n ergon-setup get secret ergon-setup-keys -o jsonpath={.data.token} | base64 -d')"
-   ```
-
-   While that command runs, anyone logged in to this machine can see the token in its process list.
-   If the box has another address or port, use that in the command. As in step 6, the person may have to restart Claude Code before the new tools show.
-
-   Then call `setup_status` and `propose_plan`, and give the person the link it returns. They enter the
+   On a box with no sign-in, call `setup_status` and `propose_plan`, and give the person the link it returns. They enter the
    GitHub token and approve on that page themselves: don't open it for them, and don't read them the
-   one-time code. On a box with sign-in, have them ask for it in Chat instead ("can we set up ergon?").
-   When they say they approved, call `plan_status` and report what it says. Then tell them how to give it
+   one-time code. When they say they approved, call `plan_status` and report what it says. On a box with
+   sign-in you have no ergon tools: have them ask for it in Chat ("can we set up ergon?"), approve on the
+   page Chat links, and ask Chat how it went. Then tell them how to give it
    work: ask in Chat with the issue's text pasted in, open the pull request from the branch the developer
    pushes once the work is done (if it stops with a question, answer it and ask for a developer to carry
    on), then ask Chat to have the reviewers check it. See [ergon](guide.md#ergon).
-9. **Say what they have:** the box's address, the Chat link in its sidebar, where the data is (the
+9. **Say what they have:** the box's address, the Chat link in its sidebar if Chat is on (with sign-in, only when `CHAT_URL` is set), where the data is (the
    `bento-data` volume and the `config` folder), and `docker compose stop` to stop it.
