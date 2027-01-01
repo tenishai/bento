@@ -9,7 +9,7 @@ Claude does the steps below and stops where it needs you. These are yours to do:
 
 - Give the box its model, on its first page.
 - If the box has sign-in: put its password in `.env`, start Claude Code from a shell where you ran the
-  `export` line Claude gives you, and press **Allow** when Claude connects.
+  `export` line Claude gives you, and sign in to kobo from Claude Code's `/mcp` menu when step 6 asks.
 - If you want ergon: enter the GitHub token and approve the plan, on the box's setup page. With your
   own account's token, the verdict on a pull request you open is a comment, because GitHub doesn't let an
   account approve its own. For real approvals, use a second account's token.
@@ -87,8 +87,7 @@ hold everything the person has made.
    claude mcp add --scope user --transport http kobo <ROOM_URL>/mcp
    ```
 
-   Then the person restarts Claude Code, from that same shell, and says "carry on with installing bento";
-   on a box with sign-in they press **Allow** when it connects.
+   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation, and says "carry on with installing bento". On a box with sign-in they do that from the shell with the export, then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**.
 
 7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
    the person its answer. If the first message gets "The room did not answer", the agent is still starting:
