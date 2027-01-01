@@ -41,7 +41,10 @@ hold everything the person has made.
    add both tools' servers before the one restart of Claude Code.
 3. **Get it and start it.** `git clone https://github.com/tenishai/bento && cd bento`. For sign-in, copy
    `.env.example` to `.env` and fill in the settings that section of the guide names, all but
-   `ADMIN_PASSWORD`: the person puts that in themselves, and the box won't start without it. When they say it's there, `docker compose up -d`.
+   `ADMIN_PASSWORD`: the person puts that in themselves, and the box won't start without it. If they want
+   ergon on a box with sign-in, also set `CHAT_LISTEN` and `CHAT_URL` as [Chat](guide.md#chat) shows
+   (the same host as `ROOM_URL`, https, a port of its own): Chat is off without them, and then there is
+   no way to set ergon up. When they say it's there, `docker compose up -d`.
 4. **Wait until it's healthy:** `docker inspect -f '{{.State.Health.Status}}' bento`, every 15 seconds.
    The first start takes 4 to 6 minutes after the download. After 10 minutes, read the newest file in
    `config/logs/` and look for `FAILED`.
@@ -66,8 +69,16 @@ hold everything the person has made.
 
    While the second command runs, anyone logged in to this machine can see the token in its process list.
 
-   On a box with no sign-in where they don't want ergon, run only the first command. On a box with
-   sign-in, run kobo's command from the guide and nothing for ergon: it is set up through Chat (step 8).
+   On a box with no sign-in where they don't want ergon, run only the first command.
+
+   On a box with sign-in, first have this machine trust `config/ca.crt` (the
+   [guide](guide.md#sign-in-and-https) says how), then run the command with the box's own `ROOM_URL`,
+   and nothing for ergon: it is set up through Chat (step 8).
+
+   ```sh
+   claude mcp add --transport http kobo <ROOM_URL>/mcp
+   ```
+
    Then the person restarts Claude Code and says "carry on with installing bento"; on a box with sign-in
    they press **Allow** when it connects.
 
