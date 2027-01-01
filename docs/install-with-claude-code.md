@@ -39,9 +39,7 @@ hold everything the person has made.
    stop and ask: this may be an upgrade, which the [guide](guide.md#upgrade) covers.
 2. **Ask two questions.** Will bento be used only on this machine, or from others too? For others it needs
    [sign-in and https](guide.md#sign-in-and-https). And do they want ergon (step 8)? Asking now lets step 6
-   add what is needed before the one restart of Claude Code: on a box with no sign-in, step 6 adds both
-   tools' servers (kobo's and ergon's); on a box with sign-in, it adds only kobo's. The one restart holds on
-   both paths.
+   add what this box needs before the one restart of Claude Code. With no sign-in that is kobo's server, and ergon's setup server if they want ergon. With sign-in it is only kobo's.
 3. **Get it and start it.** `git clone https://github.com/tenishai/bento && cd bento`. For sign-in, copy
    `.env.example` to `.env` and fill in the settings that section of the guide names, all but
    `ADMIN_PASSWORD`: the person puts that in themselves, and the box won't start without it. If they want
@@ -55,14 +53,13 @@ hold everything the person has made.
    `ROOM_URL`) and answer the first page from the table above. A server on this same machine is
    `host.docker.internal` to the box, not `localhost`, and on Linux it has to listen on more than
    `127.0.0.1` ([why](guide.md#a-model-server-on-this-machine)). Wait until they say it's done.
-6. **Connect yourself** with the command in [Connect your assistant](guide.md#connect-your-assistant).
+6. **Connect yourself** to the box. The commands are below; the guide's [Connect your assistant](guide.md#connect-your-assistant) section has the background.
    Claude Code loads a new server when it starts, so it has to be restarted once. Add every server you
    need before that restart.
 
    On a box with no sign-in where they want ergon, add ergon's setup tools too, in the same block. This
    keeps the GitHub token out of the chat; Claude Code saves the box's setup token in its own settings, on
-   this machine. The box is healthy (step 4), so the token is there. If the box has another address or
-   port, use that in both commands:
+   this machine. The box is healthy (step 4), so the token is there. If the box uses another port, use it in both commands:
 
    ```sh
    claude mcp add --transport http kobo http://127.0.0.1:8080/mcp
@@ -109,5 +106,5 @@ hold everything the person has made.
    work: ask in Chat with the issue's text pasted in, open the pull request from the branch the developer
    pushes once the work is done (if it stops with a question, answer it and ask for a developer to carry
    on), then ask Chat to have the reviewers check it. See [ergon](guide.md#ergon).
-9. **Say what they have:** the box's address, the Chat link in its sidebar, where the data is (the
+9. **Say what they have:** the box's address, the Chat link in its sidebar if Chat is on (with sign-in, only when `CHAT_URL` is set), where the data is (the
    `bento-data` volume and the `config` folder), and `docker compose stop` to stop it.
