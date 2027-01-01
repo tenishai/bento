@@ -177,8 +177,10 @@ refuses requests addressed to any other host, even with `BENTO_LISTEN` on a LAN 
 that machine, for a box on port 8080:
 
 ```sh
-claude mcp add --transport http kobo http://127.0.0.1:8080/mcp
+claude mcp add --scope user --transport http kobo http://127.0.0.1:8080/mcp
 ```
+
+`--scope user` makes the server available from every folder; without it Claude Code ties it to the folder you added it in.
 
 There is nothing to sign in to. The assistant acts as the box's one person. In any other
 assistant, add a remote MCP server with that address.
