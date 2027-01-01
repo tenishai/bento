@@ -87,7 +87,7 @@ hold everything the person has made.
    claude mcp add --scope user --transport http kobo <ROOM_URL>/mcp
    ```
 
-   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation, and says "carry on with installing bento". On a box with sign-in they do that from the shell with the export, then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**.
+   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation. On a box with sign-in they do that from the shell with the export. On a box with sign-in only, they then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**, because kobo's tools don't work until they have signed in. Last, they say "carry on with installing bento".
 
 7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
    the person its answer. If the first message gets "The room did not answer", the agent is still starting:
