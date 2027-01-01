@@ -36,8 +36,9 @@ hold everything the person has made.
    and 3 GiB of memory. On a Mac it's tested with colima (`colima start --memory 4`); Docker Desktop is
    untested. Ports 8080 and 8081 have to be free. If a container named `bento` or a volume named `bento-data` is already there,
    stop and ask: this may be an upgrade, which the [guide](guide.md#upgrade) covers.
-2. **Ask one question:** will bento be used only on this machine, or from others too? For others it needs
-   [sign-in and https](guide.md#sign-in-and-https).
+2. **Ask two questions.** Will bento be used only on this machine, or from others too? For others it needs
+   [sign-in and https](guide.md#sign-in-and-https). And do they want ergon (step 8)? Asking now lets step 6
+   add both tools' servers before the one restart of Claude Code.
 3. **Get it and start it.** `git clone https://github.com/tenishai/bento && cd bento`. For sign-in, copy
    `.env.example` to `.env` and fill in the settings that section of the guide names, all but
    `ADMIN_PASSWORD`: the person puts that in themselves, and the box won't start without it. When they say it's there, `docker compose up -d`.
@@ -49,25 +50,36 @@ hold everything the person has made.
    `host.docker.internal` to the box, not `localhost`, and on Linux it has to listen on more than
    `127.0.0.1` ([why](guide.md#a-model-server-on-this-machine)). Wait until they say it's done.
 6. **Connect yourself** with the command in [Connect your assistant](guide.md#connect-your-assistant).
-   Claude Code loads a new server when it starts, so the person may have to restart it and say "carry on
-   with installing bento".
-7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
-   the person its answer. If the first message gets "The room did not answer", the agent is still starting:
-   wait 15 seconds and ask again. That answer is the first time the model is used, so a wrong key or address shows up
-   here and not before.
-8. **Offer ergon,** and skip this step if they don't want it: developers that write code on a GitHub repo and
-   reviewers for its pull requests. On a box with no sign-in, connect to its setup tools. This keeps the
-   token out of the chat; Claude Code saves it in its own settings, on this machine:
+   Claude Code loads a new server when it starts, so it has to be restarted once. Add every server you
+   need before that restart.
+
+   On a box with no sign-in where they want ergon, add ergon's setup tools too, in the same block. This
+   keeps the GitHub token out of the chat; Claude Code saves the box's setup token in its own settings, on
+   this machine. The box is healthy (step 4), so the token is there. If the box has another address or
+   port, use that in both commands:
 
    ```sh
+   claude mcp add --transport http kobo http://127.0.0.1:8080/mcp
    claude mcp add --transport http ergon-setup http://127.0.0.1:8080/work/setup/mcp --header \
      "Authorization: Bearer $(docker exec bento sh -c 'kubectl -n ergon-setup get secret ergon-setup-keys -o jsonpath={.data.token} | base64 -d')"
    ```
 
-   While that command runs, anyone logged in to this machine can see the token in its process list.
-   If the box has another address or port, use that in the command. As in step 6, the person may have to restart Claude Code before the new tools show.
+   While the second command runs, anyone logged in to this machine can see the token in its process list.
 
-   Then call `setup_status` and `propose_plan`, and give the person the link it returns. They enter the
+   On a box with no sign-in where they don't want ergon, run only the first command. On a box with
+   sign-in, run kobo's command from the guide and nothing for ergon: it is set up through Chat (step 8).
+   Then the person restarts Claude Code and says "carry on with installing bento"; on a box with sign-in
+   they press **Allow** when it connects.
+
+7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
+   the person its answer. If the first message gets "The room did not answer", the agent is still starting:
+   wait 15 seconds and ask again. That answer is the first time the model is used, so a wrong key or address shows up
+   here and not before.
+8. **Set up ergon,** and skip this step if they don't want it: developers that write code on a GitHub repo
+   and reviewers for its pull requests. On a box with no sign-in, its setup tools were added in step 6,
+   so no second restart is needed.
+
+   Call `setup_status` and `propose_plan`, and give the person the link it returns. They enter the
    GitHub token and approve on that page themselves: don't open it for them, and don't read them the
    one-time code. On a box with sign-in, have them ask for it in Chat instead ("can we set up ergon?").
    When they say they approved, call `plan_status` and report what it says. Then tell them how to give it
