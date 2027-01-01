@@ -35,7 +35,7 @@ hold everything the person has made.
 
 1. **Check the machine.** Docker has to run and allow `--privileged`. The box needs about 11 GB of disk
    and 3 GiB of memory. On a Mac it's tested with colima (`colima start --memory 4`); Docker Desktop is
-   untested. Ports 8080 and 8081 have to be free (with sign-in, the ports you publish for the box and Chat). If a container named `bento` or a volume named `bento-data` is already there,
+   untested. Ports 8080 and 8081 have to be free. With sign-in, check the ports in `BENTO_LISTEN` and `CHAT_LISTEN` instead once step 3 has set them; without a `CHAT_LISTEN`, 8081 is still used. If a container named `bento` or a volume named `bento-data` is already there,
    stop and ask: this may be an upgrade, which the [guide](guide.md#upgrade) covers.
 2. **Ask two questions.** Will bento be used only on this machine, or from others too? For others it needs
    [sign-in and https](guide.md#sign-in-and-https). And do they want ergon (step 8)? Asking now lets step 6
@@ -45,7 +45,7 @@ hold everything the person has made.
    `ADMIN_PASSWORD`: the person puts that in themselves, and the box won't start without it. If they want
    ergon on a box with sign-in, also set `CHAT_LISTEN` and `CHAT_URL` as [Chat](guide.md#chat) shows
    (the same host as `ROOM_URL`, https, a port of its own): Chat is off without them, and then there is
-   no way to set ergon up. When they say it's there, `docker compose up -d`.
+   no way to set ergon up. When they say the password is there, `docker compose up -d`.
 4. **Wait until it's healthy:** `docker inspect -f '{{.State.Health.Status}}' bento`, every 15 seconds.
    The first start takes 4 to 6 minutes after the download. After 10 minutes, read the newest file in
    `config/logs/` and look for `FAILED`.
@@ -55,15 +55,15 @@ hold everything the person has made.
    `127.0.0.1` ([why](guide.md#a-model-server-on-this-machine)). Wait until they say it's done.
 6. **Connect yourself** to the box. The commands are below; the guide's [Connect your assistant](guide.md#connect-your-assistant) section has the background.
    Claude Code loads a new server when it starts, so it has to be restarted once. Add every server you
-   need before that restart.
+   need before that restart. The commands use `--scope user` because Claude Code otherwise ties a server to the folder it was added in, and the person may restart it in another one. It makes the tools available in all their projects on this machine.
 
    On a box with no sign-in where they want ergon, add ergon's setup tools too, in the same block. This
    keeps the GitHub token out of the chat; Claude Code saves the box's setup token in its own settings, on
    this machine. The box is healthy (step 4), so the token is there. If the box uses another port, use it in both commands:
 
    ```sh
-   claude mcp add --transport http kobo http://127.0.0.1:8080/mcp
-   claude mcp add --transport http ergon-setup http://127.0.0.1:8080/work/setup/mcp --header \
+   claude mcp add --scope user --transport http kobo http://127.0.0.1:8080/mcp
+   claude mcp add --scope user --transport http ergon-setup http://127.0.0.1:8080/work/setup/mcp --header \
      "Authorization: Bearer $(docker exec bento sh -c 'kubectl -n ergon-setup get secret ergon-setup-keys -o jsonpath={.data.token} | base64 -d')"
    ```
 
@@ -84,7 +84,7 @@ hold everything the person has made.
    through Chat (step 8).
 
    ```sh
-   claude mcp add --transport http kobo <ROOM_URL>/mcp
+   claude mcp add --scope user --transport http kobo <ROOM_URL>/mcp
    ```
 
    Then the person restarts Claude Code, from that same shell, and says "carry on with installing bento";
