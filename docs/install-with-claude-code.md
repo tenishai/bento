@@ -40,7 +40,7 @@ hold everything the person has made.
    untested. Ports 8080 and 8081 have to be free. With sign-in, check the ports in `BENTO_LISTEN` and `CHAT_LISTEN` instead once step 3 has set them; without a `CHAT_LISTEN`, 8081 is still used. If a container named `bento` or a volume named `bento-data` is already there,
    stop and ask: this may be an upgrade, which the [guide](guide.md#upgrade) covers.
 2. **Ask two questions.** Will bento be used only on this machine, or from others too? For others it needs
-   [sign-in and https](guide.md#sign-in-and-https). And do they want ergon (step 8)? Asking now lets step 6
+   [sign-in and https](guide.md#sign-in-and-https). And do they want ergon (step 8)? On a box with sign-in, ergon or its setup page being on adds the claude-code sign-in, and other programs on their computer can then use ergon as them; tell them so when you ask, and see [Log Claude Code in to ergon](guide.md#log-claude-code-in-to-ergon). Asking now lets step 6
    add what this box needs before step 6's restart of Claude Code. That is kobo's server, and ergon's setup server if they want ergon, on either kind of box.
 3. **Get it and start it.** `git clone https://github.com/tenishai/bento && cd bento`. For sign-in, copy
    `.env.example` to `.env` and fill in the settings that section of the guide names, all but
