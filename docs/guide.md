@@ -332,10 +332,10 @@ claude mcp login ergon
 **You have to log in again after the box restarts.** Claude Code's login to ergon does not survive a restart (kobo's login does), so until you sign in
 again, Claude Code has a dead connection to it. Do that from inside Claude Code: run `/mcp`, choose **ergon-setup** (and **ergon** as well, if it is set up), then choose **Authenticate**. Running `claude mcp login` in a separate terminal does not reach the session that is already running.
 
-**A box that already had ergon** needs an `update_ergon` plan approved after you upgrade bento, before Claude Code
+**A box that already had ergon** needs a plan approved after you upgrade bento, before Claude Code
 can use ergon's own tools at `<ROOM_URL>/work/mcp`, because ergon consults the list of logins it accepts there, and
-the list lives in ergon's own settings, which only an approved plan rewrites. This is so even when
-the ergon version is unchanged, since the version is irrelevant and what changes is the accepted-logins list. The
+the list lives in ergon's own settings, which only an approved plan rewrites. An `update_ergon` plan will do, even
+when the ergon version is unchanged, since the version is irrelevant and what changes is the accepted-logins list; any approved plan other than one that removes ergon rewrites that list too. The
 setup tools at `<ROOM_URL>/work/setup/mcp` need no plan approved, so once the setup page is on they work straight away. With `ERGON_SETUP=off`, or with no Chat, there are no setup tools and nowhere to approve a plan, so turn the setup page on first.
 
 ## Cloud tools
