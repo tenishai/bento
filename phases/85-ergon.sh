@@ -60,7 +60,7 @@ Y
   [ -n "$ROOM" ] || echo "ERGON_SETUP_TOKEN=$(key token)"
   [ -z "$ROOM" ] || cat <<Y
 ERGON_SETUP_SESSION_KEY=$(key session)
-ERGON_SETUP_OIDC_AUDIENCES=ergon,open-webui
+ERGON_SETUP_OIDC_AUDIENCES=ergon,open-webui,claude-code
 ERGON_SETUP_OIDC_ISSUER=$ROOM/dex
 ERGON_SETUP_OIDC_INTERNAL_URL=http://dex.kobo.svc.cluster.local:5556/dex
 ERGON_SETUP_OIDC_CLIENT_ID=ergon

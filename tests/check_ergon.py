@@ -103,13 +103,17 @@ with tempfile.TemporaryDirectory() as d:
 print("fresh ok")
 
 # Dex's client for ergon goes in whether or not Chat (which writes `sessions:`) is on.
-line = next(x for x in (ROOT / "phases/65-signin.sh").read_text().splitlines() if "id: ergon" in x)
+signin = (ROOT / "phases/65-signin.sh").read_text().splitlines()
+line = next(x for x in signin if "id: ergon" in x)
+code = next(x for x in signin if "id: claude-code" in x)   # Claude Code's client is added in the same `if`
 for chat in ("", "sessions: {a: b}\n"):
     with tempfile.TemporaryDirectory() as d:
         dex = Path(d) / "dex.yaml"
         dex.write_text("staticClients:\n  - {id: kobo}\n" + chat)
-        subprocess.run(["bash", "-c", line.replace("/tmp/dex.yaml", str(dex))], check=True, env={**os.environ, "OS": "s", "ROOM_URL": "https://r"})
-        assert [c["id"] for c in yaml.safe_load(dex.read_text())["staticClients"]] == ["ergon", "kobo"]
+        subprocess.run(["bash", "-c", (line + "\n" + code).replace("/tmp/dex.yaml", str(dex))], check=True, env={**os.environ, "OS": "s", "ROOM_URL": "https://r"})
+        clients = yaml.safe_load(dex.read_text())["staticClients"]
+        assert [c["id"] for c in clients] == ["claude-code", "ergon", "kobo"]
+        assert next(c for c in clients if c["id"] == "claude-code") == {"id": "claude-code", "name": "Claude Code", "public": True}  # no secret, no redirects
 print("dex ok")
 
 # The installed ergon's image goes into the policy's rule as text: a name that isn't one is left out.

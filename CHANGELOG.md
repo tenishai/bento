@@ -5,6 +5,10 @@ and a release's image with its version too.
 
 ## Unreleased
 
+### Added
+
+- **Claude Code can log in to ergon through the box's sign-in, with no secret.** It is a public client, `claude-code`, at Dex, with PKCE and a redirect to `http://localhost` on any port, and ergon accepts its tokens. It is there when ergon or its setup page is on, and `bento-check` tests it. Read [the warning](docs/guide.md#log-claude-code-in-to-ergon) first: while your browser is signed in, any program on your computer can complete that login and reach ergon, without asking. kobo's own sign-in is unchanged. The install doc no longer sends you to Chat for ergon.
+
 ### Fixed
 
 - **A restart no longer imports the image tarballs again** (about 20 seconds saved). Images that had only a digest for a name now also carry a tag, so k3s's import succeeds, and the box records it, so an unchanged tarball is skipped at the next start. A new image has new tarballs, so an upgrade still imports.

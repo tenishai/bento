@@ -207,5 +207,27 @@ ok "ergon: setup page" "$([ "$r" = 200 ] && echo PASS || echo FAIL) healthz=$r"
 r=$(kubectl -n ergon-setup get deploy box-model -o jsonpath='{.status.availableReplicas}' 2>&1)
 ok "ergon: the developers' model" "$([ "$r" = 1 ] && echo PASS || echo FAIL) ready=${r:0:60}"
 else ok "ergon: setup page" "SKIP it is off (ERGON_SETUP, or no Chat)"; fi
+# Claude Code's login to ergon (phase 65): a public client at Dex, present when ergon or its setup is on, and
+# absent when neither is. It carries no secret, ergon takes its tokens, and Dex takes a loopback redirect on any port.
+if [ -n "$KOBO" ] && [ "${KOBO#https://}" != "$KOBO" ]; then
+D=$(kubectl -n kobo get secret dex-config -o jsonpath='{.data.config\.yaml}' | base64 -d | grep 'id: claude-code' || true)
+if setup_on || ergon_in; then
+  ok "claude-code: Dex client" "$([ -n "$D" ] && echo PASS || echo FAIL) ${D:-missing from the Dex clients}"
+  ok "claude-code: no secret" "$(echo "$D" | grep -qiE 'secret|redirectURIs' && echo "FAIL the entry has a secret or a redirect list: $D" || echo "PASS public, no secret")"
+  if kubectl -n ergon-setup get secret ergon-setup-env >/dev/null 2>&1; then
+    r=$(kubectl -n ergon-setup get secret ergon-setup-env -o jsonpath='{.data.ERGON_SETUP_OIDC_AUDIENCES}' | base64 -d)
+    ok "claude-code: ergon audiences" "$(echo ",$r," | grep -q ',claude-code,' && echo PASS || echo FAIL) audiences=$r"
+  fi
+  if [ -n "$D" ]; then
+    pf kobo dex 5556:5556
+    q="http://127.0.0.1:5556/dex/auth?client_id=claude-code&response_type=code&scope=openid&state=x&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&redirect_uri="
+    a=$(curl -s -o /dev/null -w '%{http_code}' "${q}http%3A%2F%2Flocalhost%3A45871%2Fcallback")
+    b=$(curl -s -o /dev/null -w '%{http_code}' "${q}http%3A%2F%2Fattacker.example%2Fcallback")
+    ok "claude-code: loopback redirect" "$([ "$a" != 400 ] && [ "$a" != 000 ] && [ "$b" = 400 ] && echo PASS || echo FAIL) localhost:45871=$a (Dex must take it), attacker.example=$b (Dex must refuse it)"
+  fi
+else
+  ok "claude-code: Dex client" "$([ -z "$D" ] && echo PASS || echo FAIL) ${D:-absent, as ergon and its setup are off}"
+fi
+fi
 kubectl top nodes --no-headers | awk '{print "node memory: " $4 " (" $5 ")"}'
 kubectl get pods -A --no-headers | awk '$4!="Running" && $4!="Completed" {print "not running:", $1"/"$2, $4}'

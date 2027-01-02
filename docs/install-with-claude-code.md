@@ -80,8 +80,8 @@ hold everything the person has made.
 
    and add the same line to their shell profile, with the full absolute path to `config/ca.crt`. The
    export is what makes the restart pick up the box's CA; the profile line is what keeps it working in
-   later shells. Then run the command with the box's own `ROOM_URL`, and nothing for ergon: it is set up
-   through Chat (step 8).
+   later shells. Then run the command with the box's own `ROOM_URL`, and nothing for ergon yet: it is connected
+   in step 8, once it is installed.
 
    ```sh
    claude mcp add --scope user --transport http kobo <ROOM_URL>/mcp
@@ -100,9 +100,24 @@ hold everything the person has made.
    On a box with no sign-in, call `setup_status` and `propose_plan`, and give the person the link it returns. They enter the
    GitHub token and approve on that page themselves: don't open it for them, and don't read them the
    one-time code. When they say they approved, call `plan_status` and report what it says. On a box with
-   sign-in you have no ergon tools: have them ask for it in Chat ("can we set up ergon?"), approve on the
-   page Chat links, and ask Chat how it went. Then tell them how to give it
-   work: ask in Chat with the issue's text pasted in, open the pull request from the branch the developer
+   sign-in, the person enters the GitHub token and approves on the setup page, which the **Work** link in
+   kobo's sidebar opens until ergon is installed. Then connect Claude Code to ergon, with the box's own
+   `ROOM_URL`. Claude Code can't find ergon's login by itself: kobo answers the well-known OIDC addresses
+   with its own web page, not a discovery document, so the command has to name the metadata URL. Run
+   these two, with plain quotes exactly as written:
+
+   ```sh
+   claude mcp add-json --scope user ergon '{"type":"http","url":"<ROOM_URL>/work/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
+   ```
+
+   ```sh
+   claude mcp login ergon
+   ```
+
+   The login opens the person's browser, where the box's sign-in page shows if they are not signed in. Tell them
+   what it means: [any program on their computer can do the same login](guide.md#log-claude-code-in-to-ergon)
+   while their browser is signed in, without asking. Then tell them how to give ergon
+   work: with ergon's tools, with the issue's text pasted in, open the pull request from the branch the developer
    pushes once the work is done (if it stops with a question, answer it and ask for a developer to carry
    on), then ask Chat to have the reviewers check it. See [ergon](guide.md#ergon).
 9. **Say what they have:** the box's address, the Chat link in its sidebar if Chat is on (with sign-in, only when `CHAT_URL` is set), where the data is (the

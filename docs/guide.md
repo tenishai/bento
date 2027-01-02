@@ -282,6 +282,39 @@ machines, turn on [sign-in](#sign-in-and-https). Programs inside the box, your a
 both too. They can read what is there, but not propose a plan, which takes the setup page's own token, or
 approve one, which takes the one-time code.
 
+### Log Claude Code in to ergon
+
+On a box with sign-in, Claude Code can use ergon's tools at `<ROOM_URL>/work/mcp`, logged in to the box's
+sign-in (Dex) as its own client, `claude-code`. The client is there whenever ergon or its setup page is on. It is
+a public client: it has no secret, and the box keeps none for it. Claude Code signs in with PKCE.
+
+Claude Code can't find this login by itself. kobo answers the well-known OIDC addresses with its own web page, not
+a discovery document, so the command names the metadata URL. Use the box's `ROOM_URL` for `<ROOM_URL>`:
+
+```sh
+claude mcp add-json --scope user ergon '{"type":"http","url":"<ROOM_URL>/work/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
+```
+
+```sh
+claude mcp login ergon
+```
+
+Claude Code's existing `kobo` entry stays as it is. This adds a second one. The machine needs to trust
+`config/ca.crt`, as it does for kobo.
+
+**Read this before you turn it on.** The client has no secret and takes a redirect to `http://localhost` on any
+port. So any other program running on your computer can complete this login and reach ergon while your browser is
+signed in to the box. It happens without asking you: no prompt appears, and nothing tells you. That program
+gets what Claude Code gets: ergon's tools at `/work/mcp`, that is the work in progress and the power to give
+ergon's developers and reviewers work, which uses the GitHub access you gave ergon. This setup is not safe against software you
+don't trust on that computer. Don't use it on a machine shared with others or running code you don't trust.
+
+What narrows it, and what doesn't: ergon accepts only tokens made for the clients named in
+`ERGON_SETUP_OIDC_AUDIENCES` (`ergon`, `open-webui` and `claude-code`). A token for any other Dex client is refused.
+That limits which clients can reach ergon. It does not tell Claude Code from another program: anything on your
+computer can ask for `claude-code`, so the audience does not protect against it. What it needs is your browser
+signed in to the box. It also does not narrow what a `claude-code` token can do once ergon takes it.
+
 - **What the setup page can touch.** Only ergon's own two namespaces, `ergon` and `ergon-runners`. It
   can't change kobo, your agents or the rest of the box.
 - **The model.** Developers on the room's model follow it: change the first model in kobo and they use
