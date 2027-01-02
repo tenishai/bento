@@ -302,7 +302,7 @@ On a box with sign-in, Claude Code can use ergon through the box's sign-in (Dex)
 and the box keeps none for it. Claude Code signs in with PKCE.
 
 There are two endpoints, with the same login. `<ROOM_URL>/work/setup/mcp` holds the tools that set ergon up:
-`setup_status` and `propose_plan`. `<ROOM_URL>/work/mcp` holds ergon's own tools, and exists once ergon is
+`setup_status`, `propose_plan` and `plan_status`. `<ROOM_URL>/work/mcp` holds ergon's own tools, and exists once ergon is
 installed. Claude Code can't find the login by itself: kobo answers the well-known OIDC addresses with its own web
 page, not a discovery document, so each command names the metadata URL. Use the box's `ROOM_URL` for `<ROOM_URL>`.
 The machine needs to trust `config/ca.crt`, as it does for kobo. Claude Code's `kobo` entry stays as it is.
@@ -317,7 +317,7 @@ claude mcp add-json --scope user ergon-setup '{"type":"http","url":"<ROOM_URL>/w
 claude mcp login ergon-setup
 ```
 
-Then `setup_status` and `propose_plan` work as on a box with no sign-in, and you approve the plan on the page it
+Then `setup_status`, `propose_plan` and `plan_status` work as on a box with no sign-in, and you approve the plan on the page it
 links to. Once the plan is approved and finished, add ergon itself, log in to it, and restart Claude Code one more
 time so it loads. Without that last restart the ergon tools don't show up, and it looks broken when it is not:
 
@@ -333,9 +333,10 @@ claude mcp login ergon
 `claude mcp login` again (for `ergon-setup`, `ergon`, or both), Claude Code has a dead connection to it.
 
 **A box that already had ergon** needs an `update_ergon` plan approved after you upgrade bento, before Claude Code
-can get in, because the list of logins ergon accepts lives in ergon's own settings and only an approved plan
-rewrites them. This is so even when the ergon version is unchanged, since the version is irrelevant and what
-changes is the accepted-logins list.
+can use ergon's own tools at `<ROOM_URL>/work/mcp`, because ergon consults the list of logins it accepts there, and
+the list lives in ergon's own settings, which only an approved plan rewrites. This is so even when
+the ergon version is unchanged, since the version is irrelevant and what changes is the accepted-logins list. The
+setup tools at `<ROOM_URL>/work/setup/mcp` take the login with no plan approved, so they work straight away.
 
 **Read this before you turn it on.** Claude Code shows a grant-access page when it logs in, like any OAuth client.
 Other programs on your computer can skip that prompt, and while your browser is signed in to the box they can log

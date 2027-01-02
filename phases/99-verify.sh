@@ -208,7 +208,9 @@ r=$(kubectl -n ergon-setup get deploy box-model -o jsonpath='{.status.availableR
 ok "ergon: the developers' model" "$([ "$r" = 1 ] && echo PASS || echo FAIL) ready=${r:0:60}"
 else ok "ergon: setup page" "SKIP it is off (ERGON_SETUP, or no Chat)"; fi
 # Claude Code's login to ergon (phase 65): a public client at Dex, present when ergon or its setup is on, and
-# absent when neither is. It carries no secret, ergon takes its tokens, and Dex takes a loopback redirect on any port.
+# absent when neither is. It carries no secret, and Dex takes a loopback redirect on any port. The audiences list read
+# below is the setup helper's: the setup helper takes its tokens using that list, and an installed ergon takes its
+# tokens once a plan has written its settings.
 if [ -n "$KOBO" ] && [ "${KOBO#https://}" != "$KOBO" ]; then
 D=$(kubectl -n kobo get secret dex-config -o jsonpath='{.data.config\.yaml}' | base64 -d | grep 'id: claude-code' || true)
 # Detect what is actually deployed, as the ergon-setup check above does. Do NOT use setup_on here: bento-check is not
@@ -219,7 +221,7 @@ if kubectl -n ergon-setup get deploy ergon-setup >/dev/null 2>&1 || ergon_in; th
   ok "claude-code: no secret" "$(echo "$D" | grep -qiE 'secret|redirectURIs' && echo "FAIL the entry has a secret or a redirect list: $D" || echo "PASS public, no secret")"
   if kubectl -n ergon-setup get secret ergon-setup-env >/dev/null 2>&1; then
     r=$(kubectl -n ergon-setup get secret ergon-setup-env -o jsonpath='{.data.ERGON_SETUP_OIDC_AUDIENCES}' | base64 -d)
-    ok "claude-code: ergon audiences" "$(echo ",$r," | grep -q ',claude-code,' && echo PASS || echo FAIL) audiences=$r"
+    ok "claude-code: setup helper audiences" "$(echo ",$r," | grep -q ',claude-code,' && echo PASS || echo FAIL) audiences=$r"
   fi
   if [ -n "$D" ]; then
     pf kobo dex 5556:5556

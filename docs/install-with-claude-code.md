@@ -125,8 +125,8 @@ hold everything the person has made.
 
    Tell them what the login means: Claude Code shows a grant-access page, but
    [other programs on their computer can skip it](guide.md#log-claude-code-in-to-ergon) while their browser is
-   signed in, and use ergon as them. If the box had ergon before an upgrade, an `update_ergon` plan has to be
-   approved first, even when the version is unchanged (see the same section).
+   signed in, and use ergon as them. If the box had ergon before an upgrade, the setup tools work straight away, but ergon's own tools need an
+   `update_ergon` plan approved first, even when the version is unchanged (see the same section).
 
    Then tell them how to give ergon work: with ergon's tools (on a box with sign-in; without sign-in they are in Chat), with the issue's text pasted in, open the pull
    request from the branch the developer pushes once the work is done (if it stops with a question, answer it
