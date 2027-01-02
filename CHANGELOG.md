@@ -7,7 +7,7 @@ and a release's image with its version too.
 
 ### Added
 
-- **Claude Code can log in to ergon through the box's sign-in, with no secret.** It is a public client, `claude-code`, at Dex, with PKCE and a redirect to `http://localhost` on any port, and ergon accepts its tokens. It is there when ergon or its setup page is on, and `bento-check` tests it. Read [the warning](docs/guide.md#log-claude-code-in-to-ergon) first: while your browser is signed in, any program on your computer can complete that login and reach ergon, without asking. kobo's own sign-in is unchanged. The install doc no longer sends you to Chat for ergon.
+- **Claude Code can log in to ergon through the box's sign-in, with no secret,** as the public client `claude-code`, at `/work/setup/mcp` and `/work/mcp`. Other programs on your computer can skip the grant prompt while your browser is signed in, and use ergon as you: [read this first](docs/guide.md#log-claude-code-in-to-ergon). A box that already had ergon needs an `update_ergon` plan approved after the upgrade, even at the same version. kobo's sign-in is unchanged.
 
 ### Fixed
 

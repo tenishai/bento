@@ -282,39 +282,6 @@ machines, turn on [sign-in](#sign-in-and-https). Programs inside the box, your a
 both too. They can read what is there, but not propose a plan, which takes the setup page's own token, or
 approve one, which takes the one-time code.
 
-### Log Claude Code in to ergon
-
-On a box with sign-in, Claude Code can use ergon's tools at `<ROOM_URL>/work/mcp`, logged in to the box's
-sign-in (Dex) as its own client, `claude-code`. The client is there whenever ergon or its setup page is on. It is
-a public client: it has no secret, and the box keeps none for it. Claude Code signs in with PKCE.
-
-Claude Code can't find this login by itself. kobo answers the well-known OIDC addresses with its own web page, not
-a discovery document, so the command names the metadata URL. Use the box's `ROOM_URL` for `<ROOM_URL>`:
-
-```sh
-claude mcp add-json --scope user ergon '{"type":"http","url":"<ROOM_URL>/work/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
-```
-
-```sh
-claude mcp login ergon
-```
-
-Claude Code's existing `kobo` entry stays as it is. This adds a second one. The machine needs to trust
-`config/ca.crt`, as it does for kobo.
-
-**Read this before you turn it on.** The client has no secret and takes a redirect to `http://localhost` on any
-port. So any other program running on your computer can complete this login and reach ergon while your browser is
-signed in to the box. It happens without asking you: no prompt appears, and nothing tells you. That program
-gets what Claude Code gets: ergon's tools at `/work/mcp`, that is the work in progress and the power to give
-ergon's developers and reviewers work, which uses the GitHub access you gave ergon. This setup is not safe against software you
-don't trust on that computer. Don't use it on a machine shared with others or running code you don't trust.
-
-What narrows it, and what doesn't: ergon accepts only tokens made for the clients named in
-`ERGON_SETUP_OIDC_AUDIENCES` (`ergon`, `open-webui` and `claude-code`). A token for any other Dex client is refused.
-That limits which clients can reach ergon. It does not tell Claude Code from another program: anything on your
-computer can ask for `claude-code`, so the audience does not protect against it. What it needs is your browser
-signed in to the box. It also does not narrow what a `claude-code` token can do once ergon takes it.
-
 - **What the setup page can touch.** Only ergon's own two namespaces, `ergon` and `ergon-runners`. It
   can't change kobo, your agents or the rest of the box.
 - **The model.** Developers on the room's model follow it: change the first model in kobo and they use
@@ -327,6 +294,52 @@ signed in to the box. It also does not narrow what a `claude-code` token can do 
 - **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its
   Work page and its tools in Chat. Only the setup page and its tools go. Without ergon, nothing
   of it is left running.
+
+### Log Claude Code in to ergon
+
+On a box with sign-in, Claude Code can use ergon through the box's sign-in (Dex), as its own client,
+`claude-code`. The client is there whenever ergon or its setup page is on. It is a public client: it has no secret,
+and the box keeps none for it. Claude Code signs in with PKCE.
+
+There are two endpoints, with the same login. `<ROOM_URL>/work/setup/mcp` holds the tools that set ergon up:
+`setup_status` and `propose_plan`. `<ROOM_URL>/work/mcp` holds ergon's own tools, and exists once ergon is
+installed. Claude Code can't find the login by itself: kobo answers the well-known OIDC addresses with its own web
+page, not a discovery document, so each command names the metadata URL. Use the box's `ROOM_URL` for `<ROOM_URL>`.
+The machine needs to trust `config/ca.crt`, as it does for kobo. Claude Code's `kobo` entry stays as it is.
+
+First the setup endpoint, then restart Claude Code so it loads it, then log in:
+
+```sh
+claude mcp add-json --scope user ergon-setup '{"type":"http","url":"<ROOM_URL>/work/setup/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
+```
+
+```sh
+claude mcp login ergon-setup
+```
+
+Then `setup_status` and `propose_plan` work as on a box with no sign-in, and you approve the plan on the page it
+links to. Once the plan is approved and finished, add ergon itself, log in to it, and restart Claude Code one more
+time so it loads. Without that last restart the ergon tools don't show up, and it looks broken when it is not:
+
+```sh
+claude mcp add-json --scope user ergon '{"type":"http","url":"<ROOM_URL>/work/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
+```
+
+```sh
+claude mcp login ergon
+```
+
+**You have to log in again after the box restarts.** Sessions do not survive a restart, so until you run
+`claude mcp login` again (for `ergon-setup`, `ergon`, or both), Claude Code has a dead connection to it.
+
+**A box that already had ergon** needs an `update_ergon` plan approved after you upgrade bento, before Claude Code
+can get in. This is so even when the ergon version is unchanged: matching versions do not mean there is nothing
+to do. Upgrading the box brings a new ergon, and ergon only moves to the version the box brings once that plan is
+approved.
+
+**Read this before you turn it on.** Claude Code shows a grant-access page when it logs in, like any OAuth client.
+Other programs on your computer can skip that prompt, and while your browser is signed in to the box they can log
+in as `claude-code` and use ergon as you, with no prompt and no notice.
 
 ## Cloud tools
 
