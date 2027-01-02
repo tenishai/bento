@@ -92,4 +92,4 @@ The log for all of this is the newest `config/logs/install-*.log`. Each phase is
 
 ergon's reviewers and developers are to join the room's cabal as kobo agents, so every agent in the
 room can reach them, with kobo still the one place agents are defined. That isn't built: today ergon
-runs beside the room with a cabal of its own, and Chat and its Work page are how a person reaches it.
+runs beside the room with a cabal of its own, and a person reaches it through Chat, its Work page, and Claude Code.
