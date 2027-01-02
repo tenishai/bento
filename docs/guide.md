@@ -311,7 +311,7 @@ installed. Claude Code can't find the login by itself: kobo answers the well-kno
 page, not a discovery document, so each command names the metadata URL. Use the box's `ROOM_URL` for `<ROOM_URL>`.
 The machine needs to trust `config/ca.crt`, as it does for kobo. Claude Code's `kobo` entry stays as it is.
 
-First the setup endpoint, then restart Claude Code so it loads it, then sign in from inside Claude Code: run `/mcp`, choose **ergon-setup**, choose **Authenticate**, sign in, and press **Allow**.
+First the setup endpoint, then restart Claude Code so it loads it, then sign in from inside Claude Code: run `/mcp`, choose **ergon-setup**, choose **Authenticate**, sign in, and press **Grant Access**.
 
 ```sh
 claude mcp add-json --scope user ergon-setup '{"type":"http","url":"<ROOM_URL>/work/setup/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
