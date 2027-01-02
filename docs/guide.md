@@ -329,8 +329,8 @@ claude mcp add-json --scope user ergon '{"type":"http","url":"<ROOM_URL>/work/mc
 claude mcp login ergon
 ```
 
-**You have to log in again after the box restarts.** Claude Code's login to ergon does not survive a restart (kobo's login does), so until you run
-`claude mcp login` again (for `ergon-setup`, `ergon`, or both), Claude Code has a dead connection to it.
+**You have to log in again after the box restarts.** Claude Code's login to ergon does not survive a restart (kobo's login does), so until you sign in
+again, Claude Code has a dead connection to it. Do that from inside Claude Code: run `/mcp`, choose **ergon-setup** (and **ergon** as well, if it is set up), then choose **Authenticate**. Running `claude mcp login` in a separate terminal does not reach the session that is already running.
 
 **A box that already had ergon** needs an `update_ergon` plan approved after you upgrade bento, before Claude Code
 can use ergon's own tools at `<ROOM_URL>/work/mcp`, because ergon consults the list of logins it accepts there, and

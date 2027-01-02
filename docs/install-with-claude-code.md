@@ -122,8 +122,8 @@ hold everything the person has made.
 
    Once the login succeeds, the person restarts Claude Code once more, with `claude --continue` from the shell with the export, so it
    loads ergon. **This last restart is needed:** without it the ergon tools don't appear, and it looks broken
-   when it is not. Tell them that Claude Code's login to ergon does not survive a restart of the box (kobo's login does), so after one they have to log in
-   again with `claude mcp login ergon-setup` and `claude mcp login ergon`. Otherwise the connection is dead and
+   when it is not. Tell them that Claude Code's login to ergon does not survive a restart of the box (kobo's login does), so after one they have to sign in
+   again from inside Claude Code: run `/mcp`, choose **ergon-setup** (and **ergon** as well, if it is set up), then choose **Authenticate**. A login run in a separate terminal does not reach the running session. Otherwise the connection is dead and
    they won't know why.
 
    Tell them what the login means: Claude Code shows a grant-access page, but
