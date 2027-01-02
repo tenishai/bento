@@ -3,7 +3,7 @@
 #   tar -c --exclude=./.git --exclude=./.env --exclude=./config . | docker run --rm -i -v /var/run/docker.sock:/var/run/docker.sock -e MODEL_BASE -e MODEL_ID -e ERGON_FROM \
 #     docker:27-cli sh -c 'mkdir -p /w/kit && tar -x -C /w/kit && sh /w/kit/box/build.sh'
 # The images are frozen from a seed boot: the suite is installed once with network, and
-# everything its pods pulled is exported from the seed's containerd, digests and names intact.
+# everything its pods pulled is exported from the seed's containerd, digests intact (a digest-only name goes as a tag: step 4).
 set -eu
 # The model is optional: with none, the seed boot uses a stand-in (step 3), and the image is the same.
 : "${MODEL_ID:=}" "${MODEL_BASE:=}" "${MODEL_API_KEY:=}"
@@ -60,10 +60,40 @@ fi
 echo "== 4. freeze every image the seed holds"
 # k3s's own images go in a small tarball that sorts first: k3s starts its system pods while
 # the big import is still running, and without this they pull from the network.
-docker exec $SEED sh -c 'mkdir -p /opt/bento/images && R=$(ctr -n k8s.io images ls -q | grep -v "^sha256:") \
-  && ctr -n k8s.io images export --platform '"$P"' /opt/bento/images/00-k3s-system.tar $(echo "$R" | grep "^docker.io/rancher/") \
-  && ctr -n k8s.io images export --platform '"$P"' /opt/bento/images/bento-images.tar $(echo "$R" | grep -v "^docker.io/rancher/") \
-  && ls -l /opt/bento/images'
+# k3s's import retags every name in a tarball as name:tag and fails the whole file on a digest-only
+# name (name@sha256:...), and a file that fails is never recorded in .cache.json, so it is imported
+# again at every start. So each digest-only image gets a tag too (name:bento-<12 digits of the
+# digest>), and only tagged names are exported. On import, k3s adds name@digest back for each
+# tagged image, so a pod that names an image by digest still finds it with no network.
+docker exec -i $SEED sh -s "$P" <<'FREEZE'
+set -eu
+P=$1
+# A name with a tag: the last path part of what comes before any @ has a colon.
+tagged() { b=${1%%@*}; case ${b##*/} in *:*) return 0 ;; *) return 1 ;; esac; }
+mkdir -p /opt/bento/images
+for r in $(ctr -n k8s.io images ls -q | grep -v "^sha256:"); do
+  tagged "$r" && continue
+  case $r in *@sha256:?*) ;; *) echo "image $r has neither a tag nor a digest: cannot tag it"; exit 1 ;; esac
+  n=${r%%@*}:bento-$(printf '%s' "${r##*@sha256:}" | cut -c1-12)
+  ctr -n k8s.io images tag --force "$r" "$n" >/dev/null || { echo "could not tag the digest-only image $r as $n: it would be left out of the tarballs"; exit 1; }
+  echo "tagged $r as $n"
+done
+SYS= REST=
+for r in $(ctr -n k8s.io images ls -q | grep -v "^sha256:"); do
+  tagged "$r" || continue
+  case $r in docker.io/rancher/*) SYS="$SYS $r" ;; *) REST="$REST $r" ;; esac
+done
+[ -n "$SYS" ] && [ -n "$REST" ] || { echo "no images to export (k3s: '$SYS', others: '$REST')"; exit 1; }
+# Every name must now be covered: a digest-only name is left out of the tarballs only if a tag has its digest.
+for r in $(ctr -n k8s.io images ls -q | grep -v "^sha256:"); do
+  tagged "$r" && continue
+  n=${r%%@*}:bento-$(printf '%s' "${r##*@sha256:}" | cut -c1-12)
+  case " $SYS $REST " in *" $n "*) ;; *) echo "the digest-only image $r is in no tarball"; exit 1 ;; esac
+done
+ctr -n k8s.io images export --platform "$P" /opt/bento/images/00-k3s-system.tar $SYS
+ctr -n k8s.io images export --platform "$P" /opt/bento/images/bento-images.tar $REST
+ls -l /opt/bento/images
+FREEZE
 # The boot Job names the installer by digest (see entrypoint.sh).
 docker exec $SEED sh -c "echo docker.io/library/bento-installer@$INST > /opt/bento/images/installer.ref"
 docker rm -f bento-final >/dev/null 2>&1 || true
