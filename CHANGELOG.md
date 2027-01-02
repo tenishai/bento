@@ -5,6 +5,10 @@ and a release's image with its version too.
 
 ## Unreleased
 
+### Added
+
+- **Claude Code can log in to ergon through the box's sign-in, with no secret,** as the public client `claude-code`, at `/work/setup/mcp` and `/work/mcp`. Other programs on your computer can skip the grant prompt while your browser is signed in, and use ergon as you: [read this first](docs/guide.md#log-claude-code-in-to-ergon). A box that already had ergon needs a plan approved after the upgrade (`update_ergon` will do, even at the same version) before ergon's own tools (`/work/mcp`) accept the login; the setup tools (`/work/setup/mcp`) need no plan, only the setup page on (`ERGON_SETUP` not off, and Chat). kobo's sign-in is unchanged.
+
 ### Fixed
 
 - **A restart no longer imports the image tarballs again** (about 20 seconds saved). Images that had only a digest for a name now also carry a tag, so k3s's import succeeds, and the box records it, so an unchanged tarball is skipped at the next start. A new image has new tarballs, so an upgrade still imports.

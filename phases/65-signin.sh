@@ -57,8 +57,8 @@ python -c 'import json, sys; print(json.dumps({"stringData": dict(zip(["ROOM_URL
 kubectl -n kobo patch secret kobo-sign-in --type=merge --patch-file /tmp/sign-in.json >/dev/null; rm -f /tmp/sign-in.json
 g() { kubectl -n kobo get secret kobo-sign-in -o jsonpath="{.data.$1}" | base64 -d; }
 HASH=$(python -W ignore -c 'import crypt, sys; print(crypt.crypt(sys.argv[1], crypt.mksalt(crypt.METHOD_BLOWFISH, rounds=1024)))' "$(g ADMIN_PASSWORD)")
-# 3. Dex, rendered for this address. Its store is memory: a restart only signs Dex itself out;
-# kobo's own sessions (7 days) are unaffected.
+# 3. Dex, rendered for this address. Its store is memory: a restart signs Dex itself out, and Claude Code
+# has to log in to ergon again; kobo's own sessions (7 days) are unaffected.
 cat > /tmp/dex.yaml <<Y
 issuer: $ROOM_URL/dex
 storage: {type: memory}
@@ -86,6 +86,10 @@ if setup_on || ergon_in; then
   ergon_keys
   OS=$(kubectl -n ergon-setup get secret ergon-setup-oidc -o jsonpath='{.data.client-secret}' | base64 -d)
   sed -i "/^staticClients:/a\\  - {id: ergon, name: Work, secret: \"$OS\", redirectURIs: [\"$ROOM_URL/work/auth/callback\", \"$ROOM_URL/work/setup/auth/callback\"]}" /tmp/dex.yaml
+  # Claude Code's own login to ergon: a public client, so no secret anywhere. It has no redirectURIs because
+  # Dex takes any http://localhost port for a public client, and Claude Code picks its port at each login.
+  # Dex also accepts the other loopback addresses and its own out-of-band address, and refuses any other site.
+  sed -i "/^staticClients:/a\\  - {id: claude-code, name: Claude Code, public: true}" /tmp/dex.yaml
 fi
 kubectl -n kobo create secret generic dex-config --from-file=config.yaml=/tmp/dex.yaml --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 rm -f /tmp/dex.yaml

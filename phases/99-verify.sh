@@ -207,5 +207,36 @@ ok "ergon: setup page" "$([ "$r" = 200 ] && echo PASS || echo FAIL) healthz=$r"
 r=$(kubectl -n ergon-setup get deploy box-model -o jsonpath='{.status.availableReplicas}' 2>&1)
 ok "ergon: the developers' model" "$([ "$r" = 1 ] && echo PASS || echo FAIL) ready=${r:0:60}"
 else ok "ergon: setup page" "SKIP it is off (ERGON_SETUP, or no Chat)"; fi
+# Claude Code's login to ergon (phase 65): a public client at Dex, present when ergon or its setup is on, and
+# absent when neither is. It carries no secret, and Dex takes a loopback redirect on any port. The audiences list read
+# below is the setup helper's: the setup helper takes its tokens using that list, and an installed ergon takes its
+# tokens once a plan has written its settings.
+if [ -n "$KOBO" ] && [ "${KOBO#https://}" != "$KOBO" ]; then
+D=$(kubectl -n kobo get secret dex-config -o jsonpath='{.data.config\.yaml}' | base64 -d | grep 'id: claude-code' || true)
+# Detect what is actually deployed, as the ergon-setup check above does. Do NOT use setup_on here: bento-check is not
+# given ERGON_SETUP or CHAT_URL, so setup_on is false in this environment. Absence of ERGON_SETUP in the checker
+# means UNKNOWN, not DISABLED.
+if kubectl -n ergon-setup get deploy ergon-setup >/dev/null 2>&1 || ergon_in; then
+  ok "claude-code: Dex client" "$([ -n "$D" ] && echo PASS || echo FAIL) ${D:-missing from the Dex clients}"
+  ok "claude-code: no secret" "$(if echo "$D" | grep -qiE 'secret|redirectURIs'; then echo "FAIL the entry has a secret or a redirect list: $D"
+    elif echo "$D" | grep -qE '[{,] *public *: *true *[,}]'; then echo "PASS public, no secret"
+    else echo "FAIL the entry is missing or not marked public: ${D:-empty}"; fi)"
+  if kubectl -n ergon-setup get secret ergon-setup-env >/dev/null 2>&1; then
+    r=$(kubectl -n ergon-setup get secret ergon-setup-env -o jsonpath='{.data.ERGON_SETUP_OIDC_AUDIENCES}' | base64 -d)
+    ok "claude-code: setup helper audiences" "$(echo ",$r," | grep -q ',claude-code,' && echo PASS || echo FAIL) audiences=$r"
+  fi
+  if [ -n "$D" ]; then
+    pf kobo dex 5556:5556
+    # /dex/auth only 302s to /dex/auth/local without validating; /dex/auth/local validates the redirect_uri.
+    # No redirect is followed: the exact status of the first response is the verdict (302 taken, 400 refused).
+    q="http://127.0.0.1:5556/dex/auth/local?client_id=claude-code&response_type=code&scope=openid&state=x&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&redirect_uri="
+    a=$(curl -s -o /dev/null -w '%{http_code}' "${q}http%3A%2F%2Flocalhost%3A45871%2Fcallback")
+    b=$(curl -s -o /dev/null -w '%{http_code}' "${q}http%3A%2F%2Fattacker.example%2Fcallback")
+    ok "claude-code: loopback redirect" "$([ "$a" = 302 ] && [ "$b" = 400 ] && echo PASS || echo FAIL) localhost:45871=$a (want exactly 302), attacker.example=$b (want exactly 400)"
+  fi
+else
+  ok "claude-code: Dex client" "$([ -z "$D" ] && echo PASS || echo FAIL) ${D:-absent, as ergon and its setup are off}"
+fi
+fi
 kubectl top nodes --no-headers | awk '{print "node memory: " $4 " (" $5 ")"}'
 kubectl get pods -A --no-headers | awk '$4!="Running" && $4!="Completed" {print "not running:", $1"/"$2, $4}'

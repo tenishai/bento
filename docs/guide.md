@@ -288,12 +288,55 @@ approve one, which takes the one-time code.
   the new one. Their calls aren't counted in kobo's Usage page. As in Chat, a model on Bedrock or Vertex
   doesn't work for them.
 - **To update ergon** after you upgrade bento, approve one more plan. An installed ergon stays on its version
-  until then. Ask in Chat to update ergon: that plan changes only its version. Any other plan moves it to the
+  until then. Ask in Chat to update ergon: that plan moves it to the box's version and rewrites the list of logins it accepts, even when the version is the same. Any other plan moves it to the
   version the new box brings too. The setup page says when the two differ. It needs the setup page, so not with
   `ERGON_SETUP=off`. The update restarts ergon and cuts off the tasks it is running, so let them finish first.
 - **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its
   Work page and its tools in Chat. Only the setup page and its tools go. Without ergon, nothing
   of it is left running.
+
+### Log Claude Code in to ergon
+
+On a box with sign-in, Claude Code can use ergon through the box's sign-in (Dex), as its own client,
+`claude-code`. The client is there whenever ergon or its setup page is on. It is a public client: it has no secret,
+and the box keeps none for it. Claude Code signs in with PKCE.
+
+**Before you turn ergon or its setup page on, know this: the claude-code client is added whenever either is on, whether or not you use Claude Code.** Claude Code shows a grant-access page when it logs in.
+Other programs on your computer can skip that prompt, and while your browser is signed in to the box they can log
+in as `claude-code` and use ergon as you, with no prompt and no notice.
+
+There are two endpoints, with the same login. `<ROOM_URL>/work/setup/mcp` holds the tools that set ergon up:
+`setup_status`, `propose_plan` and `plan_status`. `<ROOM_URL>/work/mcp` holds ergon's own tools, and exists once ergon is
+installed. Claude Code can't find the login by itself: kobo answers the well-known OIDC addresses with its own web
+page, not a discovery document, so each command names the metadata URL. Use the box's `ROOM_URL` for `<ROOM_URL>`.
+The machine needs to trust `config/ca.crt`, as it does for kobo. Claude Code's `kobo` entry stays as it is.
+
+First the setup endpoint, then restart Claude Code so it loads it, then sign in from inside Claude Code: run `/mcp`, choose **ergon-setup**, choose **Authenticate**, sign in, and press **Grant Access**.
+
+```sh
+claude mcp add-json --scope user ergon-setup '{"type":"http","url":"<ROOM_URL>/work/setup/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
+```
+
+Then `setup_status`, `propose_plan` and `plan_status` work as on a box with no sign-in, and you approve the plan on the page it
+links to. Once the plan is approved and finished, add ergon itself, log in to it, and restart Claude Code one more
+time so it loads. Without that last restart the ergon tools don't show up, and it looks broken when it is not:
+
+```sh
+claude mcp add-json --scope user ergon '{"type":"http","url":"<ROOM_URL>/work/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
+```
+
+```sh
+claude mcp login ergon
+```
+
+**You have to log in again after the box restarts.** Claude Code's login to ergon does not survive a restart (kobo's login does), so until you sign in
+again, Claude Code has a dead connection to it. Do that from inside Claude Code: run `/mcp`, choose **ergon-setup** (and **ergon** as well, if it is set up), then choose **Authenticate**. Running `claude mcp login` in a separate terminal does not reach the session that is already running.
+
+**A box that already had ergon** needs a plan approved after you upgrade bento, before Claude Code
+can use ergon's own tools at `<ROOM_URL>/work/mcp`, because ergon consults the list of logins it accepts there, and
+the list lives in ergon's own settings, which only an approved plan rewrites. An `update_ergon` plan will do, even
+when the ergon version is unchanged, since the version is irrelevant and what changes is the accepted-logins list; any approved plan other than one that removes ergon rewrites that list too. The
+setup tools at `<ROOM_URL>/work/setup/mcp` need no plan approved, so once the setup page is on they work straight away. With `ERGON_SETUP=off`, or with no Chat, there are no setup tools and nowhere to approve a plan, so turn the setup page on first.
 
 ## Cloud tools
 
