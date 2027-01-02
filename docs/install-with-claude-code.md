@@ -10,7 +10,7 @@ Claude does the steps below and stops where it needs you. These are yours to do:
 - Give the box its model, on its first page.
 - If the box has sign-in: put its password in `.env`, start Claude Code from a shell where you ran the
   `export` line Claude gives you, and sign in to kobo from Claude Code's `/mcp` menu when step 6 asks.
-- If the box has sign-in and you want ergon: also log in to ergon-setup in step 6 and to ergon in step 8, and
+- If the box has sign-in and you want ergon: also sign in to ergon-setup from the `/mcp` menu in step 6, log in to ergon in step 8, and
   restart Claude Code once more.
 - If you want ergon: enter the GitHub token and approve the plan, on the box's setup page. With your
   own account's token, the verdict on a pull request you open is a comment, because GitHub doesn't let an
@@ -91,7 +91,7 @@ hold everything the person has made.
    claude mcp add-json --scope user ergon-setup '{"type":"http","url":"<ROOM_URL>/work/setup/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
    ```
 
-   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation. On a box with sign-in they do that from the shell with the export. On a box with sign-in only, they then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**, because kobo's tools don't work until they have signed in. On that same box, if ergon-setup was added, they then run `claude mcp login ergon-setup` in another terminal, one that has the same `NODE_EXTRA_CA_CERTS` export, because they are inside Claude Code and not at a shell, so the login has no terminal to run in. A box with no sign-in needs no login. Last, they say "carry on with installing bento".
+   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation. On a box with sign-in they do that from the shell with the export. On a box with sign-in only, they then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**, because kobo's tools don't work until they have signed in. On that same box, if ergon-setup was added, they then run `/mcp`, choose **ergon-setup**, choose **Authenticate**, sign in, and press **Allow**, because the setup tools don't work until they have signed in. A box with no sign-in needs no login. Last, they say "carry on with installing bento".
 
 7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
    the person its answer. If the first message gets "The room did not answer", the agent is still starting:
