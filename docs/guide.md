@@ -333,9 +333,9 @@ claude mcp login ergon
 `claude mcp login` again (for `ergon-setup`, `ergon`, or both), Claude Code has a dead connection to it.
 
 **A box that already had ergon** needs an `update_ergon` plan approved after you upgrade bento, before Claude Code
-can get in. This is so even when the ergon version is unchanged: matching versions do not mean there is nothing
-to do. Upgrading the box brings a new ergon, and ergon only moves to the version the box brings once that plan is
-approved.
+can get in, because the list of logins ergon accepts lives in ergon's own settings and only an approved plan
+rewrites them. This is so even when the ergon version is unchanged, since the version is irrelevant and what
+changes is the accepted-logins list.
 
 **Read this before you turn it on.** Claude Code shows a grant-access page when it logs in, like any OAuth client.
 Other programs on your computer can skip that prompt, and while your browser is signed in to the box they can log

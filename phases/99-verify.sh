@@ -211,7 +211,10 @@ else ok "ergon: setup page" "SKIP it is off (ERGON_SETUP, or no Chat)"; fi
 # absent when neither is. It carries no secret, ergon takes its tokens, and Dex takes a loopback redirect on any port.
 if [ -n "$KOBO" ] && [ "${KOBO#https://}" != "$KOBO" ]; then
 D=$(kubectl -n kobo get secret dex-config -o jsonpath='{.data.config\.yaml}' | base64 -d | grep 'id: claude-code' || true)
-if setup_on || ergon_in; then
+# Detect what is actually deployed, as the ergon-setup check above does. Do NOT use setup_on here: bento-check is not
+# given ERGON_SETUP or CHAT_URL, so setup_on is false in this environment. Absence of ERGON_SETUP in the checker
+# means UNKNOWN, not DISABLED.
+if kubectl -n ergon-setup get deploy ergon-setup >/dev/null 2>&1 || ergon_in; then
   ok "claude-code: Dex client" "$([ -n "$D" ] && echo PASS || echo FAIL) ${D:-missing from the Dex clients}"
   ok "claude-code: no secret" "$(echo "$D" | grep -qiE 'secret|redirectURIs' && echo "FAIL the entry has a secret or a redirect list: $D" || echo "PASS public, no secret")"
   if kubectl -n ergon-setup get secret ergon-setup-env >/dev/null 2>&1; then
@@ -220,10 +223,12 @@ if setup_on || ergon_in; then
   fi
   if [ -n "$D" ]; then
     pf kobo dex 5556:5556
-    q="http://127.0.0.1:5556/dex/auth?client_id=claude-code&response_type=code&scope=openid&state=x&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&redirect_uri="
+    # /dex/auth only 302s to /dex/auth/local without validating; /dex/auth/local validates the redirect_uri.
+    # No redirect is followed: the exact status of the first response is the verdict (302 taken, 400 refused).
+    q="http://127.0.0.1:5556/dex/auth/local?client_id=claude-code&response_type=code&scope=openid&state=x&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&redirect_uri="
     a=$(curl -s -o /dev/null -w '%{http_code}' "${q}http%3A%2F%2Flocalhost%3A45871%2Fcallback")
     b=$(curl -s -o /dev/null -w '%{http_code}' "${q}http%3A%2F%2Fattacker.example%2Fcallback")
-    ok "claude-code: loopback redirect" "$([ "$a" != 400 ] && [ "$a" != 000 ] && [ "$b" = 400 ] && echo PASS || echo FAIL) localhost:45871=$a (Dex must take it), attacker.example=$b (Dex must refuse it)"
+    ok "claude-code: loopback redirect" "$([ "$a" = 302 ] && [ "$b" = 400 ] && echo PASS || echo FAIL) localhost:45871=$a (want exactly 302), attacker.example=$b (want exactly 400)"
   fi
 else
   ok "claude-code: Dex client" "$([ -z "$D" ] && echo PASS || echo FAIL) ${D:-absent, as ergon and its setup are off}"
