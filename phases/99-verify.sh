@@ -218,7 +218,9 @@ D=$(kubectl -n kobo get secret dex-config -o jsonpath='{.data.config\.yaml}' | b
 # means UNKNOWN, not DISABLED.
 if kubectl -n ergon-setup get deploy ergon-setup >/dev/null 2>&1 || ergon_in; then
   ok "claude-code: Dex client" "$([ -n "$D" ] && echo PASS || echo FAIL) ${D:-missing from the Dex clients}"
-  ok "claude-code: no secret" "$(echo "$D" | grep -qiE 'secret|redirectURIs' && echo "FAIL the entry has a secret or a redirect list: $D" || echo "PASS public, no secret")"
+  ok "claude-code: no secret" "$(if echo "$D" | grep -qiE 'secret|redirectURIs'; then echo "FAIL the entry has a secret or a redirect list: $D"
+    elif echo "$D" | grep -qE '[{,] *public *: *true *[,}]'; then echo "PASS public, no secret"
+    else echo "FAIL the entry is missing or not marked public: ${D:-empty}"; fi)"
   if kubectl -n ergon-setup get secret ergon-setup-env >/dev/null 2>&1; then
     r=$(kubectl -n ergon-setup get secret ergon-setup-env -o jsonpath='{.data.ERGON_SETUP_OIDC_AUDIENCES}' | base64 -d)
     ok "claude-code: setup helper audiences" "$(echo ",$r," | grep -q ',claude-code,' && echo PASS || echo FAIL) audiences=$r"
