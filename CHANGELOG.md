@@ -7,7 +7,7 @@ and a release's image with its version too.
 
 ### Added
 
-- **Claude Code can log in to ergon through the box's sign-in, with no secret,** as the public client `claude-code`, at `/work/setup/mcp` and `/work/mcp`. Other programs on your computer can skip the grant prompt while your browser is signed in, and use ergon as you: [read this first](docs/guide.md#log-claude-code-in-to-ergon). A box that already had ergon needs an `update_ergon` plan approved after the upgrade, even at the same version, before ergon's own tools (`/work/mcp`) accept the login; the setup tools (`/work/setup/mcp`) work straight away. kobo's sign-in is unchanged.
+- **Claude Code can log in to ergon through the box's sign-in, with no secret,** as the public client `claude-code`, at `/work/setup/mcp` and `/work/mcp`. Other programs on your computer can skip the grant prompt while your browser is signed in, and use ergon as you: [read this first](docs/guide.md#log-claude-code-in-to-ergon). A box that already had ergon needs an `update_ergon` plan approved after the upgrade, even at the same version, before ergon's own tools (`/work/mcp`) accept the login; the setup tools (`/work/setup/mcp`) need no plan, only the setup page on (`ERGON_SETUP` not off, and Chat). kobo's sign-in is unchanged.
 
 ### Fixed
 

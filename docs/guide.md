@@ -336,7 +336,7 @@ claude mcp login ergon
 can use ergon's own tools at `<ROOM_URL>/work/mcp`, because ergon consults the list of logins it accepts there, and
 the list lives in ergon's own settings, which only an approved plan rewrites. This is so even when
 the ergon version is unchanged, since the version is irrelevant and what changes is the accepted-logins list. The
-setup tools at `<ROOM_URL>/work/setup/mcp` take the login with no plan approved, so they work straight away.
+setup tools at `<ROOM_URL>/work/setup/mcp` need no plan approved, so once the setup page is on they work straight away. With `ERGON_SETUP=off`, or with no Chat, there are no setup tools and nowhere to approve a plan, so turn the setup page on first.
 
 **Read this before you turn it on.** Claude Code shows a grant-access page when it logs in, like any OAuth client.
 Other programs on your computer can skip that prompt, and while your browser is signed in to the box they can log
