@@ -57,8 +57,8 @@ python -c 'import json, sys; print(json.dumps({"stringData": dict(zip(["ROOM_URL
 kubectl -n kobo patch secret kobo-sign-in --type=merge --patch-file /tmp/sign-in.json >/dev/null; rm -f /tmp/sign-in.json
 g() { kubectl -n kobo get secret kobo-sign-in -o jsonpath="{.data.$1}" | base64 -d; }
 HASH=$(python -W ignore -c 'import crypt, sys; print(crypt.crypt(sys.argv[1], crypt.mksalt(crypt.METHOD_BLOWFISH, rounds=1024)))' "$(g ADMIN_PASSWORD)")
-# 3. Dex, rendered for this address. Its store is memory: a restart only signs Dex itself out;
-# kobo's own sessions (7 days) are unaffected.
+# 3. Dex, rendered for this address. Its store is memory: a restart signs Dex itself out, and Claude Code
+# has to log in to ergon again; kobo's own sessions (7 days) are unaffected.
 cat > /tmp/dex.yaml <<Y
 issuer: $ROOM_URL/dex
 storage: {type: memory}

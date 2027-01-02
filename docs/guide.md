@@ -288,7 +288,7 @@ approve one, which takes the one-time code.
   the new one. Their calls aren't counted in kobo's Usage page. As in Chat, a model on Bedrock or Vertex
   doesn't work for them.
 - **To update ergon** after you upgrade bento, approve one more plan. An installed ergon stays on its version
-  until then. Ask in Chat to update ergon: that plan changes only its version. Any other plan moves it to the
+  until then. Ask in Chat to update ergon: that plan moves it to the box's version and rewrites the list of logins it accepts, even when the version is the same. Any other plan moves it to the
   version the new box brings too. The setup page says when the two differ. It needs the setup page, so not with
   `ERGON_SETUP=off`. The update restarts ergon and cuts off the tasks it is running, so let them finish first.
 - **To leave it out**, set `ERGON_SETUP=off`. An ergon that is already installed keeps running, with its

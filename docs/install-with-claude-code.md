@@ -10,6 +10,8 @@ Claude does the steps below and stops where it needs you. These are yours to do:
 - Give the box its model, on its first page.
 - If the box has sign-in: put its password in `.env`, start Claude Code from a shell where you ran the
   `export` line Claude gives you, and sign in to kobo from Claude Code's `/mcp` menu when step 6 asks.
+- If the box has sign-in and you want ergon: also log in to ergon-setup in step 6 and to ergon in step 8, and
+  restart Claude Code once more.
 - If you want ergon: enter the GitHub token and approve the plan, on the box's setup page. With your
   own account's token, the verdict on a pull request you open is a comment, because GitHub doesn't let an
   account approve its own. For real approvals, use a second account's token.
@@ -39,7 +41,7 @@ hold everything the person has made.
    stop and ask: this may be an upgrade, which the [guide](guide.md#upgrade) covers.
 2. **Ask two questions.** Will bento be used only on this machine, or from others too? For others it needs
    [sign-in and https](guide.md#sign-in-and-https). And do they want ergon (step 8)? Asking now lets step 6
-   add what this box needs before the one restart of Claude Code. That is kobo's server, and ergon's setup server if they want ergon, on either kind of box.
+   add what this box needs before step 6's restart of Claude Code. That is kobo's server, and ergon's setup server if they want ergon, on either kind of box.
 3. **Get it and start it.** `git clone https://github.com/tenishai/bento && cd bento`. For sign-in, copy
    `.env.example` to `.env` and fill in the settings that section of the guide names, all but
    `ADMIN_PASSWORD`: the person puts that in themselves, and the box won't start without it. If they want
@@ -54,8 +56,7 @@ hold everything the person has made.
    `host.docker.internal` to the box, not `localhost`, and on Linux it has to listen on more than
    `127.0.0.1` ([why](guide.md#a-model-server-on-this-machine)). Wait until they say it's done.
 6. **Connect yourself** to the box. The commands are below; the guide's [Connect your assistant](guide.md#connect-your-assistant) section has the background.
-   Claude Code loads a new server when it starts, so it has to be restarted once. Add every server you
-   need before that restart. The commands use `--scope user` because Claude Code otherwise ties a server to the folder it was added in, and the person may restart it in another one. It makes the tools available in all their projects on this machine.
+   Claude Code loads a new server when it starts, so step 6 ends with a restart. Add every server that is ready by then before it. With sign-in, ergon itself comes later, in step 8, with one more restart. The commands use `--scope user` because Claude Code otherwise ties a server to the folder it was added in, and the person may restart it in another one. It makes the tools available in all their projects on this machine.
 
    On a box with no sign-in where they want ergon, add ergon's setup tools too, in the same block. This
    keeps the GitHub token out of the chat; Claude Code saves the box's setup token in its own settings, on
@@ -90,7 +91,7 @@ hold everything the person has made.
    claude mcp add-json --scope user ergon-setup '{"type":"http","url":"<ROOM_URL>/work/setup/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
    ```
 
-   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation. On a box with sign-in they do that from the shell with the export. On a box with sign-in only, they then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**, because kobo's tools don't work until they have signed in. If ergon-setup was added, they then run `claude mcp login ergon-setup` too. Last, they say "carry on with installing bento".
+   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation. On a box with sign-in they do that from the shell with the export. On a box with sign-in only, they then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**, because kobo's tools don't work until they have signed in. On a box with sign-in, this happens before the ergon-setup login. If ergon-setup was added, they then run `claude mcp login ergon-setup` too. A box without sign-in has ergon-setup as well, and they do not log in to it. Last, they say "carry on with installing bento".
 
 7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
    the person its answer. If the first message gets "The room did not answer", the agent is still starting:
@@ -127,7 +128,7 @@ hold everything the person has made.
    signed in, and use ergon as them. If the box had ergon before an upgrade, an `update_ergon` plan has to be
    approved first, even when the version is unchanged (see the same section).
 
-   Then tell them how to give ergon work: with ergon's tools, with the issue's text pasted in, open the pull
+   Then tell them how to give ergon work: with ergon's tools (on a box with sign-in; without sign-in they are in Chat), with the issue's text pasted in, open the pull
    request from the branch the developer pushes once the work is done (if it stops with a question, answer it
    and ask for a developer to carry on), then ask for the reviewers to check it. See [ergon](guide.md#ergon).
 9. **Say what they have:** the box's address, the Chat link in its sidebar if Chat is on (with sign-in, only when `CHAT_URL` is set), where the data is (the
