@@ -5,6 +5,10 @@ and a release's image with its version too.
 
 ## Unreleased
 
+### Fixed
+
+- **A restart no longer imports the image tarballs again** (about 20 seconds saved). Images that had only a digest for a name now also carry a tag, so k3s's import succeeds, and the box records it, so an unchanged tarball is skipped at the next start. A new image has new tarballs, so an upgrade still imports.
+
 ## 0.3.0 (2026-12-31)
 
 ### Upgrading

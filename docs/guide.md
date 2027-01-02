@@ -523,6 +523,9 @@ cabal's own helper, the archivist.
   "bab" and "the room's gateway" lines. "the room's gateway" means the gateway your agents use didn't take an agent's
   token, or didn't refuse a call without one. If "other calls are refused" names a call that got through, disconnect
   your tool servers and [report it privately](../SECURITY.md).
+- **An image is missing after you deleted it, and a restart doesn't bring it back.** A restart no longer re-imports a
+  tarball whose size and modification time are unchanged, so a deleted image stays deleted. Delete
+  `/var/lib/rancher/k3s/agent/images/.cache.json` and restart the box.
 - **kobo says it couldn't delete an agent.** Press **Destroy** again.
 - **Tasks were cut off after the machine woke up.** After a long sleep the box may have to restart cabal to renew its login,
   which ends the tasks running then. Give them again.

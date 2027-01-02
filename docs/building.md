@@ -50,8 +50,8 @@ it doesn't, apply it to the new version with `git apply --3way` and write the pa
 ## What the build does
 
 `build.sh` builds our images (phase 10) and the installer, boots a seed copy that installs
-the suite once, exports every image the seed holds from its containerd (names and digests
-intact), and commits `bento:dev` with them baked in. It takes about 13 minutes on
+the suite once, exports every image the seed holds from its containerd (digests intact), and
+commits `bento:dev` with them baked in. It takes about 13 minutes on
 a desktop-class machine. Step by step:
 
 1. `phases/10-build.sh` builds `suite/Dockerfile`: one `python:3.12-slim` base
@@ -68,8 +68,9 @@ a desktop-class machine. Step by step:
 3. The box without images is built as `bento:seed` and started as `bento-seed`.
    Our images and the installer are imported into its containerd; its bootstrap Job
    installs the suite and pulls every published image.
-4. The seed's images are exported with `ctr -n k8s.io images export --platform linux/<arch>`
-   into `/opt/bento/images/`: k3s's own (`docker.io/rancher/*`) into `00-k3s-system.tar`,
+4. An image with only a digest for a name is also tagged `name:bento-<12 digits of the digest>`, and
+   only tagged names are exported (k3s adds `name@sha256:...` back on import). The images are exported with
+   `ctr -n k8s.io images export --platform linux/<arch>` into `/opt/bento/images/`: k3s's own (`docker.io/rancher/*`) into `00-k3s-system.tar`,
    everything else into `bento-images.tar`. `docker save` would not do: it rewrites the
    manifests, so digest-pinned refs (OpenFGA) would no longer match.
 5. A container is created from `bento:seed`, the image folder is copied into it, and

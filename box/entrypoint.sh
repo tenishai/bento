@@ -40,6 +40,15 @@ BOOT=$(date +%s); echo "$BOOT" > /run/bento-boot
 # Every image the suite runs is baked in; k3s imports what it finds in agent/images.
 mkdir -p /var/lib/rancher/k3s/agent/images
 for t in /opt/bento/images/*.tar; do if [ -e "$t" ]; then ln -sf "$t" /var/lib/rancher/k3s/agent/images/; fi; done
+# .cache.json says which tarballs k3s has already imported, and k3s trusts it. Without containerd's
+# folder (a backup that leaves it out) the images are gone, so drop the record and k3s unpacks them again.
+AGENT=/var/lib/rancher/k3s/agent
+if [ -z "$(ls -A $AGENT/containerd 2>/dev/null)" ] && [ -e $AGENT/images/.cache.json ]; then
+  rm -f $AGENT/images/.cache.json; echo "images: containerd's folder is missing: k3s unpacks the images again"
+fi
+# An empty .cache.json makes k3s record each tarball's size and modification time (it follows the
+# links) and skip a tarball that has not changed at the next start; a new image has new tarballs.
+[ -e /var/lib/rancher/k3s/agent/images/.cache.json ] || : > /var/lib/rancher/k3s/agent/images/.cache.json
 # /config (optional host folder, -v <dir>:/config): kobo's data, the CA cert and install logs,
 # owned by PUID:PGID (default 1000:1000) as linuxserver.io containers do. Without it the Job
 # mounts an empty stand-in and CONFIG stays empty.
@@ -122,6 +131,7 @@ if [ "$V" != "$OLD" ]; then
     echo "a new image: copied the volumes ($((NEED / 1024)) MB) to $D"
     ls -1 $C | sort | head -n -2 | while read -r d; do rm -rf "${C:?}/$d"; done
   fi
+  : > /var/lib/rancher/k3s/agent/images/.cache.json   # another image ran here last: import this one's tarballs
   echo "$V" > $K/bento-image-version
 fi
 # sero's OIDC lane reads the service-account issuer anonymously.
