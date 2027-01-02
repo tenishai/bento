@@ -301,6 +301,10 @@ On a box with sign-in, Claude Code can use ergon through the box's sign-in (Dex)
 `claude-code`. The client is there whenever ergon or its setup page is on. It is a public client: it has no secret,
 and the box keeps none for it. Claude Code signs in with PKCE.
 
+**Before you turn ergon or its setup page on, know this: the claude-code client is added whenever either is on, whether or not you use Claude Code.** Claude Code shows a grant-access page when it logs in.
+Other programs on your computer can skip that prompt, and while your browser is signed in to the box they can log
+in as `claude-code` and use ergon as you, with no prompt and no notice.
+
 There are two endpoints, with the same login. `<ROOM_URL>/work/setup/mcp` holds the tools that set ergon up:
 `setup_status`, `propose_plan` and `plan_status`. `<ROOM_URL>/work/mcp` holds ergon's own tools, and exists once ergon is
 installed. Claude Code can't find the login by itself: kobo answers the well-known OIDC addresses with its own web
@@ -337,10 +341,6 @@ can use ergon's own tools at `<ROOM_URL>/work/mcp`, because ergon consults the l
 the list lives in ergon's own settings, which only an approved plan rewrites. This is so even when
 the ergon version is unchanged, since the version is irrelevant and what changes is the accepted-logins list. The
 setup tools at `<ROOM_URL>/work/setup/mcp` need no plan approved, so once the setup page is on they work straight away. With `ERGON_SETUP=off`, or with no Chat, there are no setup tools and nowhere to approve a plan, so turn the setup page on first.
-
-**Read this before you turn it on.** Claude Code shows a grant-access page when it logs in.
-Other programs on your computer can skip that prompt, and while your browser is signed in to the box they can log
-in as `claude-code` and use ergon as you, with no prompt and no notice.
 
 ## Cloud tools
 

@@ -88,6 +88,7 @@ if setup_on || ergon_in; then
   sed -i "/^staticClients:/a\\  - {id: ergon, name: Work, secret: \"$OS\", redirectURIs: [\"$ROOM_URL/work/auth/callback\", \"$ROOM_URL/work/setup/auth/callback\"]}" /tmp/dex.yaml
   # Claude Code's own login to ergon: a public client, so no secret anywhere. It has no redirectURIs because
   # Dex takes any http://localhost port for a public client, and Claude Code picks its port at each login.
+  # Dex also accepts the other loopback addresses and its own out-of-band address, and refuses any other site.
   sed -i "/^staticClients:/a\\  - {id: claude-code, name: Claude Code, public: true}" /tmp/dex.yaml
 fi
 kubectl -n kobo create secret generic dex-config --from-file=config.yaml=/tmp/dex.yaml --dry-run=client -o yaml | kubectl apply -f - >/dev/null
