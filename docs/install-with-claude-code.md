@@ -91,7 +91,7 @@ hold everything the person has made.
    claude mcp add-json --scope user ergon-setup '{"type":"http","url":"<ROOM_URL>/work/setup/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
    ```
 
-   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation. On a box with sign-in they do that from the shell with the export. On a box with sign-in only, they then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**, because kobo's tools don't work until they have signed in. On that same box, if ergon-setup was added, they then run `claude mcp login ergon-setup`. A box with no sign-in needs no login. Last, they say "carry on with installing bento".
+   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation. On a box with sign-in they do that from the shell with the export. On a box with sign-in only, they then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**, because kobo's tools don't work until they have signed in. On that same box, if ergon-setup was added, they then run `claude mcp login ergon-setup` in another terminal, one that has the same `NODE_EXTRA_CA_CERTS` export, because they are inside Claude Code and not at a shell, so the login has no terminal to run in. A box with no sign-in needs no login. Last, they say "carry on with installing bento".
 
 7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
    the person its answer. If the first message gets "The room did not answer", the agent is still starting:
@@ -106,18 +106,21 @@ hold everything the person has made.
    one-time code. When they say they approved, call `plan_status` and report what it says.
 
    On a box with sign-in, once the plan is approved and finished, connect Claude Code to ergon itself, with the
-   box's own `ROOM_URL`. It is the same login and the same metadata URL as ergon-setup. Run these two, with
+   box's own `ROOM_URL`. It is the same login and the same metadata URL as ergon-setup. Run this one, with
    plain quotes exactly as written:
 
    ```sh
    claude mcp add-json --scope user ergon '{"type":"http","url":"<ROOM_URL>/work/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
    ```
 
+   The login is the person's to run, not yours: Claude Code runs commands with no terminal, and the login won't start
+   without one. Have them run this themselves, in the shell with the export:
+
    ```sh
    claude mcp login ergon
    ```
 
-   Then the person restarts Claude Code once more, with `claude --continue` from the shell with the export, so it
+   Once the login succeeds, the person restarts Claude Code once more, with `claude --continue` from the shell with the export, so it
    loads ergon. **This last restart is needed:** without it the ergon tools don't appear, and it looks broken
    when it is not. Tell them that Claude Code's login to ergon does not survive a restart of the box (kobo's login does), so after one they have to log in
    again with `claude mcp login ergon-setup` and `claude mcp login ergon`. Otherwise the connection is dead and
