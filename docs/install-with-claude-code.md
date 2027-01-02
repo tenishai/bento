@@ -91,7 +91,7 @@ hold everything the person has made.
    claude mcp add-json --scope user ergon-setup '{"type":"http","url":"<ROOM_URL>/work/setup/mcp","oauth":{"clientId":"claude-code","authServerMetadataUrl":"<ROOM_URL>/dex/.well-known/openid-configuration"}}'
    ```
 
-   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation. On a box with sign-in they do that from the shell with the export. On a box with sign-in only, they then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**, because kobo's tools don't work until they have signed in. On a box with sign-in, this happens before the ergon-setup login. If ergon-setup was added, they then run `claude mcp login ergon-setup` too. A box without sign-in has ergon-setup only if they want ergon, and they do not log in to it. Last, they say "carry on with installing bento".
+   Then the person restarts Claude Code with `claude --continue`, in the folder where they first opened it, so it keeps this conversation. On a box with sign-in they do that from the shell with the export. On a box with sign-in only, they then run `/mcp`, choose **kobo**, choose **Authenticate**, sign in, and press **Allow**, because kobo's tools don't work until they have signed in. On that same box, if ergon-setup was added, they then run `claude mcp login ergon-setup`. A box with no sign-in needs no login. Last, they say "carry on with installing bento".
 
 7. **Prove it works.** List the agents with kobo's tools. Offer to make one, ask it something, and show
    the person its answer. If the first message gets "The room did not answer", the agent is still starting:
@@ -102,7 +102,7 @@ hold everything the person has made.
    second restart is needed yet.
 
    Call `setup_status` and `propose_plan`, and give the person the link it returns. They enter the
-   GitHub token and approve on that page themselves: don't open it for them, and don't read them the
+   GitHub token and approve on that page themselves: don't open it for them. On a box with no sign-in, don't read them the
    one-time code. When they say they approved, call `plan_status` and report what it says.
 
    On a box with sign-in, once the plan is approved and finished, connect Claude Code to ergon itself, with the
@@ -128,7 +128,7 @@ hold everything the person has made.
    signed in, and use ergon as them. If the box had ergon before an upgrade, the setup tools need no plan, only the setup page on (with `ERGON_SETUP=off` or no Chat, turn it on first), but ergon's own tools need an
    `update_ergon` plan approved first, even when the version is unchanged (see the same section).
 
-   Then tell them how to give ergon work: with ergon's tools (on a box with sign-in; without sign-in they are in Chat), with the issue's text pasted in, open the pull
+   Then tell them how to give ergon work: on a box with sign-in, you can give ergon work with its own tools; with no sign-in they ask in Chat. Either way, paste in the issue's text, open the pull
    request from the branch the developer pushes once the work is done (if it stops with a question, answer it
    and ask for a developer to carry on), then ask for the reviewers to check it. See [ergon](guide.md#ergon).
 9. **Say what they have:** the box's address, the Chat link in its sidebar if Chat is on (with sign-in, only when `CHAT_URL` is set), where the data is (the
