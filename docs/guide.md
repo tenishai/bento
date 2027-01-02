@@ -329,7 +329,7 @@ claude mcp add-json --scope user ergon '{"type":"http","url":"<ROOM_URL>/work/mc
 claude mcp login ergon
 ```
 
-**You have to log in again after the box restarts.** Sessions do not survive a restart, so until you run
+**You have to log in again after the box restarts.** Claude Code's login to ergon does not survive a restart (kobo's login does), so until you run
 `claude mcp login` again (for `ergon-setup`, `ergon`, or both), Claude Code has a dead connection to it.
 
 **A box that already had ergon** needs an `update_ergon` plan approved after you upgrade bento, before Claude Code
@@ -338,7 +338,7 @@ the list lives in ergon's own settings, which only an approved plan rewrites. Th
 the ergon version is unchanged, since the version is irrelevant and what changes is the accepted-logins list. The
 setup tools at `<ROOM_URL>/work/setup/mcp` need no plan approved, so once the setup page is on they work straight away. With `ERGON_SETUP=off`, or with no Chat, there are no setup tools and nowhere to approve a plan, so turn the setup page on first.
 
-**Read this before you turn it on.** Claude Code shows a grant-access page when it logs in, like any OAuth client.
+**Read this before you turn it on.** Claude Code shows a grant-access page when it logs in.
 Other programs on your computer can skip that prompt, and while your browser is signed in to the box they can log
 in as `claude-code` and use ergon as you, with no prompt and no notice.
 

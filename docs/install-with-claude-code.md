@@ -119,7 +119,7 @@ hold everything the person has made.
 
    Then the person restarts Claude Code once more, with `claude --continue` from the shell with the export, so it
    loads ergon. **This last restart is needed:** without it the ergon tools don't appear, and it looks broken
-   when it is not. Tell them that sessions do not survive a restart of the box, so after one they have to log in
+   when it is not. Tell them that Claude Code's login to ergon does not survive a restart of the box (kobo's login does), so after one they have to log in
    again with `claude mcp login ergon-setup` and `claude mcp login ergon`. Otherwise the connection is dead and
    they won't know why.
 
